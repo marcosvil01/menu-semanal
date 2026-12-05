@@ -19,9 +19,19 @@ describe('ofertas', () => {
     const u: PrecioUsuario[] = [{ cadena: 'carrefour', ingrediente: 'lentejas', euros: 1.8, cantidad: 500, fecha: '2026-12-04' }];
     const r = ofertas('lentejas', 'carrefour', catalogo, precios, u, HOY);
     expect(r).toHaveLength(1);
-    expect(r[0]).toMatchObject({ producto: 'usuario:lentejas:carrefour', fuente: 'usuario', euros: 1.8, cantidad: 500 });
+    expect(r[0]).toMatchObject({ producto: 'usuario:lentejas:carrefour:500', fuente: 'usuario', euros: 1.8, cantidad: 500 });
     // el precio de otra cadena no cuenta
     expect(ofertas('lentejas', 'aldi', catalogo, precios, u, HOY).every((o) => o.fuente === 'lector')).toBe(true);
+  });
+
+  it('precios de usuario en dos cantidades dan dos ofertas con id distinto', () => {
+    const u: PrecioUsuario[] = [
+      { cadena: 'carrefour', ingrediente: 'lentejas', euros: 1.8, cantidad: 500, fecha: '2026-12-04' },
+      { cadena: 'carrefour', ingrediente: 'lentejas', euros: 3.2, cantidad: 1000, fecha: '2026-12-04' },
+    ];
+    const ids = ofertas('lentejas', 'carrefour', catalogo, precios, u, HOY).map((o) => o.producto);
+    expect(ids).toEqual(['usuario:lentejas:carrefour:500', 'usuario:lentejas:carrefour:1000']);
+    expect(new Set(ids).size).toBe(2);
   });
 
   it('precio de más de 21 días es antiguo; 21 justos no', () => {

@@ -33,7 +33,7 @@ export function ofertas(
   }
   if (delUsuario.size) {
     return [...delUsuario.values()].map((u) => oferta({
-      producto: `usuario:${ingrediente}:${cadena}`, cadena, cantidad: u.cantidad, euros: u.euros, fuente: 'usuario', fecha: u.fecha,
+      producto: `usuario:${ingrediente}:${cadena}:${u.cantidad}`, cadena, cantidad: u.cantidad, euros: u.euros, fuente: 'usuario', fecha: u.fecha,
     }));
   }
 
