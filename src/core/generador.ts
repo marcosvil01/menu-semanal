@@ -5,6 +5,7 @@ import { elegirEnvases, totalCompra, type Compra } from './envases';
 import { construirModelo, PENALIZACION_SIN_PRECIO, recetasCandidatas, usosMaximos, type EntradaGenerador, type MapaVars } from './modelo';
 import { ofertasEnCadenas } from './precios';
 import type { Franja, Receta } from './types';
+import { validarPlan } from './validador';
 
 export type Resultado =
   | { ok: true; comidas: ComidaPlan[]; compra: Compra[]; euros: number; costeIncompleto: boolean; avisos: string[] }
@@ -168,5 +169,8 @@ export async function generarSemana(e: EntradaGenerador, opciones: { limiteSegun
       ? [`No hay ninguna receta posible para el ${DIAS[h.dia]} (${h.franja}) con estos comensales y tiempo.`]
       : [])),
   ];
+  // Última red de seguridad: un comprobador independiente; si discrepa, no se entrega el menú.
+  const errores = validarPlan(comidas, e.personas, cat);
+  if (errores.length > 0) return { ok: false, motivo: 'error', detalle: errores.join('; ') };
   return { ok: true, comidas, compra, euros, costeIncompleto, avisos: [...new Set(avisos)] };
 }
