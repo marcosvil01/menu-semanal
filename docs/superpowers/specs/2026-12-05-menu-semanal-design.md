@@ -132,3 +132,13 @@ Framework de UI y librerías concretas (base sugerida, la que Marcos ya usa: Rea
 - Condiciones de uso de cada web sin leer.
 - Licencia exacta de CIQUAL.
 - Precio online ≠ precio en tienda física; se avisa en la UI.
+
+## 10. Cambio del 2026-12-05 tras leer las condiciones de uso (sustituye a lo dicho sobre el lector en §2, §5.2, §5.4, §5.6 y §6)
+Detalle en `docs/investigacion/04-condiciones-uso.md`. Aldi ("fines privados", sin reproducir ni mostrar sin permiso escrito) y Alcampo ("uso personal y sin ningún fin comercial", sin servicios derivados) prohíben publicar sus precios; Carrefour no deja leer sus condiciones a programas. Alcampo además bloquea a los clientes que no son navegador ("Request blocked").
+- **No se publican precios de ninguna cadena** (ni en el repo ni en menu.marcosvil.com). No hay GitHub Action de precios.
+- **Lector personal**: programa de línea de órdenes (`pnpm precios`) que cada persona ejecuta en su ordenador, para sí misma. Cadenas: **Aldi y Carrefour**. Mismas reglas de §5.4 (robots.txt, ≥ 3 s, user-agent identificable, sin imágenes, sin saltar bloqueos: un 403/429 detiene esa cadena). Escribe `precios-personales.json` (fuera de git) que la app importa (plan 3).
+- **Alcampo, Mercadona, Dia**: sin mapeo de productos → precio estimado (mediana de las cadenas con precio) o a mano.
+- **Web pública sin precios importados**: precios que escribe el usuario + precios orientativos propios por ingrediente (estimación nuestra, marcada). Sin precios reales, la comparativa entre súpers no es fiable y la UI lo dice.
+- El código (lector incluido) se publica con licencia MIT; el README avisa: úsalo solo para ti y respeta las condiciones de cada web.
+- Vía para precios públicos en el futuro: permiso escrito de cada cadena u Open Prices (v2).
+- §8 "≥ 90 % de productos mapeados con precio de < 8 días" se mide sobre una ejecución del lector personal.
