@@ -2,7 +2,7 @@ import loadHighs from 'highs';
 import { necesidades, type ComidaPlan } from './cantidades';
 import { REGLAS_DIETA, varianteParaPersona } from './dietas';
 import { elegirEnvases, totalCompra, type Compra } from './envases';
-import { construirModelo, PENALIZACION_SIN_PRECIO, recetasCandidatas, usosMaximos, type EntradaGenerador, type MapaVars } from './modelo';
+import { construirModelo, costeRacionDe, recetasCandidatas, usosMaximos, type EntradaGenerador, type MapaVars } from './modelo';
 import { ofertasEnCadenas } from './precios';
 import type { Franja, Receta } from './types';
 import { validarPlan } from './validador';
@@ -79,16 +79,7 @@ export function comprobarRecetasSuficientes(e: EntradaGenerador): { franja: Fran
 /** Método simple si `highs` falla: en cada hueco, la candidata libre más barata por ración (las fijadas aptas, primero). */
 export function respaldoVoraz(e: EntradaGenerador): ComidaPlan[] {
   const candidatas = recetasCandidatas(e);
-  const coste = new Map<string, number>();
-  const costeRacion = (r: Receta) => {
-    if (!coste.has(r.id)) {
-      coste.set(r.id, r.ingredientes.reduce((s, l) => {
-        const os = ofertasDe(e, l.ingrediente).filter((o) => o.cantidad > 0);
-        return s + (os.length ? l.cantidadPorRacion * Math.min(...os.map((o) => o.euros / o.cantidad)) : PENALIZACION_SIN_PRECIO);
-      }, 0));
-    }
-    return coste.get(r.id)!;
-  };
+  const costeRacion = costeRacionDe(e);
   const usos = new Map<string, number>();
   const elegida = new Map<number, Receta>();
   const libre = (r: Receta) => (usos.get(r.id) ?? 0) < usosMaximos(r);

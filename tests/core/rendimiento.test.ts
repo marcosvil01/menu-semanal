@@ -59,16 +59,25 @@ describe('rendimiento', () => {
 
   beforeAll(async () => { await generarSemana(entrada); }); // carga highs antes de medir
 
-  it('cada hueco tiene como mucho 40 recetas candidatas, las más baratas', () => {
+  it('tope de candidatas: ~40 por hueco, y las más baratas de cada categoría aunque una categoría sea carísima', () => {
     const c = recetasCandidatas(entrada);
-    expect(Math.max(...c.map((x) => x.length))).toBe(40);
+    expect(Math.max(...c.map((x) => x.length))).toBeLessThanOrEqual(42); // 40, o 6 por cada una de las 7 categorías de comida/cena
+    // Todas las recetas de pescado pasan a costar mucho más que cualquier otra: sin el mínimo por categoría no entraría ninguna.
+    const caro: Ingrediente = { id: 'caro', nombre: 'Caro', unidad: 'g', seccion: 'x', alergenos: {}, alergenosRevisado: true, etiquetas: [] };
+    const recetas = cat.recetas.map((r) => (r.categoria === 'pescado'
+      ? { ...r, ingredientes: [{ ingrediente: 'caro', cantidadPorRacion: 100, texto: 'caro' }] } : r));
+    const productos = [...cat.productos, { id: 'carrefour-caro-500', cadena: 'carrefour' as const, ingrediente: 'caro', nombre: 'Caro', cantidad: 500 }];
+    const e = { ...entrada, cat: { ingredientes: [...cat.ingredientes, caro], recetas, productos },
+      lector: [...lector, { producto: 'carrefour-caro-500', euros: 500, fecha: '2026-12-01' }] };
+    const pescado = recetasCandidatas(e)[1]!.filter((r) => r.categoria === 'pescado'); // hueco 1 = lunes, comida
+    expect(pescado).toHaveLength(6);
   });
 
   it('150 recetas, 21 huecos, 4 personas, 1 cadena: menos de 2 s', { timeout: 30_000 }, async () => {
     const t0 = performance.now();
     const r = await generarSemana(entrada);
     const ms = performance.now() - t0;
-    expect(r.ok).toBe(true);
+    expect(r.ok && r.comidas.length).toBe(21);
     expect(ms).toBeLessThan(2000);
   });
 });

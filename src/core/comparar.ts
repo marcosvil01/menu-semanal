@@ -4,6 +4,22 @@ import type { Cadena } from './types';
 
 export interface ComparacionSuper { cadenas: Cadena[]; resultado: Resultado }
 
+const costeCompleto = (c: ComparacionSuper | undefined) => (c?.resultado.ok && !c.resultado.costeIncompleto ? c.resultado.euros : null);
+
+/**
+ * Quita los pares que no bajan estrictamente del mejor de sus dos cadenas sueltas, que no aportan nada.
+ * Solo cuentan como listón las sueltas con coste completo (una sin precios sale a 0 € y taparía todo).
+ */
+export function depurarPares(resultados: ComparacionSuper[]): ComparacionSuper[] {
+  return resultados.filter((c) => {
+    const euros = costeCompleto(c);
+    if (c.cadenas.length !== 2 || euros === null) return true;
+    const listones = c.cadenas.map((x) => costeCompleto(resultados.find((t) => t.cadenas.length === 1 && t.cadenas[0] === x)))
+      .filter((n): n is number => n !== null);
+    return listones.length === 0 || euros < Math.min(...listones);
+  });
+}
+
 /**
  * Resuelve la semana con cada cadena sola (y con cada par si `modo` es 'hasta2').
  * Orden: los ok por euros ascendente y después los fallidos, en el orden de entrada.
@@ -18,12 +34,7 @@ export async function compararSupers(
     todas.push({ cadenas, resultado: await generarSemana({ ...e, cadenas }, opciones) });
   }
   const euros = (c: ComparacionSuper) => (c.resultado.ok ? c.resultado.euros : Infinity);
-  // Un par que no baja del mejor de sus dos cadenas sueltas no aporta nada: se descarta.
-  const util = todas.filter((c) => {
-    if (c.cadenas.length !== 2 || !c.resultado.ok) return true;
-    const sueltas = c.cadenas.map((x) => todas.find((t) => t.cadenas.length === 1 && t.cadenas[0] === x)!);
-    return !sueltas.every((t) => t.resultado.ok) || euros(c) < Math.min(...sueltas.map(euros));
-  });
+  const util = depurarPares(todas);
   // Primero los costes completos, luego los incompletos (cadenas sin precios), al final los fallidos (en orden de entrada).
   const grupo = (c: ComparacionSuper) => (!c.resultado.ok ? 2 : c.resultado.costeIncompleto ? 1 : 0);
   return util.map((c, i) => ({ c, i })).sort((x, y) => grupo(x.c) - grupo(y.c) || (grupo(x.c) === 2 ? x.i - y.i : euros(x.c) - euros(y.c))).map(({ c }) => c);

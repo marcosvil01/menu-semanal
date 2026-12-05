@@ -52,25 +52,44 @@ function personasDe(h: Hueco, porId: Map<string, Persona>): Persona[] {
   });
 }
 
-const MAX_CANDIDATAS = 40;
-
-// shortcut: si un hueco tiene más de MAX_CANDIDATAS recetas posibles, solo entran las más baratas por ración (y la fijada); súbelo si el menú pierde variedad.
-function masBaratas(e: EntradaGenerador, rs: Receta[], fijada?: string): Receta[] {
-  if (rs.length <= MAX_CANDIDATAS) return rs;
+/** Coste de una ración de receta con el euro/unidad más barato de cada ingrediente (PENALIZACION_SIN_PRECIO si no tiene precio). Con memoria. */
+export function costeRacionDe(e: EntradaGenerador): (r: Receta) => number {
   const euroPorUnidad = new Map<string, number>();
-  const coste = (r: Receta) => r.ingredientes.reduce((s, l) => {
-    if (!euroPorUnidad.has(l.ingrediente)) {
-      const os = ofertasEnCadenas(l.ingrediente, e.cadenas, e.cat, e.lector, e.usuario, e.hoy).filter((o) => o.cantidad > 0);
-      euroPorUnidad.set(l.ingrediente, os.length ? Math.min(...os.map((o) => o.euros / o.cantidad)) : NaN);
+  const coste = new Map<string, number>();
+  return (r) => {
+    if (!coste.has(r.id)) {
+      coste.set(r.id, r.ingredientes.reduce((s, l) => {
+        if (!euroPorUnidad.has(l.ingrediente)) {
+          const os = ofertasEnCadenas(l.ingrediente, e.cadenas, e.cat, e.lector, e.usuario, e.hoy).filter((o) => o.cantidad > 0);
+          euroPorUnidad.set(l.ingrediente, os.length ? Math.min(...os.map((o) => o.euros / o.cantidad)) : NaN);
+        }
+        const u = euroPorUnidad.get(l.ingrediente)!;
+        return s + (Number.isNaN(u) ? PENALIZACION_SIN_PRECIO : l.cantidadPorRacion * u);
+      }, 0));
     }
-    const u = euroPorUnidad.get(l.ingrediente)!;
-    return s + (Number.isNaN(u) ? PENALIZACION_SIN_PRECIO : l.cantidadPorRacion * u);
-  }, 0);
-  const orden = rs.map((r) => [r, coste(r)] as const).sort((a, b) => a[1] - b[1] || a[0].id.localeCompare(b[0].id));
-  return orden.filter(([r], i) => i < MAX_CANDIDATAS || r.id === fijada).map(([r]) => r);
+    return coste.get(r.id)!;
+  };
 }
 
-/** Recetas posibles en cada hueco: de su franja, caben en su tiempo y son aptas para todos sus comensales (las más baratas, si hay muchas). */
+const MAX_CANDIDATAS = 40, MIN_POR_CATEGORIA = 6;
+
+// shortcut: con más de MAX_CANDIDATAS recetas posibles en un hueco entran la fijada, las MIN_POR_CATEGORIA más baratas de cada categoría
+// y, hasta MAX_CANDIDATAS, las más baratas del resto (con muchas categorías se pasa de 40). No mira frecuencias ni gustos fuera de eso: súbelo si el menú pierde variedad.
+function masBaratas(e: EntradaGenerador, rs: Receta[], fijada?: string): Receta[] {
+  if (rs.length <= MAX_CANDIDATAS) return rs;
+  const costeRacion = costeRacionDe(e);
+  const orden = rs.map((r) => [r, costeRacion(r)] as const).sort((a, b) => a[1] - b[1] || a[0].id.localeCompare(b[0].id)).map(([r]) => r);
+  const porCategoria = new Map<string, number>();
+  const elegidas = new Set(orden.filter((r) => {
+    const n = porCategoria.get(r.categoria) ?? 0;
+    porCategoria.set(r.categoria, n + 1);
+    return n < MIN_POR_CATEGORIA || r.id === fijada;
+  }));
+  for (const r of orden) if (elegidas.size < MAX_CANDIDATAS) elegidas.add(r);
+  return orden.filter((r) => elegidas.has(r));
+}
+
+/** Recetas posibles en cada hueco: de su franja, caben en su tiempo y son aptas para todos sus comensales (las más baratas de cada categoría, si hay muchas). */
 export function recetasCandidatas(e: EntradaGenerador): Receta[][] {
   const porId = new Map(e.personas.map((p) => [p.id, p]));
   const memo = new Map<string, Receta[]>(); // huecos iguales (franja, tiempo y comensales) comparten lista

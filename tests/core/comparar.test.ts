@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compararSupers } from '../../src/core/comparar';
+import { compararSupers, depurarPares, type ComparacionSuper } from '../../src/core/comparar';
 import type { EntradaGenerador } from '../../src/core/modelo';
 import type { Franja, Hueco, Persona } from '../../src/core/types';
 import { catalogo } from '../fixtures/catalogo';
@@ -16,6 +16,29 @@ const entrada = (extra: Partial<Omit<EntradaGenerador, 'cadenas'>> = {}): Omit<E
 
 const euros = (r: { resultado: { ok: boolean; euros?: number } }) => (r.resultado.ok ? r.resultado.euros! : NaN);
 const LENTO = 60_000; // cada semana resuelve con un límite de 1,5 s
+
+const ok = (cadenas: ComparacionSuper['cadenas'], euros: number, costeIncompleto = false): ComparacionSuper =>
+  ({ cadenas, resultado: { ok: true, comidas: [], compra: [], euros, costeIncompleto, avisos: [] } });
+
+describe('depurarPares', () => {
+  it('conserva el par estrictamente más barato que las dos sueltas y quita el que no lo es', () => {
+    const base = [ok(['aldi'], 40), ok(['carrefour'], 45)];
+    expect(depurarPares([...base, ok(['aldi', 'carrefour'], 39)])).toHaveLength(3);
+    expect(depurarPares([...base, ok(['aldi', 'carrefour'], 40)])).toHaveLength(2); // igual que la mejor: no aporta
+    expect(depurarPares([...base, ok(['aldi', 'carrefour'], 42)])).toHaveLength(2);
+  });
+
+  it('una suelta con coste incompleto (0 €) no tapa al par', () => {
+    const r = depurarPares([ok(['aldi'], 40), ok(['dia'], 0, true), ok(['aldi', 'dia'], 41)]);
+    expect(r.map((x) => x.cadenas.join('+'))).toEqual(['aldi', 'dia']); // 41 no baja de aldi (40): fuera
+    const r2 = depurarPares([ok(['aldi'], 40), ok(['dia'], 0, true), ok(['aldi', 'dia'], 39)]);
+    expect(r2).toHaveLength(3); // 39 baja de aldi: se queda aunque dia (incompleta) valga 0
+  });
+
+  it('un par sin ninguna suelta con coste completo se conserva', () => {
+    expect(depurarPares([ok(['dia'], 0, true), ok(['aldi', 'dia'], 30)])).toHaveLength(2);
+  });
+});
 
 describe('compararSupers', () => {
   it("'uno': una fila por cadena, la más barata (aldi) primero y ordenadas por euros", async () => {
