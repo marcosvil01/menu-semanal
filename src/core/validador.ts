@@ -51,17 +51,19 @@ export function validarPlan(comidas: ComidaPlan[], personas: Persona[], cat: Cat
       for (const a of new Set(p.alergias)) {
         if (!ALERGENOS.includes(a)) { errores.add(`${donde}: ${p.nombre} tiene un alérgeno desconocido '${a}'`); continue; }
         if (usados.some((i) => lleva(i, a))) {
-          errores.add(`${donde}: ${receta.nombre} contiene o puede contener ${a} y ${p.nombre} es alérgica`);
+          errores.add(`${donde}: ${receta.nombre} contiene o puede contener ${a} y ${p.nombre} tiene alergia`);
         }
       }
       for (const d of new Set(p.dietas)) {
         const regla = Object.hasOwn(DIETAS, d) ? DIETAS[d] : undefined; // hasOwn: que 'constructor' no cuele
         if (!regla) { errores.add(`${donde}: ${p.nombre} tiene una dieta desconocida '${d}'`); continue; }
-        const etiquetas = new Set(regla.etiquetas);
-        if (d === 'nino' && p.edad < 5) etiquetas.add('fruto_seco_entero');
-        if (usados.some((i) => i.etiquetas.some((e) => etiquetas.has(e)) || regla.alergenos.some((a) => lleva(i, a)))) {
+        if (usados.some((i) => i.etiquetas.some((e) => regla.etiquetas.includes(e)) || regla.alergenos.some((a) => lleva(i, a)))) {
           errores.add(`${donde}: ${receta.nombre} no es compatible con la dieta ${d} de ${p.nombre}`);
         }
+      }
+      // Menores de 5 años, con o sin la dieta nino: riesgo de atragantamiento (una edad rara cuenta como menor).
+      if (!(p.edad >= 5) && usados.some((i) => i.etiquetas.includes('fruto_seco_entero'))) {
+        errores.add(`${donde}: ${receta.nombre} lleva frutos secos enteros y ${p.nombre} tiene menos de 5 años`);
       }
       for (const i of usados) {
         if (p.noMeGusta.includes(i.id)) errores.add(`${donde}: ${receta.nombre} lleva ${i.nombre}, que ${p.nombre} no quiere`);

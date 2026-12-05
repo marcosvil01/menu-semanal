@@ -20,14 +20,14 @@ export const REGLAS_DIETA: Record<DietaId, ReglaDieta> = {
     excluirEtiquetas: ['pescado_alto_mercurio', 'crudo_riesgo', 'alcohol'], excluirAlergenos: [],
     avisos: ['Información general (AESAN), no sustituye el consejo de tu matrona o médico.'],
   },
-  // fruto_seco_entero solo se excluye con edad < 5: esa condición vive en etiquetasExcluidas.
+  // fruto_seco_entero se excluye a todo menor de 5 años, tenga o no esta dieta: vive en etiquetasExcluidas.
   nino: { excluirEtiquetas: ['alcohol'], excluirAlergenos: [], avisos: [] },
 };
 
 function etiquetasExcluidas(p: Persona): Set<EtiquetaIng> {
   const s = new Set<EtiquetaIng>();
   for (const d of p.dietas) REGLAS_DIETA[d].excluirEtiquetas.forEach((e) => s.add(e));
-  if (p.dietas.includes('nino') && p.edad < 5) s.add('fruto_seco_entero');
+  if (!(p.edad >= 5)) s.add('fruto_seco_entero'); // riesgo de atragantamiento; una edad rara cuenta como menor
   return s;
 }
 

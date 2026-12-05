@@ -133,6 +133,10 @@ describe('varianteParaPersona: dietas', () => {
     expect(varianteParaPersona(receta('fruta_nueces'), persona({ dietas: ['nino'], edad: 5 }), catalogo)).toBe('base');
     expect(varianteParaPersona(receta('fruta_nueces'), persona({ dietas: ['nino'], edad: 7 }), catalogo)).toBe('base');
   });
+  it('menor de 5 años sin la dieta nino también excluye fruto_seco_entero (riesgo de atragantamiento)', () => {
+    expect(varianteParaPersona(receta('fruta_nueces'), persona({ edad: 3 }), catalogo)).toBeNull();
+    expect(varianteParaPersona(receta('fruta_nueces'), persona({ edad: 5 }), catalogo)).toBe('base');
+  });
   it('noMeGusta cebolla excluye recetas con cebolla', () => {
     const p = persona({ noMeGusta: ['cebolla'] });
     expect(varianteParaPersona(receta('lentejas_verduras'), p, catalogo)).toBeNull();

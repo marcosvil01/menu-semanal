@@ -72,6 +72,22 @@ describe('generarSemana', () => {
     expect(await generarSemana(entrada({ huecos: semana([]) }))).toEqual(vacia);
   });
 
+  it('personas mal formadas: error explicado antes de generar nada', async () => {
+    const error = async (extra: Partial<EntradaGenerador>) => {
+      const r = await generarSemana(entrada(extra));
+      if (r.ok || r.motivo !== 'error') throw new Error(JSON.stringify(r));
+      return r.detalle;
+    };
+    expect(await error({ personas: [persona('ana', { dietas: ['keto' as never] }), persona('luis')] })).toBe("ana: dieta desconocida 'keto'");
+    expect(await error({ personas: [persona('ana', { dietas: ['constructor' as never] }), persona('luis')] })).toBe("ana: dieta desconocida 'constructor'");
+    expect(await error({ personas: [persona('ana', { alergias: ['polen' as never] }), persona('luis')] })).toBe("ana: alérgeno desconocido 'polen'");
+    expect(await error({ personas: [persona('ana', { evitar: ['picante' as never] }), persona('luis')] })).toBe("ana: alérgeno desconocido 'picante'");
+    expect(await error({ personas: [persona('ana', { edad: 0.5 }), persona('luis')] })).toBe('ana: la edad debe ser de 1 año o más');
+    expect(await error({ personas: [persona('ana', { edad: Number.NaN }), persona('luis')] })).toBe('ana: la edad debe ser de 1 año o más');
+    expect(await error({ personas: [persona('ana'), persona('luis'), persona('ana')] })).toBe("hay más de una persona con el id 'ana'");
+    expect(await error({ huecos: [hueco(0, 'comida', ['ana', 'eva'])] })).toBe("lunes (comida): el comensal 'eva' no existe");
+  });
+
   it('sin ninguna receta posible: semana vacía con aviso, no error', async () => {
     const r = ok(await generarSemana(entrada({ huecos: [hueco(0, 'desayuno', ['ana'], 1)] })));
     expect(r.comidas).toEqual([]);

@@ -1,11 +1,11 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { REGLAS_DIETA } from '../../src/core/dietas';
+import { REGLAS_DIETA, varianteParaPersona } from '../../src/core/dietas';
 import { generarSemana } from '../../src/core/generador';
 import type { EntradaGenerador } from '../../src/core/modelo';
 import { validarPlan } from '../../src/core/validador';
 import type { ComidaPlan } from '../../src/core/cantidades';
-import type { AlergenoId, Catalogo, DietaId, Franja, Hueco, Persona } from '../../src/core/types';
+import type { AlergenoId, Catalogo, DietaId, EtiquetaIng, Franja, Hueco, Ingrediente, Persona } from '../../src/core/types';
 import { catalogo } from '../fixtures/catalogo';
 import { precios } from '../fixtures/precios';
 
@@ -55,7 +55,7 @@ describe('validarPlan', () => {
     };
     const ana: Persona = { id: 'ana', nombre: 'Ana', edad: 30, racion: 1, alergias: ['huevo'], evitar: [], dietas: [], noMeGusta: [] };
     const plan = [{ dia: 0, franja: 'comida' as const, receta: 'tortilla', comensales: [{ persona: 'ana', variante: 'base', racion: 1 }] }];
-    expect(validarPlan(plan, [ana], cat)).toEqual(['Lunes comida: tortilla contiene o puede contener huevo y Ana es alérgica']);
+    expect(validarPlan(plan, [ana], cat)).toEqual(['Lunes comida: tortilla contiene o puede contener huevo y Ana tiene alergia']);
     expect(validarPlan(plan, [{ ...ana, alergias: [], dietas: ['vegana'] }], cat)).toEqual(['Lunes comida: tortilla no es compatible con la dieta vegana de Ana']);
     expect(validarPlan(plan, [{ ...ana, alergias: [], noMeGusta: ['huevo'] }], cat)).toEqual(['Lunes comida: tortilla lleva Huevo, que Ana no quiere']);
     // sin revisar = peor caso, y los ids desconocidos dan error en vez de lanzar
@@ -92,7 +92,7 @@ describe('validarPlan', () => {
   it('el sustituto de una variante también se comprueba', () => {
     const alergica: Persona = { ...ana, alergias: ['soja'] };
     expect(validarPlan([sirve('pasta_sustituida', 'rara')], [alergica], miniCat))
-      .toEqual(['Lunes comida: pasta contiene o puede contener soja y Ana es alérgica']);
+      .toEqual(['Lunes comida: pasta contiene o puede contener soja y Ana tiene alergia']);
     expect(validarPlan([sirve('pasta_sustituida')], [alergica], miniCat)).toEqual([]); // la base no lleva soja
   });
 
@@ -104,7 +104,7 @@ describe('validarPlan', () => {
       comensales: [{ persona: 'luis', variante: 'base', racion: 1 }] };
     expect(validarPlan([cocinada], [ana, luis], miniCat)).toEqual([]); // Luis come la variante sin gluten
     expect(validarPlan([cocinada, sobras], [ana, luis], miniCat))
-      .toEqual(['Martes comida: pasta contiene o puede contener gluten y Luis es alérgica']);
+      .toEqual(['Martes comida: pasta contiene o puede contener gluten y Luis tiene alergia']);
   });
 
   it('con datos malos falla cerrado: error, no excepción ni silencio', () => {
@@ -115,6 +115,35 @@ describe('validarPlan', () => {
     expect(validarPlan(plan, [ana, { ...ana, nombre: 'Otra' }], catalogo)[0]).toContain('mismo id');
   });
 
+  it('un menor de 5 años no come frutos secos enteros aunque no tenga la dieta nino', () => {
+    const peque: Persona = { ...ana, edad: 3 };
+    expect(validarPlan([sirve('fruta_nueces')], [peque], catalogo))
+      .toEqual(['Lunes comida: Bol de fruta con nueces lleva frutos secos enteros y Ana tiene menos de 5 años']);
+    expect(validarPlan([sirve('fruta_nueces')], [{ ...peque, edad: 5 }], catalogo)).toEqual([]);
+  });
+
+  it('para cada dieta, el validador rechaza al menos todo lo que rechaza REGLAS_DIETA', () => {
+    const ETIQUETAS: EtiquetaIng[] = ['carne', 'cerdo', 'pescado', 'marisco', 'huevo', 'lacteo', 'lactosa', 'miel', 'gelatina',
+      'alcohol', 'origen_animal', 'pescado_alto_mercurio', 'crudo_riesgo', 'fruto_seco_entero'];
+    // Un ingrediente sintético por etiqueta y por alérgeno (en cada nivel), en una receta de un solo ingrediente.
+    const sinteticos: Ingrediente[] = [
+      ...ETIQUETAS.map((e): Ingrediente => ({ id: `e_${e}`, nombre: e, unidad: 'g', seccion: 'x', alergenos: {}, alergenosRevisado: true, etiquetas: [e] })),
+      ...ALERGENOS.flatMap((a) => (['contiene', 'trazas', 'desconocido'] as const).map((n): Ingrediente =>
+        ({ id: `a_${a}_${n}`, nombre: a, unidad: 'g', seccion: 'x', alergenos: { [a]: n }, alergenosRevisado: true, etiquetas: [] }))),
+    ];
+    for (const d of DIETAS) {
+      let rechazadas = 0;
+      for (const ing of sinteticos) {
+        const cat: Catalogo = { ingredientes: [ing], productos: [], recetas: [{ id: 'r', nombre: 'r', franjas: ['comida'], tiempoMin: 5,
+          categoria: 'verdura', ingredientes: [{ ingrediente: ing.id, cantidadPorRacion: 1, texto: '' }], pasos: [], tanda: false, congelable: false }] };
+        const p: Persona = { ...ana, dietas: [d] };
+        if (varianteParaPersona(cat.recetas[0]!, p, cat) !== null) continue;
+        rechazadas++;
+        expect(validarPlan([sirve('r')], [p], cat), `${d} con ${ing.id}`).not.toEqual([]);
+      }
+      expect(rechazadas, d).toBeGreaterThan(0); // la comprobación no es vacía para ninguna dieta
+    }
+  });
 });
 
 describe('generarSemana + validador', () => {

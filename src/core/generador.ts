@@ -1,4 +1,5 @@
 import loadHighs from 'highs';
+import { ALERGENOS } from './alergenos';
 import { necesidades, type ComidaPlan } from './cantidades';
 import { REGLAS_DIETA, varianteParaPersona } from './dietas';
 import { elegirEnvases, totalCompra, type Compra } from './envases';
@@ -130,9 +131,28 @@ function comidasDeSolucion(e: EntradaGenerador, s: Extract<Solucion, { estado: '
   return comidas.sort(porFecha);
 }
 
+// El resto del núcleo da por buenos estos datos del hogar: si fallan, se dice qué falla en vez de generar a ciegas.
+function erroresDePersonas(e: EntradaGenerador): string[] {
+  const errores: string[] = [];
+  const ids = new Set<string>();
+  for (const p of e.personas) {
+    for (const d of p.dietas) if (!Object.hasOwn(REGLAS_DIETA, d)) errores.push(`${p.nombre}: dieta desconocida '${d}'`);
+    for (const a of [...p.alergias, ...p.evitar]) if (!ALERGENOS.includes(a)) errores.push(`${p.nombre}: alérgeno desconocido '${a}'`);
+    if (!(p.edad >= 1)) errores.push(`${p.nombre}: la edad debe ser de 1 año o más`);
+    if (ids.has(p.id)) errores.push(`hay más de una persona con el id '${p.id}'`);
+    ids.add(p.id);
+  }
+  for (const h of e.huecos) {
+    for (const id of h.comensales) if (!ids.has(id)) errores.push(`${DIAS[h.dia]} (${h.franja}): el comensal '${id}' no existe`);
+  }
+  return errores;
+}
+
 export async function generarSemana(e: EntradaGenerador, opciones: { limiteSegundos?: number } = {}): Promise<Resultado> {
   const inicio = performance.now();
   const { cat, huecos } = e;
+  const malos = erroresDePersonas(e);
+  if (malos.length > 0) return { ok: false, motivo: 'error', detalle: malos.join('; ') };
   if (e.personas.length === 0 || huecos.every((h) => h.comensales.length === 0)) {
     return { ok: true, comidas: [], compra: [], euros: 0, costeIncompleto: false, avisos: [] };
   }
