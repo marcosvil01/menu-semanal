@@ -85,6 +85,62 @@ describe('validarCatalogo', () => {
       "ingrediente tomate: mes de temporada 13 fuera de 1-12",
     ]);
   });
+
+  // Erratas en los valores cerrados: el resto del núcleo confía en ellos (un alérgeno mal escrito no se comprobaría nunca).
+  const tomate = (c: Catalogo) => c.ingredientes.find((i) => i.id === 'tomate')!;
+  it('alérgeno desconocido', () => {
+    expect(roto((c) => { tomate(c).alergenos = { glutten: 'contiene' } as never; })).toEqual([
+      "ingrediente tomate: alérgeno desconocido 'glutten'",
+    ]);
+  });
+
+  it('nivel de alérgeno no válido', () => {
+    expect(roto((c) => { tomate(c).alergenos = { gluten: 'contine' } as never; })).toEqual([
+      "ingrediente tomate: nivel 'contine' de gluten no válido (contiene, trazas o desconocido)",
+    ]);
+  });
+
+  it('alergenos que no es un objeto', () => {
+    expect(roto((c) => { delete (tomate(c) as Partial<Catalogo['ingredientes'][0]>).alergenos; })).toEqual([
+      'ingrediente tomate: alergenos debe ser un objeto',
+    ]);
+  });
+
+  it('etiqueta desconocida', () => {
+    expect(roto((c) => { tomate(c).etiquetas = ['carnee' as never]; })).toEqual([
+      "ingrediente tomate: etiqueta desconocida 'carnee'",
+    ]);
+  });
+
+  it('alergenosRevisado que no es booleano', () => {
+    expect(roto((c) => { tomate(c).alergenosRevisado = 'si' as never; })).toEqual([
+      'ingrediente tomate: alergenosRevisado debe ser true o false',
+    ]);
+  });
+
+  it('franja desconocida', () => {
+    expect(roto((c) => { receta(c, 'tortilla_patatas').franjas = ['comida', 'almuerzo' as never]; })).toEqual([
+      "receta tortilla_patatas: franja desconocida 'almuerzo'",
+    ]);
+  });
+
+  it('categoría desconocida', () => {
+    expect(roto((c) => { receta(c, 'tortilla_patatas').categoria = 'postre' as never; })).toEqual([
+      "receta tortilla_patatas: categoría desconocida 'postre'",
+    ]);
+  });
+
+  it("variante llamada 'base'", () => {
+    expect(roto((c) => { receta(c, 'macarrones_tomate').variantes![0].id = 'base'; })).toEqual([
+      "receta macarrones_tomate: una variante no puede llamarse 'base'",
+    ]);
+  });
+
+  it('cadena desconocida', () => {
+    expect(roto((c) => { c.productos[0].cadena = 'mercadonaa' as never; })).toEqual([
+      `producto ${catalogo.productos[0].id}: cadena desconocida 'mercadonaa'`,
+    ]);
+  });
 });
 
 // Garantías del fixture, del que dependen los tests de las demás tareas.

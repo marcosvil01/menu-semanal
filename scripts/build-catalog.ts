@@ -7,10 +7,17 @@ import type { Catalogo, Ingrediente, Producto, Receta } from '../src/core/types'
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Lee un JSON; si no es válido, anota el error con el nombre del archivo y devuelve undefined. */
+/** Lee un JSON; si falta o no es válido, anota el error con el nombre del archivo y devuelve undefined. */
 function leer(dir: string, rel: string, errores: string[]): unknown {
+  let texto: string;
   try {
-    return JSON.parse(fs.readFileSync(path.join(dir, rel), 'utf8'));
+    texto = fs.readFileSync(path.join(dir, rel), 'utf8');
+  } catch {
+    errores.push(`${rel}: no se puede leer`);
+    return undefined;
+  }
+  try {
+    return JSON.parse(texto);
   } catch {
     errores.push(`${rel}: JSON no válido`);
     return undefined;
@@ -37,6 +44,7 @@ export function construirCatalogo(dir: string): { catalogo: Catalogo; errores: s
     const rel = `recetas/${f}`;
     const r = leer(dir, rel, errores) as Receta | undefined;
     if (r === undefined) continue;
+    if (typeof r !== 'object' || r === null || Array.isArray(r)) { errores.push(`${rel}: debe ser un objeto`); continue; }
     if (r.id !== f.slice(0, -'.json'.length)) errores.push(`${rel}: el id '${r.id}' no coincide con el nombre del archivo`);
     catalogo.recetas.push(r);
     if (!archivoDe.has(`receta ${r.id}`)) archivoDe.set(`receta ${r.id}`, rel);

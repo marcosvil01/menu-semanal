@@ -22,8 +22,24 @@ describe('construirCatalogo', () => {
     const { catalogo: c, errores } = construirCatalogo(DATA);
     expect(errores).toEqual([]);
     expect(c.ingredientes).toEqual(catalogo.ingredientes);
-    expect(c.recetas).toHaveLength(catalogo.recetas.length);
-    expect(c.productos).toHaveLength(catalogo.productos.length);
+    const porId = <T extends { id: string }>(xs: T[]) => [...xs].sort((a, b) => a.id.localeCompare(b.id));
+    expect(porId(c.recetas)).toEqual(porId(catalogo.recetas));
+    expect(porId(c.productos)).toEqual(porId(catalogo.productos));
+  });
+
+  it('una receta que no es un objeto da error, no excepción', () => {
+    const dir = copiaTemporal();
+    fs.writeFileSync(path.join(dir, 'recetas', 'gazpacho.json'), '[]');
+    fs.writeFileSync(path.join(dir, 'recetas', 'lentejas_verduras.json'), 'null');
+    const { errores } = construirCatalogo(dir);
+    expect(errores).toContain('recetas/gazpacho.json: debe ser un objeto');
+    expect(errores).toContain('recetas/lentejas_verduras.json: debe ser un objeto');
+  });
+
+  it('un archivo que falta da «no se puede leer», distinto de «JSON no válido»', () => {
+    const dir = copiaTemporal();
+    fs.rmSync(path.join(dir, 'ingredientes.json'));
+    expect(construirCatalogo(dir).errores).toContain('ingredientes.json: no se puede leer');
   });
 
   it('una receta con un ingrediente inexistente da un error con el nombre del archivo', () => {
