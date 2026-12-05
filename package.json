@@ -7,6 +7,7 @@
     "test": "vitest run",
     "catalogo": "tsx scripts/build-catalog.ts",
     "precios": "tsx scripts/precios.ts",
+    "candidatos": "tsx scripts/candidatos.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
