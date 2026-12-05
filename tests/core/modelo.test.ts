@@ -98,6 +98,16 @@ describe('construirModelo', () => {
     expect(construirModelo(entrada({ presupuesto: 40 })).lp).toMatch(/presupuesto:[^<>=]*<= 40\n/);
   });
 
+  it('las secciones Binary y Generals sin columnas se omiten', () => {
+    const conTodo = construirModelo(entrada()).lp;
+    expect(conTodo).toMatch(/\nBinary\n x0 /);
+    expect(conTodo).toMatch(/\nGenerals\n n0 /);
+    expect(construirModelo(entrada({ cadenas: [] })).lp).not.toContain('Generals');
+    const sinRecetas = construirModelo(entrada({ huecos: [hueco(0, 'comida', ['ana'], 1)], cadenas: [] })).lp;
+    expect(sinRecetas).not.toMatch(/Binary|Generals/);
+    expect(sinRecetas).toMatch(/\nEnd\n$/);
+  });
+
   it('fijada fuerza la receta si es candidata y nunca una no apta', async () => {
     const huecos = [hueco(0, 'comida', ['ana'], 60, 'tortilla_patatas'), hueco(1, 'comida', ['luis'], 60, 'tortilla_patatas')];
     const { lp, vars } = construirModelo(entrada({ huecos }));

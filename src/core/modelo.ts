@@ -172,10 +172,14 @@ export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVa
     if (t.size > 1) fila(`variedad${nv++}`, new Map([...t, [holgura(PESO_VARIEDAD), -1]]), '<=', 1);
   }
 
-  const lista = (tipos: string[]) => enLineas(Object.keys(vars).filter((c) => tipos.includes(vars[c]!.tipo)));
+  // Una sección sin columnas se omite entera, cabecera incluida.
+  const seccion = (titulo: string, tipos: string[]) => {
+    const cols = Object.keys(vars).filter((c) => tipos.includes(vars[c]!.tipo));
+    return cols.length ? [titulo, ` ${enLineas(cols)}`] : [];
+  };
   const lp = [
     'Minimize', ` obj: ${expresion(objetivo)}`, 'Subject To', ...filas,
-    'Binary', ` ${lista(['x', 'd'])}`, 'Generals', ` ${lista(['n'])}`, 'End', '',
+    ...seccion('Binary', ['x', 'd']), ...seccion('Generals', ['n']), 'End', '',
   ].join('\n');
   return { lp, vars };
 }
