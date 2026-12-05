@@ -165,10 +165,14 @@ describe('propiedad: ningún menú ok viola alergias ni dietas', () => {
         expect(validarPlan(r.comidas, personas, catalogo)).toEqual([]);
         for (const c of r.comidas) {
           if (c.comensales.some((x) => x.variante !== 'base')) conVariante++;
+          // Comen justo los del hueco; la comida cocinada de una tanda, también los del hueco de las sobras.
+          const de = (dia: number, franja: Franja) => hs.find((h) => h.dia === dia && h.franja === franja)!.comensales;
+          const sobras = r.comidas.find((s) => s.sobrasDe?.dia === c.dia && s.sobrasDe.franja === c.franja);
+          expect(c.comensales.map((x) => x.persona)).toEqual([...de(c.dia, c.franja), ...(sobras ? de(sobras.dia, sobras.franja) : [])]);
         }
       } else {
-        // Solo vale un error del optimizador (lento o sin solución); el del validador traería su mensaje.
-        if (r.motivo === 'error') expect(r.detalle).toMatch(/^sin solución|optimizador/);
+        // Solo vale un fallo del optimizador (lento o roto): los huecos imposibles ya no dan error, y el validador traería su mensaje.
+        if (r.motivo === 'error') expect(r.detalle).toMatch(/^el optimizador/);
       }
     }), { numRuns: 300, seed: 20261205 });
     expect(oks / total).toBeGreaterThanOrEqual(0.3);

@@ -1,7 +1,7 @@
 import { ingredientesDeReceta } from './alergenos';
 import { penalizacionEvitar, varianteParaPersona } from './dietas';
 import { ofertasEnCadenas, type Oferta } from './precios';
-import type { Cadena, Catalogo, CategoriaPlato, Hueco, Persona, PrecioLector, PrecioUsuario, Receta } from './types';
+import type { Cadena, Catalogo, CategoriaPlato, Franja, Hueco, Persona, PrecioLector, PrecioUsuario, Receta } from './types';
 
 export interface EntradaGenerador {
   cat: Catalogo; personas: Persona[]; huecos: Hueco[]; cadenas: Cadena[]; presupuesto: number | null;
@@ -19,9 +19,12 @@ const PESO_FRECUENCIA = 3, PESO_VARIEDAD = 1.5, PESO_EVITAR = 2, BONO_TEMPORADA 
 const PESO_PRESUPUESTO = 100; // por cada euro por encima del presupuesto (holgura sp)
 export const PENALIZACION_SIN_PRECIO = 3; // € por receta (x o d) que usa un ingrediente sin precio
 const USOS_DESAYUNO = 3; // el desayuno se repite en la semana
+const PESO_HUECO_VACIO = 1000; // un hueco sin receta solo si no queda otra
 
-/** Veces que una receta puede cocinarse en la semana. */
-export const usosMaximos = (r: Receta) => (r.franjas.includes('desayuno') ? USOS_DESAYUNO : 1);
+/** Veces que una receta puede cocinarse en la semana en una franja; comida y cena comparten el límite. */
+export const usosMaximos = (franja: Franja) => (franja === 'desayuno' ? USOS_DESAYUNO : 1);
+/** Grupo de usos de una receta en una franja: los desayunos por un lado, comidas y cenas juntas. */
+export const claveUsos = (receta: string, franja: Franja) => `${franja === 'cena' ? 'comida' : franja}\n${receta}`;
 
 // [categoría, mínimo, máximo] por semana de 14 comidas+cenas.
 const FRECUENCIAS: [CategoriaPlato, number, number][] = [['legumbre', 2, 4], ['pescado', 2, 3]];
@@ -103,8 +106,11 @@ export function recetasCandidatas(e: EntradaGenerador): Receta[][] {
   });
 }
 
-/** Modelo MILP de la semana en formato LP (para `highs`) y el mapa para traducir su solución. */
-export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVars } {
+/**
+ * Modelo MILP de la semana en formato LP (para `highs`) y el mapa para traducir su solución.
+ * `lp` permite huecos vacíos (u{i} = 1, muy caro); `lpSinVacios` es el mismo con los u a 0.
+ */
+export function construirModelo(e: EntradaGenerador): { lp: string; lpSinVacios: string; vars: MapaVars } {
   const { cat, huecos } = e;
   const porId = new Map(e.personas.map((p) => [p.id, p]));
   const comensales = (h: Hueco) => personasDe(h, porId);
@@ -163,12 +169,13 @@ export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVa
 
   for (const { col, r, hs } of deReceta) {
     const ps = hs.flatMap((i) => comensales(huecos[i]!));
-    const desayuno = r.franjas.includes('desayuno');
+    const franja = huecos[hs[0]!]!.franja; // una tanda une dos huecos de la misma franja
     for (const i of hs) {
       suma(grupo(porHueco, String(i)), col, 1);
       if (r.categoria !== 'desayuno') suma(grupo(variedad, `${huecos[i]!.dia}_${r.categoria}`), col, 1);
     }
-    suma(grupo(usos, r.id), col, desayuno ? hs.length : 1);
+    // Desayuno: cuenta cada hueco (una tanda, 2). Comida y cena: cuenta cada vez que se cocina (una tanda, 1).
+    suma(grupo(usos, claveUsos(r.id, franja)), col, franja === 'desayuno' ? hs.length : 1);
     // x cuenta 1 y d cuenta 2: una por cada comida o cena que cubre.
     suma(grupo(frecuencia, r.categoria), col, hs.filter((i) => huecos[i]!.franja !== 'desayuno').length);
     for (const p of ps) for (const [ing, c] of aporte(r, p)!) suma(grupo(demanda, ing), col, c);
@@ -178,17 +185,23 @@ export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVa
       - BONO_CADUCA * (r.ingredientes.some((l) => caduca.has(l.ingrediente)) ? 1 : 0));
   }
 
-  // Cada hueco con comensales, cubierto exactamente una vez.
-  for (const [i, t] of porHueco) fila(`hueco${i}`, t, '=', 1);
-  // Fijada: solo si es candidata; una receta no apta nunca se fuerza.
+  // Cada hueco con comensales, cubierto una vez; si no quedan recetas distintas, u (muy cara) lo deja vacío y se avisa.
+  for (const [i, t] of porHueco) {
+    fila(`hueco${i}`, t.set(`u${i}`, 1), '=', 1);
+    suma(objetivo, `u${i}`, PESO_HUECO_VACIO);
+  }
+  // Fijada: solo si es candidata (una receta no apta nunca se fuerza) y las fijadas anteriores no han gastado sus usos.
+  const fijadas = new Map<string, number>();
   huecos.forEach((h, i) => {
     const col = Object.keys(vars).find((c) => { const v = vars[c]!; return v.tipo === 'x' && v.hueco === i && v.receta === h.fijada; });
-    if (col) fila(`fijada${i}`, new Map([[col, 1]]), '=', 1);
+    if (!col) return;
+    const k = claveUsos(h.fijada!, h.franja), n = fijadas.get(k) ?? 0;
+    if (n >= usosMaximos(h.franja)) return; // se avisa al interpretar la solución
+    fijadas.set(k, n + 1);
+    fila(`fijada${i}`, new Map([[col, 1]]), '=', 1);
   });
   let nu = 0;
-  for (const [id, t] of usos) {
-    fila(`usos${nu++}`, t, '<=', usosMaximos(cat.recetas.find((r) => r.id === id)!));
-  }
+  for (const [k, t] of usos) fila(`usos${nu++}`, t, '<=', usosMaximos(k.split('\n')[0] as Franja));
 
   // Compra: lo comprado cubre lo necesario menos la despensa (mismas reglas que `necesidades`).
   const presupuesto: Terminos = new Map();
@@ -242,9 +255,10 @@ export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVa
     const cols = Object.keys(vars).filter((c) => tipos.includes(vars[c]!.tipo));
     return cols.length ? [titulo, ` ${enLineas(cols)}`] : [];
   };
-  const lp = [
-    'Minimize', ` obj: ${expresion(objetivo)}`, 'Subject To', ...filas,
+  const conCotas = (cotas: string[]) => [
+    'Minimize', ` obj: ${expresion(objetivo)}`, 'Subject To', ...filas, ...(cotas.length ? ['Bounds', ...cotas] : []),
     ...seccion('Binary', ['x', 'd']), ...seccion('Generals', ['n']), 'End', '',
   ].join('\n');
-  return { lp, vars };
+  // El mismo modelo con todos los u fijados a 0: con poco tiempo, highs encuentra antes así una semana completa.
+  return { lp: conCotas([]), lpSinVacios: conCotas([...porHueco.keys()].map((i) => ` u${i} = 0`)), vars };
 }

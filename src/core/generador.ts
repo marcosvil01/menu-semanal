@@ -2,9 +2,9 @@ import loadHighs from 'highs';
 import { necesidades, type ComidaPlan } from './cantidades';
 import { REGLAS_DIETA, varianteParaPersona } from './dietas';
 import { elegirEnvases, totalCompra, type Compra } from './envases';
-import { construirModelo, costeRacionDe, recetasCandidatas, usosMaximos, type EntradaGenerador, type MapaVars } from './modelo';
+import { claveUsos, construirModelo, costeRacionDe, recetasCandidatas, usosMaximos, type EntradaGenerador, type MapaVars } from './modelo';
 import { ofertasEnCadenas } from './precios';
-import type { Franja, Receta } from './types';
+import type { Franja, Hueco, Receta } from './types';
 import { validarPlan } from './validador';
 
 export type Resultado =
@@ -24,20 +24,28 @@ type Solucion =
   | { estado: 'infactible' }
   | { estado: 'error'; detalle: string };
 
-/** Resuelve el MILP de la semana; si se agota el tiempo sin ninguna solución, reintenta una vez con más tiempo. */
-async function resolver({ lp, vars }: { lp: string; vars: MapaVars }, limiteSegundos: number): Promise<Solucion> {
+/**
+ * Resuelve el MILP de la semana. Primero sin huecos vacíos (con poco tiempo, highs da antes así con una semana completa);
+ * si no la hay, o se agota el tiempo sin ninguna, con huecos vacíos, que siempre tiene solución (y más tiempo si hizo falta).
+ */
+async function resolver(
+  { lp, lpSinVacios, vars }: { lp: string; lpSinVacios: string; vars: MapaVars }, limiteSegundos: number,
+): Promise<Solucion> {
   const highs = await highsListo;
-  for (const time_limit of [limiteSegundos, LIMITE_REINTENTO]) {
-    const r = highs.solve(lp, { output_flag: false, time_limit });
+  let modelo = lpSinVacios, time_limit = limiteSegundos;
+  for (;;) {
+    const r = highs.solve(modelo, { output_flag: false, time_limit });
     if (r.Status === 'Empty') return { estado: 'ok', vars, elegidas: [] }; // ningún hueco tiene recetas posibles
-    if (r.Status === 'Infeasible' || r.Status === 'Primal infeasible or unbounded') return { estado: 'infactible' };
     if (r.Status === 'Optimal' || (r.Status === 'Time limit reached' && Number.isFinite(r.ObjectiveValue))) {
       const cols = r.Columns as Record<string, { Primal: number }>;
       return { estado: 'ok', vars, elegidas: Object.keys(vars).filter((c) => vars[c]!.tipo !== 'n' && cols[c]!.Primal > 0.5) };
     }
-    if (r.Status !== 'Time limit reached') return { estado: 'error', detalle: `el optimizador terminó con estado '${r.Status}'` };
+    const infactible = r.Status === 'Infeasible' || r.Status === 'Primal infeasible or unbounded';
+    if (!infactible && r.Status !== 'Time limit reached') return { estado: 'error', detalle: `el optimizador terminó con estado '${r.Status}'` };
+    if (modelo === lp) return infactible ? { estado: 'infactible' } : { estado: 'error', detalle: `el optimizador no encontró solución en ${time_limit} s` };
+    modelo = lp;
+    if (!infactible) time_limit = LIMITE_REINTENTO;
   }
-  return { estado: 'error', detalle: `sin solución en ${LIMITE_REINTENTO} s` };
 }
 
 const ofertasDe = (e: EntradaGenerador, ing: string) => ofertasEnCadenas(ing, e.cadenas, e.cat, e.lector, e.usuario, e.hoy);
@@ -63,7 +71,7 @@ export function comprobarRecetasSuficientes(e: EntradaGenerador): { franja: Fran
   const falta = (franjas: Franja[]) => {
     const hs = e.huecos.flatMap((h, i) => (franjas.includes(h.franja) && candidatas[i]!.length > 0 ? [i] : []));
     const recetas = new Set(hs.flatMap((i) => candidatas[i]!));
-    const capacidad = [...recetas].reduce((s, r) => s + Math.max(usosMaximos(r), r.tanda ? 2 : 1), 0);
+    const capacidad = [...recetas].reduce((s, r) => s + Math.max(usosMaximos(franjas[0]!), r.tanda ? 2 : 1), 0);
     if (capacidad >= hs.length) return null;
     // En la comprobación conjunta, la franja que más huecos tiene es la que habría que ampliar.
     const cuantos = (f: Franja) => hs.filter((i) => e.huecos[i]!.franja === f).length;
@@ -82,15 +90,19 @@ export function respaldoVoraz(e: EntradaGenerador): ComidaPlan[] {
   const costeRacion = costeRacionDe(e);
   const usos = new Map<string, number>();
   const elegida = new Map<number, Receta>();
-  const libre = (r: Receta) => (usos.get(r.id) ?? 0) < usosMaximos(r);
-  const poner = (i: number, r: Receta) => { elegida.set(i, r); usos.set(r.id, (usos.get(r.id) ?? 0) + 1); };
+  const libre = (f: Franja) => (r: Receta) => (usos.get(claveUsos(r.id, f)) ?? 0) < usosMaximos(f);
+  const poner = (i: number, r: Receta) => {
+    const k = claveUsos(r.id, e.huecos[i]!.franja);
+    elegida.set(i, r);
+    usos.set(k, (usos.get(k) ?? 0) + 1);
+  };
   e.huecos.forEach((h, i) => {
     const r = candidatas[i]!.find((x) => x.id === h.fijada);
-    if (r && libre(r)) poner(i, r);
+    if (r && libre(h.franja)(r)) poner(i, r);
   });
-  e.huecos.forEach((_, i) => {
+  e.huecos.forEach((h, i) => {
     if (elegida.has(i)) return;
-    const r = candidatas[i]!.filter(libre).reduce<Receta | undefined>((a, x) => (!a || costeRacion(x) < costeRacion(a) ? x : a), undefined);
+    const r = candidatas[i]!.filter(libre(h.franja)).reduce<Receta | undefined>((a, x) => (!a || costeRacion(x) < costeRacion(a) ? x : a), undefined);
     if (r) poner(i, r);
   });
   return [...elegida].map(([i, r]): ComidaPlan => ({ dia: e.huecos[i]!.dia, franja: e.huecos[i]!.franja, receta: r.id,
@@ -136,8 +148,9 @@ export async function generarSemana(e: EntradaGenerador, opciones: { limiteSegun
   } catch {
     s = null; // highs no carga o falla al resolver: método simple
   }
-  // Con el presupuesto blando, infactible solo puede venir de huecos y fijadas que no encajan.
-  if (s?.estado === 'infactible') return { ok: false, motivo: 'error', detalle: 'sin solución' };
+  // Huecos, presupuesto y frecuencias son blandos y las fijadas nunca piden más usos de los permitidos:
+  // el modelo siempre tiene solución, así que infactible sería un fallo del propio modelo.
+  if (s?.estado === 'infactible') return { ok: false, motivo: 'error', detalle: 'el modelo no tiene solución (fallo interno)' };
   if (s?.estado === 'error') return { ok: false, motivo: 'error', detalle: s.detalle };
   const comidas = s ? comidasDeSolucion(e, s) : respaldoVoraz(e);
 
@@ -157,18 +170,22 @@ export async function generarSemana(e: EntradaGenerador, opciones: { limiteSegun
   }
 
   const recetas = new Map(cat.recetas.map((r) => [r.id, r]));
+  // Qué recetas eran posibles en cada hueco, para explicar por qué un hueco o una fijada se quedan sin poner.
+  const candidata = new Set(Object.values(modelo.vars).flatMap((v) => (v.tipo === 'x' ? [`${v.hueco}\n${v.receta}`, String(v.hueco)] : [])));
+  const servido = (h: Hueco, receta?: string) => comidas.some((c) => c.dia === h.dia && c.franja === h.franja && (!receta || c.receta === receta));
   const avisos = [
     ...(s ? [] : ['Menú calculado con el método simple.']),
     ...e.personas.flatMap((p) => p.dietas.flatMap((d) => REGLAS_DIETA[d].avisos)),
     'Precios orientativos: revisa en tienda.',
     ...(compra.some((c) => c.envases.some((x) => x.oferta.antiguo)) ? ['Algunos precios tienen más de 21 días.'] : []),
     ...compra.filter((c) => c.sinPrecio).map((c) => `Sin precio para ${ingredientes.get(c.ingrediente)!.nombre}: no está incluido en el total.`),
-    ...huecos.flatMap((h) => (h.fijada && h.comensales.length > 0
-      && !comidas.some((c) => c.dia === h.dia && c.franja === h.franja && c.receta === h.fijada)
-      ? [`No hemos podido poner ${recetas.get(h.fijada)?.nombre ?? h.fijada} el ${DIAS[h.dia]} (${h.franja}): no es apta para todos los comensales.`]
+    ...huecos.flatMap((h, i) => (h.fijada && h.comensales.length > 0 && !servido(h, h.fijada)
+      ? [`No hemos podido poner ${recetas.get(h.fijada)?.nombre ?? h.fijada} el ${DIAS[h.dia]} (${h.franja}): ${candidata.has(`${i}\n${h.fijada}`)
+        ? 'ya sale todas las veces posibles esta semana.' : 'no encaja en ese hueco (comensales, tiempo o franja).'}`]
       : [])),
-    ...huecos.flatMap((h) => (h.comensales.length > 0 && !comidas.some((c) => c.dia === h.dia && c.franja === h.franja)
-      ? [`No hay ninguna receta posible para el ${DIAS[h.dia]} (${h.franja}) con estos comensales y tiempo.`]
+    ...huecos.flatMap((h, i) => (h.comensales.length > 0 && !servido(h)
+      ? [candidata.has(String(i)) ? `No quedan recetas distintas para el ${DIAS[h.dia]} (${h.franja}).`
+        : `No hay ninguna receta posible para el ${DIAS[h.dia]} (${h.franja}) con estos comensales y tiempo.`]
       : [])),
   ];
   // Última red de seguridad: un comprobador independiente; si discrepa, no se entrega el menú.

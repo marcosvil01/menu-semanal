@@ -121,7 +121,7 @@ describe('generarSemana', () => {
       'Precios orientativos: revisa en tienda.',
       'Algunos precios tienen más de 21 días.',
       'Sin precio para Chorizo: no está incluido en el total.',
-      'No hemos podido poner Tortilla de patatas el miércoles (comida): no es apta para todos los comensales.',
+      'No hemos podido poner Tortilla de patatas el miércoles (comida): no encaja en ese hueco (comensales, tiempo o franja).',
       'No hay ninguna receta posible para el viernes (cena) con estos comensales y tiempo.',
     ]);
     expect(r.costeIncompleto).toBe(true);

@@ -111,6 +111,57 @@ describe('generarSemana: semanas imposibles', () => {
   });
 });
 
+describe('generarSemana: huecos que se quedan vacíos se explican', () => {
+  const LABORABLES = [0, 1, 2, 3, 4] as Hueco['dia'][];
+
+  it('entre semana con 15 min y pocas recetas rápidas: ok, con huecos vacíos y aviso', async () => {
+    // 10 comidas y cenas de 15 min y solo 6 recetas tan rápidas; el finde (90 min) tiene muchas más.
+    const huecos = DIAS.flatMap((d) => (['comida', 'cena'] as Franja[]).map((f) => hueco(d, f, ['ana', 'luis'], LABORABLES.includes(d) ? 15 : 90)));
+    const r = await generarSemana(entrada({ huecos }), { limiteSegundos: 1 });
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    expect(r.comidas).toHaveLength(10);
+    const vacios = r.avisos.filter((a) => /^No quedan recetas distintas para el (lunes|martes|miércoles|jueves|viernes) \((comida|cena)\)\.$/.test(a));
+    expect(vacios).toHaveLength(4);
+  }, 20_000);
+
+  it('la misma receta fijada en dos comidas: se pone una vez y se avisa de la otra', async () => {
+    const huecos = [hueco(0, 'comida', ['ana'], 90, 'gazpacho'), hueco(1, 'comida', ['ana'], 90, 'gazpacho')];
+    const r = await generarSemana(entrada({ huecos }), { limiteSegundos: 0.5 });
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    expect(r.comidas.map((c) => [c.dia, c.receta === 'gazpacho'])).toEqual([[0, true], [1, false]]);
+    expect(r.avisos).toContain('No hemos podido poner Gazpacho el martes (comida): ya sale todas las veces posibles esta semana.');
+  }, 20_000);
+});
+
+describe('una receta de desayuno y cena', () => {
+  // El yogur, barato, sirve también de cena: puede repetirse en desayunos, pero no en cenas.
+  const cat = { ...catalogo, recetas: catalogo.recetas.map((r) => (r.id === 'yogur_miel' ? { ...r, franjas: ['desayuno', 'cena'] as Franja[] } : r)) };
+  // Casi gratis: sin el límite por franja, llenaría tres cenas.
+  const usuario = ['yogur', 'miel'].map((ingrediente) => ({ cadena: 'aldi' as const, ingrediente, euros: 0.01, cantidad: 1000, fecha: '2026-12-04' }));
+  const cenas = DIAS.map((d) => hueco(d, 'cena', ['ana']));
+  const cenasDeYogur = (cs: { franja: Franja; receta: string }[]) => cs.filter((c) => c.franja === 'cena' && c.receta === 'yogur_miel').length;
+
+  it('no sale en más de una cena (optimizador)', async () => {
+    const r = await generarSemana(entrada({ cat, usuario, huecos: cenas }), { limiteSegundos: 1 });
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    expect(cenasDeYogur(r.comidas)).toBe(1);
+  }, 20_000);
+
+  it('no sale en más de una cena (método simple)', () => {
+    expect(cenasDeYogur(respaldoVoraz(entrada({ cat, usuario, huecos: cenas })))).toBe(1);
+  });
+
+  it('el modelo limita sus cenas a 1 y sus desayunos a 3', () => {
+    const huecos = DIAS.flatMap((d) => (['desayuno', 'cena'] as Franja[]).map((f) => hueco(d, f, ['ana'])));
+    const { lp, vars } = construirModelo(entrada({ cat, huecos }));
+    const cols = (f: Franja) => Object.keys(vars).filter((c) => { const v = vars[c]!; return v.tipo === 'x' && v.receta === 'yogur_miel' && huecos[v.hueco]!.franja === f; });
+    const filas = lp.replace(/\n {3}/g, ' ').split('\n'); // une las filas partidas en varias líneas
+    const fila = (f: Franja) => filas.find((l) => l.startsWith(' usos') && cols(f).every((c) => l.includes(` ${c} `)));
+    expect(fila('cena')).toMatch(/ <= 1$/);
+    expect(fila('desayuno')).toMatch(/ <= 3$/);
+  });
+});
+
 describe('respaldoVoraz', () => {
   it('cubre todos los huecos sin repetir comidas ni cenas y con desayunos ≤ 3', () => {
     const comidas = respaldoVoraz(entrada());
