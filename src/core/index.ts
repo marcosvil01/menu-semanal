@@ -11,3 +11,4 @@ export { generarSemana } from './generador';
 export { compararSupers, type ComparacionSuper } from './comparar';
 export { validarPlan } from './validador';
 export { validarCatalogo } from './catalogo';
+export { crearArchivoPrecios, leerPreciosPersonales, type ArchivoPrecios } from './preciosPersonales';
