@@ -54,6 +54,17 @@ describe('comprobarRecetasSuficientes', () => {
       .toEqual({ franja: 'comida', disponibles: 1, necesarias: 3 });
   });
 
+  it('comida y cena comparten recetas: se comprueban juntas', () => {
+    // Sin leche, vegetariana y sin sal ni ajo, quedan pocas recetas de comida/cena para 3 cenas y 1 comida.
+    const personas = [persona('p0', { edad: 1, alergias: ['leche'] }), persona('p1', { edad: 1, dietas: ['vegetariana'] }),
+      persona('p2', { edad: 1, noMeGusta: ['sal', 'ajo'] })];
+    const c = ['p0', 'p2', 'p1'];
+    const huecos = [hueco(0, 'cena', c), hueco(1, 'cena', c), hueco(0, 'comida', c), hueco(2, 'cena', c), hueco(0, 'desayuno', [])];
+    const r = comprobarRecetasSuficientes(entrada({ personas, huecos }));
+    expect(r).toMatchObject({ franja: 'cena', necesarias: 4 });
+    expect(r!.disponibles).toBeGreaterThan(0);
+  });
+
   it('los huecos sin comensales o sin ninguna receta posible no cuentan', () => {
     expect(comprobarRecetasSuficientes(entrada({ huecos: [hueco(0, 'cena', []), hueco(1, 'cena', ['ana'], 1)] }))).toBeNull();
   });
@@ -63,6 +74,14 @@ describe('generarSemana: semanas imposibles', () => {
   it('pocas recetas: lo explica sin llamar al optimizador', async () => {
     expect(await generarSemana(entrada({ personas: [restrictiva], huecos: semana(['vera']) })))
       .toEqual({ ok: false, motivo: 'pocas_recetas', franja: 'desayuno', disponibles: 2, necesarias: 7 });
+  });
+
+  it('el hogar que antes daba «sin solución» ahora recibe una explicación', async () => {
+    const personas = [persona('p0', { edad: 1, alergias: ['leche'] }), persona('p1', { edad: 1, dietas: ['vegetariana'] }),
+      persona('p2', { edad: 1, noMeGusta: ['sal', 'ajo'] })];
+    const c = ['p0', 'p2', 'p1'];
+    const huecos = [hueco(0, 'cena', c), hueco(1, 'cena', c), hueco(0, 'comida', c), hueco(2, 'cena', c), hueco(0, 'desayuno', [])];
+    expect(await generarSemana(entrada({ personas, huecos }), { limiteSegundos: 0.5 })).toMatchObject({ ok: false, motivo: 'pocas_recetas', franja: 'cena' });
   });
 
   it('presupuesto de 5 € para la semana: dice el mínimo', async () => {

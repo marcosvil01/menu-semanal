@@ -56,14 +56,22 @@ const porFecha = (a: ComidaPlan, b: ComidaPlan) => a.dia - b.dia || ORDEN_FRANJA
 /**
  * ¿Hay recetas para llenar cada franja? Cada candidata da hasta 3 desayunos, 2 huecos si es de tanda o 1.
  * Solo cuentan los huecos con comensales y alguna receta posible (los demás se avisan aparte).
+ * Comida y cena comparten recetas (no se repiten en la semana), así que también se comprueban juntas.
  */
 export function comprobarRecetasSuficientes(e: EntradaGenerador): { franja: Franja; disponibles: number; necesarias: number } | null {
   const candidatas = recetasCandidatas(e);
-  for (const franja of ['desayuno', 'comida', 'cena'] as Franja[]) {
-    const hs = e.huecos.flatMap((h, i) => (h.franja === franja && candidatas[i]!.length > 0 ? [i] : []));
+  const falta = (franjas: Franja[]) => {
+    const hs = e.huecos.flatMap((h, i) => (franjas.includes(h.franja) && candidatas[i]!.length > 0 ? [i] : []));
     const recetas = new Set(hs.flatMap((i) => candidatas[i]!));
     const capacidad = [...recetas].reduce((s, r) => s + Math.max(usosMaximos(r), r.tanda ? 2 : 1), 0);
-    if (capacidad < hs.length) return { franja, disponibles: recetas.size, necesarias: hs.length };
+    if (capacidad >= hs.length) return null;
+    // En la comprobación conjunta, la franja que más huecos tiene es la que habría que ampliar.
+    const cuantos = (f: Franja) => hs.filter((i) => e.huecos[i]!.franja === f).length;
+    return { franja: franjas.reduce((m, f) => (cuantos(f) > cuantos(m) ? f : m)), disponibles: recetas.size, necesarias: hs.length };
+  };
+  for (const franjas of [['desayuno'], ['comida'], ['cena'], ['comida', 'cena']] as Franja[][]) {
+    const r = falta(franjas);
+    if (r) return r;
   }
   return null;
 }
