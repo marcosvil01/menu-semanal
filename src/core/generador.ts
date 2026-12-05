@@ -128,6 +128,7 @@ function comidasDeSolucion(e: EntradaGenerador, s: Extract<Solucion, { estado: '
 }
 
 export async function generarSemana(e: EntradaGenerador, opciones: { limiteSegundos?: number } = {}): Promise<Resultado> {
+  const inicio = performance.now();
   const { cat, huecos } = e;
   if (e.personas.length === 0 || huecos.every((h) => h.comensales.length === 0)) {
     return { ok: true, comidas: [], compra: [], euros: 0, costeIncompleto: false, avisos: [] };
@@ -138,7 +139,9 @@ export async function generarSemana(e: EntradaGenerador, opciones: { limiteSegun
   const modelo = construirModelo(e); // fuera del try: un error de datos no se esconde tras el método simple
   let s: Solucion | null;
   try {
-    s = await resolver(modelo, opciones.limiteSegundos ?? 1.5);
+    // El límite cuenta toda la generación: se descuenta lo ya gastado en preparar el modelo (como mucho, la mitad).
+    const limite = opciones.limiteSegundos ?? 1.5;
+    s = await resolver(modelo, Math.max(limite / 2, limite - (performance.now() - inicio) / 1000));
   } catch {
     s = null; // highs no carga o falla al resolver: método simple
   }

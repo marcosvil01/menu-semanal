@@ -1,0 +1,13 @@
+export type * from './types';
+export type { ComidaPlan } from './cantidades';
+export type { Oferta } from './precios';
+export type { Compra } from './envases';
+export type { Resultado } from './generador';
+export type { EntradaGenerador } from './modelo';
+export { ALERGENOS, alergenosDeReceta } from './alergenos';
+export { REGLAS_DIETA } from './dietas';
+export { racionPorEdad } from './cantidades';
+export { generarSemana } from './generador';
+export { compararSupers } from './comparar';
+export { validarPlan } from './validador';
+export { validarCatalogo } from './catalogo';

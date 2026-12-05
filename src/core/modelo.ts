@@ -52,13 +52,35 @@ function personasDe(h: Hueco, porId: Map<string, Persona>): Persona[] {
   });
 }
 
-/** Recetas posibles en cada hueco: de su franja, caben en su tiempo y son aptas para todos sus comensales. */
+const MAX_CANDIDATAS = 40;
+
+// shortcut: si un hueco tiene más de MAX_CANDIDATAS recetas posibles, solo entran las más baratas por ración (y la fijada); súbelo si el menú pierde variedad.
+function masBaratas(e: EntradaGenerador, rs: Receta[], fijada?: string): Receta[] {
+  if (rs.length <= MAX_CANDIDATAS) return rs;
+  const euroPorUnidad = new Map<string, number>();
+  const coste = (r: Receta) => r.ingredientes.reduce((s, l) => {
+    if (!euroPorUnidad.has(l.ingrediente)) {
+      const os = ofertasEnCadenas(l.ingrediente, e.cadenas, e.cat, e.lector, e.usuario, e.hoy).filter((o) => o.cantidad > 0);
+      euroPorUnidad.set(l.ingrediente, os.length ? Math.min(...os.map((o) => o.euros / o.cantidad)) : NaN);
+    }
+    const u = euroPorUnidad.get(l.ingrediente)!;
+    return s + (Number.isNaN(u) ? PENALIZACION_SIN_PRECIO : l.cantidadPorRacion * u);
+  }, 0);
+  const orden = rs.map((r) => [r, coste(r)] as const).sort((a, b) => a[1] - b[1] || a[0].id.localeCompare(b[0].id));
+  return orden.filter(([r], i) => i < MAX_CANDIDATAS || r.id === fijada).map(([r]) => r);
+}
+
+/** Recetas posibles en cada hueco: de su franja, caben en su tiempo y son aptas para todos sus comensales (las más baratas, si hay muchas). */
 export function recetasCandidatas(e: EntradaGenerador): Receta[][] {
   const porId = new Map(e.personas.map((p) => [p.id, p]));
+  const memo = new Map<string, Receta[]>(); // huecos iguales (franja, tiempo y comensales) comparten lista
   return e.huecos.map((h) => {
     const ps = personasDe(h, porId);
-    return ps.length === 0 ? [] : e.cat.recetas.filter((r) =>
-      r.franjas.includes(h.franja) && r.tiempoMin <= h.tiempoMax && ps.every((p) => varianteParaPersona(r, p, e.cat) !== null));
+    const k = JSON.stringify([h.franja, h.tiempoMax, h.comensales, h.fijada]);
+    if (ps.length === 0) return [];
+    if (!memo.has(k)) memo.set(k, masBaratas(e, e.cat.recetas.filter((r) =>
+      r.franjas.includes(h.franja) && r.tiempoMin <= h.tiempoMax && ps.every((p) => varianteParaPersona(r, p, e.cat) !== null)), h.fijada));
+    return memo.get(k)!;
   });
 }
 
