@@ -1,0 +1,39 @@
+{
+  "id": "crema_calabacin",
+  "nombre": "Crema de calabacín",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 25,
+  "categoria": "sopa",
+  "ingredientes": [
+    {
+      "ingrediente": "calabacin",
+      "cantidadPorRacion": 250,
+      "texto": "1 calabacín"
+    },
+    {
+      "ingrediente": "patata",
+      "cantidadPorRacion": 80,
+      "texto": "½ patata"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 40,
+      "texto": "½ cebolla"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 8,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Rehogar la cebolla.",
+    "Añadir el calabacín, la patata y agua; cocer 15 minutos.",
+    "Triturar."
+  ],
+  "tanda": false,
+  "congelable": true
+}

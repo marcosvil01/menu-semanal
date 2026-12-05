@@ -1,0 +1,27 @@
+{
+  "id": "yogur_miel",
+  "nombre": "Yogur con miel",
+  "franjas": [
+    "desayuno"
+  ],
+  "tiempoMin": 5,
+  "categoria": "desayuno",
+  "ingredientes": [
+    {
+      "ingrediente": "yogur",
+      "cantidadPorRacion": 125,
+      "texto": "1 yogur natural"
+    },
+    {
+      "ingrediente": "miel",
+      "cantidadPorRacion": 10,
+      "texto": "1 cucharada de miel"
+    }
+  ],
+  "pasos": [
+    "Poner el yogur en un bol.",
+    "Añadir la miel por encima."
+  ],
+  "tanda": false,
+  "congelable": false
+}

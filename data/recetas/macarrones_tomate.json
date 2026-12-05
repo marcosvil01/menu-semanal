@@ -1,0 +1,54 @@
+{
+  "id": "macarrones_tomate",
+  "nombre": "Macarrones con tomate",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 20,
+  "categoria": "pasta_arroz",
+  "ingredientes": [
+    {
+      "ingrediente": "pasta",
+      "cantidadPorRacion": 90,
+      "texto": "90 g de macarrones"
+    },
+    {
+      "ingrediente": "tomate",
+      "cantidadPorRacion": 150,
+      "texto": "1 tomate grande"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 30,
+      "texto": "¼ de cebolla"
+    },
+    {
+      "ingrediente": "queso",
+      "cantidadPorRacion": 20,
+      "texto": "queso rallado",
+      "opcional": true
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 8,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Cocer la pasta.",
+    "Hacer un sofrito de cebolla y tomate.",
+    "Mezclar y espolvorear el queso."
+  ],
+  "tanda": false,
+  "congelable": false,
+  "variantes": [
+    {
+      "id": "sin_gluten",
+      "nombre": "Sin gluten",
+      "sustituye": {
+        "pasta": "pasta_sin_gluten"
+      }
+    }
+  ]
+}

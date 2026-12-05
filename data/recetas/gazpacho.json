@@ -1,0 +1,48 @@
+{
+  "id": "gazpacho",
+  "nombre": "Gazpacho",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 10,
+  "categoria": "sopa",
+  "ingredientes": [
+    {
+      "ingrediente": "tomate",
+      "cantidadPorRacion": 300,
+      "texto": "3 tomates maduros"
+    },
+    {
+      "ingrediente": "pimiento",
+      "cantidadPorRacion": 50,
+      "texto": "¼ de pimiento"
+    },
+    {
+      "ingrediente": "ajo",
+      "cantidadPorRacion": 2,
+      "texto": "½ diente de ajo"
+    },
+    {
+      "ingrediente": "pan",
+      "cantidadPorRacion": 20,
+      "texto": "1 rebanada de pan"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 15,
+      "texto": "1 cucharada de aceite"
+    },
+    {
+      "ingrediente": "sal",
+      "cantidadPorRacion": 2,
+      "texto": "sal"
+    }
+  ],
+  "pasos": [
+    "Triturar todo junto.",
+    "Enfriar en la nevera antes de servir."
+  ],
+  "tanda": false,
+  "congelable": false
+}

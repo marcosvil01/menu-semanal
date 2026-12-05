@@ -1,0 +1,49 @@
+{
+  "id": "arroz_verduras",
+  "nombre": "Arroz con verduras",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 30,
+  "categoria": "pasta_arroz",
+  "ingredientes": [
+    {
+      "ingrediente": "arroz",
+      "cantidadPorRacion": 80,
+      "texto": "80 g de arroz"
+    },
+    {
+      "ingrediente": "pimiento",
+      "cantidadPorRacion": 50,
+      "texto": "¼ de pimiento"
+    },
+    {
+      "ingrediente": "calabacin",
+      "cantidadPorRacion": 80,
+      "texto": "¼ de calabacín"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 30,
+      "texto": "¼ de cebolla"
+    },
+    {
+      "ingrediente": "ajo",
+      "cantidadPorRacion": 3,
+      "texto": "1 diente de ajo"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 10,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Sofreír las verduras.",
+    "Añadir el arroz y el doble de agua.",
+    "Cocer 18 minutos."
+  ],
+  "tanda": false,
+  "congelable": false
+}

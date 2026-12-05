@@ -1,0 +1,27 @@
+{
+  "id": "tostada_chocolate",
+  "nombre": "Tostada con chocolate",
+  "franjas": [
+    "desayuno"
+  ],
+  "tiempoMin": 5,
+  "categoria": "desayuno",
+  "ingredientes": [
+    {
+      "ingrediente": "pan",
+      "cantidadPorRacion": 50,
+      "texto": "2 rebanadas de pan"
+    },
+    {
+      "ingrediente": "chocolate_negro",
+      "cantidadPorRacion": 20,
+      "texto": "2 onzas de chocolate negro"
+    }
+  ],
+  "pasos": [
+    "Tostar el pan.",
+    "Poner el chocolate encima y dejar que se funda."
+  ],
+  "tanda": false,
+  "congelable": false
+}

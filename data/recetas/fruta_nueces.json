@@ -1,0 +1,32 @@
+{
+  "id": "fruta_nueces",
+  "nombre": "Bol de fruta con nueces",
+  "franjas": [
+    "desayuno"
+  ],
+  "tiempoMin": 8,
+  "categoria": "desayuno",
+  "ingredientes": [
+    {
+      "ingrediente": "platano",
+      "cantidadPorRacion": 100,
+      "texto": "1 plátano"
+    },
+    {
+      "ingrediente": "manzana",
+      "cantidadPorRacion": 120,
+      "texto": "1 manzana"
+    },
+    {
+      "ingrediente": "nueces",
+      "cantidadPorRacion": 20,
+      "texto": "4 nueces"
+    }
+  ],
+  "pasos": [
+    "Trocear la fruta.",
+    "Añadir las nueces picadas."
+  ],
+  "tanda": false,
+  "congelable": false
+}

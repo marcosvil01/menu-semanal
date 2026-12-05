@@ -1,0 +1,49 @@
+{
+  "id": "pisto_huevo",
+  "nombre": "Pisto con huevo",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 35,
+  "categoria": "verdura",
+  "ingredientes": [
+    {
+      "ingrediente": "calabacin",
+      "cantidadPorRacion": 120,
+      "texto": "½ calabacín"
+    },
+    {
+      "ingrediente": "pimiento",
+      "cantidadPorRacion": 80,
+      "texto": "½ pimiento"
+    },
+    {
+      "ingrediente": "tomate",
+      "cantidadPorRacion": 120,
+      "texto": "1 tomate"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 40,
+      "texto": "½ cebolla"
+    },
+    {
+      "ingrediente": "huevo",
+      "cantidadPorRacion": 1,
+      "texto": "1 huevo"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 10,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Sofreír la cebolla, el pimiento y el calabacín.",
+    "Añadir el tomate y cocinar 20 minutos.",
+    "Servir con el huevo frito encima."
+  ],
+  "tanda": false,
+  "congelable": false
+}

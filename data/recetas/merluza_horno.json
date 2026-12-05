@@ -1,0 +1,43 @@
+{
+  "id": "merluza_horno",
+  "nombre": "Merluza al horno con patatas",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 35,
+  "categoria": "pescado",
+  "ingredientes": [
+    {
+      "ingrediente": "merluza",
+      "cantidadPorRacion": 150,
+      "texto": "1 lomo de merluza"
+    },
+    {
+      "ingrediente": "patata",
+      "cantidadPorRacion": 150,
+      "texto": "1 patata"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 30,
+      "texto": "¼ de cebolla"
+    },
+    {
+      "ingrediente": "ajo",
+      "cantidadPorRacion": 3,
+      "texto": "1 diente de ajo"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 10,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Hornear las patatas y la cebolla en rodajas 20 minutos.",
+    "Colocar la merluza encima y hornear 12 minutos más."
+  ],
+  "tanda": false,
+  "congelable": false
+}

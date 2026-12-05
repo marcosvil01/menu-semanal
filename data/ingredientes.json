@@ -1,0 +1,496 @@
+[
+  {
+    "id": "sal",
+    "nombre": "Sal",
+    "unidad": "g",
+    "seccion": "despensa",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [],
+    "basico": true
+  },
+  {
+    "id": "aceite_oliva",
+    "nombre": "Aceite de oliva",
+    "unidad": "ml",
+    "seccion": "despensa",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [],
+    "basico": true
+  },
+  {
+    "id": "ajo",
+    "nombre": "Ajo",
+    "unidad": "g",
+    "seccion": "frutas y verduras",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [],
+    "basico": true
+  },
+  {
+    "id": "cebolla",
+    "nombre": "Cebolla",
+    "unidad": "g",
+    "seccion": "frutas y verduras",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "tomate",
+    "nombre": "Tomate",
+    "unidad": "g",
+    "seccion": "frutas y verduras",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [],
+    "temporada": [
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  {
+    "id": "patata",
+    "nombre": "Patata",
+    "unidad": "g",
+    "seccion": "frutas y verduras",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "zanahoria",
+    "nombre": "Zanahoria",
+    "unidad": "g",
+    "seccion": "frutas y verduras",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "pimiento",
+    "nombre": "Pimiento",
+    "unidad": "g",
+    "seccion": "frutas y verduras",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [],
+    "temporada": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ]
+  },
+  {
+    "id": "calabacin",
+    "nombre": "Calabacín",
+    "unidad": "g",
+    "seccion": "frutas y verduras",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [],
+    "temporada": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  {
+    "id": "espinacas",
+    "nombre": "Espinacas",
+    "unidad": "g",
+    "seccion": "frutas y verduras",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [],
+    "temporada": [
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "lechuga",
+    "nombre": "Lechuga",
+    "unidad": "g",
+    "seccion": "frutas y verduras",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "platano",
+    "nombre": "Plátano",
+    "unidad": "g",
+    "seccion": "frutas y verduras",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "manzana",
+    "nombre": "Manzana",
+    "unidad": "g",
+    "seccion": "frutas y verduras",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [],
+    "temporada": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2
+    ]
+  },
+  {
+    "id": "naranja",
+    "nombre": "Naranja",
+    "unidad": "g",
+    "seccion": "frutas y verduras",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [],
+    "temporada": [
+      11,
+      12,
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "lentejas",
+    "nombre": "Lentejas",
+    "unidad": "g",
+    "seccion": "legumbres, arroz y pasta",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "garbanzos",
+    "nombre": "Garbanzos",
+    "unidad": "g",
+    "seccion": "legumbres, arroz y pasta",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "alubias",
+    "nombre": "Alubias blancas",
+    "unidad": "g",
+    "seccion": "legumbres, arroz y pasta",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "arroz",
+    "nombre": "Arroz",
+    "unidad": "g",
+    "seccion": "legumbres, arroz y pasta",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "pasta",
+    "nombre": "Pasta",
+    "unidad": "g",
+    "seccion": "legumbres, arroz y pasta",
+    "alergenos": {
+      "gluten": "contiene"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "pasta_sin_gluten",
+    "nombre": "Pasta sin gluten",
+    "unidad": "g",
+    "seccion": "legumbres, arroz y pasta",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "pan",
+    "nombre": "Pan",
+    "unidad": "g",
+    "seccion": "panadería",
+    "alergenos": {
+      "gluten": "contiene",
+      "sesamo": "trazas"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "pan_sin_gluten",
+    "nombre": "Pan sin gluten",
+    "unidad": "g",
+    "seccion": "panadería",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "copos_avena",
+    "nombre": "Copos de avena",
+    "unidad": "g",
+    "seccion": "legumbres, arroz y pasta",
+    "alergenos": {
+      "gluten": "contiene"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "huevo",
+    "nombre": "Huevo",
+    "unidad": "ud",
+    "seccion": "lácteos y huevos",
+    "alergenos": {
+      "huevo": "contiene"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "huevo",
+      "origen_animal"
+    ]
+  },
+  {
+    "id": "leche",
+    "nombre": "Leche",
+    "unidad": "ml",
+    "seccion": "lácteos y huevos",
+    "alergenos": {
+      "leche": "contiene"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "lacteo",
+      "lactosa",
+      "origen_animal"
+    ]
+  },
+  {
+    "id": "yogur",
+    "nombre": "Yogur natural",
+    "unidad": "g",
+    "seccion": "lácteos y huevos",
+    "alergenos": {
+      "leche": "contiene"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "lacteo",
+      "lactosa",
+      "origen_animal"
+    ]
+  },
+  {
+    "id": "queso",
+    "nombre": "Queso tierno",
+    "unidad": "g",
+    "seccion": "lácteos y huevos",
+    "alergenos": {
+      "leche": "contiene"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "lacteo",
+      "lactosa",
+      "origen_animal"
+    ]
+  },
+  {
+    "id": "pollo",
+    "nombre": "Pollo",
+    "unidad": "g",
+    "seccion": "carne y charcutería",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "carne",
+      "origen_animal"
+    ]
+  },
+  {
+    "id": "ternera",
+    "nombre": "Ternera",
+    "unidad": "g",
+    "seccion": "carne y charcutería",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "carne",
+      "origen_animal"
+    ]
+  },
+  {
+    "id": "jamon_serrano",
+    "nombre": "Jamón serrano",
+    "unidad": "g",
+    "seccion": "carne y charcutería",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "carne",
+      "cerdo",
+      "origen_animal",
+      "crudo_riesgo"
+    ]
+  },
+  {
+    "id": "chorizo",
+    "nombre": "Chorizo",
+    "unidad": "g",
+    "seccion": "carne y charcutería",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "carne",
+      "cerdo",
+      "origen_animal"
+    ]
+  },
+  {
+    "id": "merluza",
+    "nombre": "Merluza",
+    "unidad": "g",
+    "seccion": "pescado y marisco",
+    "alergenos": {
+      "pescado": "contiene"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "pescado",
+      "origen_animal"
+    ]
+  },
+  {
+    "id": "salmon",
+    "nombre": "Salmón",
+    "unidad": "g",
+    "seccion": "pescado y marisco",
+    "alergenos": {
+      "pescado": "contiene"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "pescado",
+      "origen_animal"
+    ]
+  },
+  {
+    "id": "atun_lata",
+    "nombre": "Atún en lata",
+    "unidad": "g",
+    "seccion": "pescado y marisco",
+    "alergenos": {
+      "pescado": "contiene"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "pescado",
+      "origen_animal",
+      "pescado_alto_mercurio"
+    ]
+  },
+  {
+    "id": "gambas",
+    "nombre": "Gambas",
+    "unidad": "g",
+    "seccion": "pescado y marisco",
+    "alergenos": {
+      "crustaceos": "contiene"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "marisco",
+      "origen_animal"
+    ],
+    "precioOrientativo": {
+      "euros": 6.5,
+      "cantidad": 250,
+      "fecha": "2026-12-01"
+    }
+  },
+  {
+    "id": "miel",
+    "nombre": "Miel",
+    "unidad": "g",
+    "seccion": "despensa",
+    "alergenos": {},
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "miel",
+      "origen_animal"
+    ]
+  },
+  {
+    "id": "nueces",
+    "nombre": "Nueces",
+    "unidad": "g",
+    "seccion": "despensa",
+    "alergenos": {
+      "frutos_cascara": "contiene"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "fruto_seco_entero"
+    ]
+  },
+  {
+    "id": "chocolate_negro",
+    "nombre": "Chocolate negro",
+    "unidad": "g",
+    "seccion": "despensa",
+    "alergenos": {
+      "soja": "contiene",
+      "frutos_cascara": "trazas",
+      "leche": "trazas"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": []
+  },
+  {
+    "id": "caldo_verduras",
+    "nombre": "Caldo de verduras",
+    "unidad": "ml",
+    "seccion": "despensa",
+    "alergenos": {},
+    "alergenosRevisado": false,
+    "etiquetas": []
+  },
+  {
+    "id": "vino_blanco",
+    "nombre": "Vino blanco",
+    "unidad": "ml",
+    "seccion": "despensa",
+    "alergenos": {
+      "sulfitos": "contiene"
+    },
+    "alergenosRevisado": true,
+    "etiquetas": [
+      "alcohol"
+    ]
+  }
+]

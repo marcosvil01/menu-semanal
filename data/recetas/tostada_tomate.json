@@ -1,0 +1,37 @@
+{
+  "id": "tostada_tomate",
+  "nombre": "Tostada con tomate y aceite",
+  "franjas": [
+    "desayuno"
+  ],
+  "tiempoMin": 5,
+  "categoria": "desayuno",
+  "ingredientes": [
+    {
+      "ingrediente": "pan",
+      "cantidadPorRacion": 60,
+      "texto": "2 rebanadas de pan"
+    },
+    {
+      "ingrediente": "tomate",
+      "cantidadPorRacion": 60,
+      "texto": "½ tomate rallado"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 8,
+      "texto": "1 chorrito de aceite"
+    },
+    {
+      "ingrediente": "sal",
+      "cantidadPorRacion": 1,
+      "texto": "sal"
+    }
+  ],
+  "pasos": [
+    "Tostar el pan.",
+    "Untar el tomate rallado y aliñar con aceite y sal."
+  ],
+  "tanda": false,
+  "congelable": false
+}

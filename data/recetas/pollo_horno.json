@@ -1,0 +1,48 @@
+{
+  "id": "pollo_horno",
+  "nombre": "Pollo al horno con patatas",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 55,
+  "categoria": "carne",
+  "ingredientes": [
+    {
+      "ingrediente": "pollo",
+      "cantidadPorRacion": 180,
+      "texto": "1 muslo grande de pollo"
+    },
+    {
+      "ingrediente": "patata",
+      "cantidadPorRacion": 150,
+      "texto": "1 patata"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 40,
+      "texto": "½ cebolla"
+    },
+    {
+      "ingrediente": "ajo",
+      "cantidadPorRacion": 4,
+      "texto": "1 diente de ajo"
+    },
+    {
+      "ingrediente": "vino_blanco",
+      "cantidadPorRacion": 30,
+      "texto": "1 chorrito de vino blanco"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 8,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Poner todo en una bandeja con el vino y el aceite.",
+    "Hornear 45 minutos a 190 grados."
+  ],
+  "tanda": false,
+  "congelable": false
+}

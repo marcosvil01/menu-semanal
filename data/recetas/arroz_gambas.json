@@ -1,0 +1,49 @@
+{
+  "id": "arroz_gambas",
+  "nombre": "Arroz con gambas",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 30,
+  "categoria": "pasta_arroz",
+  "ingredientes": [
+    {
+      "ingrediente": "arroz",
+      "cantidadPorRacion": 80,
+      "texto": "80 g de arroz"
+    },
+    {
+      "ingrediente": "gambas",
+      "cantidadPorRacion": 100,
+      "texto": "100 g de gambas peladas"
+    },
+    {
+      "ingrediente": "tomate",
+      "cantidadPorRacion": 80,
+      "texto": "1 tomate pequeño"
+    },
+    {
+      "ingrediente": "pimiento",
+      "cantidadPorRacion": 40,
+      "texto": "¼ de pimiento"
+    },
+    {
+      "ingrediente": "ajo",
+      "cantidadPorRacion": 3,
+      "texto": "1 diente de ajo"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 10,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Sofreír el ajo, el pimiento y el tomate.",
+    "Añadir el arroz, las gambas y el doble de agua.",
+    "Cocer 18 minutos."
+  ],
+  "tanda": false,
+  "congelable": false
+}

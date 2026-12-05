@@ -1,0 +1,38 @@
+{
+  "id": "revuelto_espinacas",
+  "nombre": "Revuelto de espinacas",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 15,
+  "categoria": "huevo",
+  "ingredientes": [
+    {
+      "ingrediente": "huevo",
+      "cantidadPorRacion": 2,
+      "texto": "2 huevos"
+    },
+    {
+      "ingrediente": "espinacas",
+      "cantidadPorRacion": 150,
+      "texto": "1 puñado grande de espinacas"
+    },
+    {
+      "ingrediente": "ajo",
+      "cantidadPorRacion": 3,
+      "texto": "1 diente de ajo"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 8,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Saltear el ajo y las espinacas.",
+    "Añadir los huevos y remover hasta que cuajen."
+  ],
+  "tanda": false,
+  "congelable": false
+}

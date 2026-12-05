@@ -1,0 +1,43 @@
+{
+  "id": "ensalada_atun",
+  "nombre": "Ensalada de atún",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 10,
+  "categoria": "pescado",
+  "ingredientes": [
+    {
+      "ingrediente": "atun_lata",
+      "cantidadPorRacion": 60,
+      "texto": "1 lata pequeña de atún"
+    },
+    {
+      "ingrediente": "lechuga",
+      "cantidadPorRacion": 80,
+      "texto": "lechuga"
+    },
+    {
+      "ingrediente": "tomate",
+      "cantidadPorRacion": 100,
+      "texto": "1 tomate"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 20,
+      "texto": "¼ de cebolla"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 8,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Trocear la lechuga, el tomate y la cebolla.",
+    "Añadir el atún escurrido y aliñar."
+  ],
+  "tanda": false,
+  "congelable": false
+}

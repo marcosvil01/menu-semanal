@@ -1,0 +1,345 @@
+[
+  {
+    "id": "carrefour-sal-1000",
+    "cadena": "carrefour",
+    "ingrediente": "sal",
+    "nombre": "Sal 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-aceite_oliva-500",
+    "cadena": "carrefour",
+    "ingrediente": "aceite_oliva",
+    "nombre": "Aceite de oliva 500 ml",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-aceite_oliva-1000",
+    "cadena": "carrefour",
+    "ingrediente": "aceite_oliva",
+    "nombre": "Aceite de oliva 1000 ml",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-ajo-200",
+    "cadena": "carrefour",
+    "ingrediente": "ajo",
+    "nombre": "Ajo 200 g",
+    "cantidad": 200
+  },
+  {
+    "id": "carrefour-cebolla-1000",
+    "cadena": "carrefour",
+    "ingrediente": "cebolla",
+    "nombre": "Cebolla 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-tomate-500",
+    "cadena": "carrefour",
+    "ingrediente": "tomate",
+    "nombre": "Tomate 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-tomate-1000",
+    "cadena": "carrefour",
+    "ingrediente": "tomate",
+    "nombre": "Tomate 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-patata-1000",
+    "cadena": "carrefour",
+    "ingrediente": "patata",
+    "nombre": "Patata 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-patata-3000",
+    "cadena": "carrefour",
+    "ingrediente": "patata",
+    "nombre": "Patata 3000 g",
+    "cantidad": 3000
+  },
+  {
+    "id": "carrefour-zanahoria-1000",
+    "cadena": "carrefour",
+    "ingrediente": "zanahoria",
+    "nombre": "Zanahoria 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-pimiento-500",
+    "cadena": "carrefour",
+    "ingrediente": "pimiento",
+    "nombre": "Pimiento 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-calabacin-500",
+    "cadena": "carrefour",
+    "ingrediente": "calabacin",
+    "nombre": "Calabacín 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-espinacas-250",
+    "cadena": "carrefour",
+    "ingrediente": "espinacas",
+    "nombre": "Espinacas 250 g",
+    "cantidad": 250
+  },
+  {
+    "id": "carrefour-espinacas-500",
+    "cadena": "carrefour",
+    "ingrediente": "espinacas",
+    "nombre": "Espinacas 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-lechuga-300",
+    "cadena": "carrefour",
+    "ingrediente": "lechuga",
+    "nombre": "Lechuga 300 g",
+    "cantidad": 300
+  },
+  {
+    "id": "carrefour-platano-1000",
+    "cadena": "carrefour",
+    "ingrediente": "platano",
+    "nombre": "Plátano 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-manzana-1000",
+    "cadena": "carrefour",
+    "ingrediente": "manzana",
+    "nombre": "Manzana 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-naranja-1000",
+    "cadena": "carrefour",
+    "ingrediente": "naranja",
+    "nombre": "Naranja 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-lentejas-500",
+    "cadena": "carrefour",
+    "ingrediente": "lentejas",
+    "nombre": "Lentejas 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-lentejas-1000",
+    "cadena": "carrefour",
+    "ingrediente": "lentejas",
+    "nombre": "Lentejas 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-garbanzos-500",
+    "cadena": "carrefour",
+    "ingrediente": "garbanzos",
+    "nombre": "Garbanzos 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-garbanzos-1000",
+    "cadena": "carrefour",
+    "ingrediente": "garbanzos",
+    "nombre": "Garbanzos 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-alubias-500",
+    "cadena": "carrefour",
+    "ingrediente": "alubias",
+    "nombre": "Alubias blancas 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-alubias-1000",
+    "cadena": "carrefour",
+    "ingrediente": "alubias",
+    "nombre": "Alubias blancas 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-arroz-1000",
+    "cadena": "carrefour",
+    "ingrediente": "arroz",
+    "nombre": "Arroz 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-pasta-500",
+    "cadena": "carrefour",
+    "ingrediente": "pasta",
+    "nombre": "Pasta 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-pasta-1000",
+    "cadena": "carrefour",
+    "ingrediente": "pasta",
+    "nombre": "Pasta 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-pasta_sin_gluten-500",
+    "cadena": "carrefour",
+    "ingrediente": "pasta_sin_gluten",
+    "nombre": "Pasta sin gluten 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-pan-400",
+    "cadena": "carrefour",
+    "ingrediente": "pan",
+    "nombre": "Pan 400 g",
+    "cantidad": 400
+  },
+  {
+    "id": "carrefour-pan_sin_gluten-300",
+    "cadena": "carrefour",
+    "ingrediente": "pan_sin_gluten",
+    "nombre": "Pan sin gluten 300 g",
+    "cantidad": 300
+  },
+  {
+    "id": "carrefour-copos_avena-500",
+    "cadena": "carrefour",
+    "ingrediente": "copos_avena",
+    "nombre": "Copos de avena 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-huevo-6",
+    "cadena": "carrefour",
+    "ingrediente": "huevo",
+    "nombre": "Huevo 6 ud",
+    "cantidad": 6
+  },
+  {
+    "id": "carrefour-huevo-12",
+    "cadena": "carrefour",
+    "ingrediente": "huevo",
+    "nombre": "Huevo 12 ud",
+    "cantidad": 12
+  },
+  {
+    "id": "carrefour-leche-1000",
+    "cadena": "carrefour",
+    "ingrediente": "leche",
+    "nombre": "Leche 1000 ml",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-yogur-500",
+    "cadena": "carrefour",
+    "ingrediente": "yogur",
+    "nombre": "Yogur natural 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-queso-250",
+    "cadena": "carrefour",
+    "ingrediente": "queso",
+    "nombre": "Queso tierno 250 g",
+    "cantidad": 250
+  },
+  {
+    "id": "carrefour-pollo-500",
+    "cadena": "carrefour",
+    "ingrediente": "pollo",
+    "nombre": "Pollo 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-pollo-1000",
+    "cadena": "carrefour",
+    "ingrediente": "pollo",
+    "nombre": "Pollo 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "carrefour-ternera-500",
+    "cadena": "carrefour",
+    "ingrediente": "ternera",
+    "nombre": "Ternera 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-jamon_serrano-100",
+    "cadena": "carrefour",
+    "ingrediente": "jamon_serrano",
+    "nombre": "Jamón serrano 100 g",
+    "cantidad": 100
+  },
+  {
+    "id": "carrefour-jamon_serrano-200",
+    "cadena": "carrefour",
+    "ingrediente": "jamon_serrano",
+    "nombre": "Jamón serrano 200 g",
+    "cantidad": 200
+  },
+  {
+    "id": "carrefour-merluza-400",
+    "cadena": "carrefour",
+    "ingrediente": "merluza",
+    "nombre": "Merluza 400 g",
+    "cantidad": 400
+  },
+  {
+    "id": "carrefour-salmon-300",
+    "cadena": "carrefour",
+    "ingrediente": "salmon",
+    "nombre": "Salmón 300 g",
+    "cantidad": 300
+  },
+  {
+    "id": "carrefour-atun_lata-160",
+    "cadena": "carrefour",
+    "ingrediente": "atun_lata",
+    "nombre": "Atún en lata 160 g",
+    "cantidad": 160
+  },
+  {
+    "id": "carrefour-miel-250",
+    "cadena": "carrefour",
+    "ingrediente": "miel",
+    "nombre": "Miel 250 g",
+    "cantidad": 250
+  },
+  {
+    "id": "carrefour-miel-500",
+    "cadena": "carrefour",
+    "ingrediente": "miel",
+    "nombre": "Miel 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "carrefour-nueces-200",
+    "cadena": "carrefour",
+    "ingrediente": "nueces",
+    "nombre": "Nueces 200 g",
+    "cantidad": 200
+  },
+  {
+    "id": "carrefour-chocolate_negro-200",
+    "cadena": "carrefour",
+    "ingrediente": "chocolate_negro",
+    "nombre": "Chocolate negro 200 g",
+    "cantidad": 200
+  },
+  {
+    "id": "carrefour-caldo_verduras-1000",
+    "cadena": "carrefour",
+    "ingrediente": "caldo_verduras",
+    "nombre": "Caldo de verduras 1000 ml",
+    "cantidad": 1000
+  }
+]

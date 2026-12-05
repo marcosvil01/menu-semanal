@@ -1,0 +1,43 @@
+{
+  "id": "ensalada_nueces_queso",
+  "nombre": "Ensalada con nueces y queso",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 10,
+  "categoria": "verdura",
+  "ingredientes": [
+    {
+      "ingrediente": "lechuga",
+      "cantidadPorRacion": 80,
+      "texto": "lechuga"
+    },
+    {
+      "ingrediente": "nueces",
+      "cantidadPorRacion": 20,
+      "texto": "4 nueces"
+    },
+    {
+      "ingrediente": "queso",
+      "cantidadPorRacion": 30,
+      "texto": "30 g de queso"
+    },
+    {
+      "ingrediente": "manzana",
+      "cantidadPorRacion": 60,
+      "texto": "½ manzana"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 8,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Trocear la lechuga, el queso y la manzana.",
+    "Añadir las nueces y aliñar."
+  ],
+  "tanda": false,
+  "congelable": false
+}

@@ -1,0 +1,43 @@
+{
+  "id": "ensalada_mixta",
+  "nombre": "Ensalada mixta",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 10,
+  "categoria": "verdura",
+  "ingredientes": [
+    {
+      "ingrediente": "lechuga",
+      "cantidadPorRacion": 80,
+      "texto": "lechuga"
+    },
+    {
+      "ingrediente": "tomate",
+      "cantidadPorRacion": 100,
+      "texto": "1 tomate"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 20,
+      "texto": "¼ de cebolla"
+    },
+    {
+      "ingrediente": "pimiento",
+      "cantidadPorRacion": 40,
+      "texto": "¼ de pimiento"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 8,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Trocear todo.",
+    "Aliñar con aceite."
+  ],
+  "tanda": false,
+  "congelable": false
+}

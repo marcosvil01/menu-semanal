@@ -1,0 +1,37 @@
+{
+  "id": "sopa_verduras",
+  "nombre": "Sopa de verduras con pasta",
+  "franjas": [
+    "cena"
+  ],
+  "tiempoMin": 25,
+  "categoria": "sopa",
+  "ingredientes": [
+    {
+      "ingrediente": "caldo_verduras",
+      "cantidadPorRacion": 300,
+      "texto": "1 vaso y medio de caldo de verduras"
+    },
+    {
+      "ingrediente": "zanahoria",
+      "cantidadPorRacion": 50,
+      "texto": "1 zanahoria pequeña"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 30,
+      "texto": "¼ de cebolla"
+    },
+    {
+      "ingrediente": "pasta",
+      "cantidadPorRacion": 30,
+      "texto": "1 puñado de fideos"
+    }
+  ],
+  "pasos": [
+    "Hervir el caldo con las verduras en trozos pequeños.",
+    "Añadir los fideos y cocer 6 minutos."
+  ],
+  "tanda": false,
+  "congelable": false
+}

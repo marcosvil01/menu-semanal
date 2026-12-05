@@ -1,0 +1,38 @@
+{
+  "id": "salmon_calabacin",
+  "nombre": "Salmón a la plancha con calabacín",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 20,
+  "categoria": "pescado",
+  "ingredientes": [
+    {
+      "ingrediente": "salmon",
+      "cantidadPorRacion": 140,
+      "texto": "1 lomo de salmón"
+    },
+    {
+      "ingrediente": "calabacin",
+      "cantidadPorRacion": 150,
+      "texto": "½ calabacín"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 8,
+      "texto": "aceite"
+    },
+    {
+      "ingrediente": "sal",
+      "cantidadPorRacion": 1,
+      "texto": "sal"
+    }
+  ],
+  "pasos": [
+    "Hacer el calabacín a la plancha.",
+    "Hacer el salmón 3 minutos por cada lado."
+  ],
+  "tanda": false,
+  "congelable": false
+}

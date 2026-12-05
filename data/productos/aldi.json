@@ -1,0 +1,338 @@
+[
+  {
+    "id": "aldi-sal-1000",
+    "cadena": "aldi",
+    "ingrediente": "sal",
+    "nombre": "Sal 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-aceite_oliva-500",
+    "cadena": "aldi",
+    "ingrediente": "aceite_oliva",
+    "nombre": "Aceite de oliva 500 ml",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-aceite_oliva-1000",
+    "cadena": "aldi",
+    "ingrediente": "aceite_oliva",
+    "nombre": "Aceite de oliva 1000 ml",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-ajo-200",
+    "cadena": "aldi",
+    "ingrediente": "ajo",
+    "nombre": "Ajo 200 g",
+    "cantidad": 200
+  },
+  {
+    "id": "aldi-cebolla-1000",
+    "cadena": "aldi",
+    "ingrediente": "cebolla",
+    "nombre": "Cebolla 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-tomate-500",
+    "cadena": "aldi",
+    "ingrediente": "tomate",
+    "nombre": "Tomate 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-tomate-1000",
+    "cadena": "aldi",
+    "ingrediente": "tomate",
+    "nombre": "Tomate 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-patata-1000",
+    "cadena": "aldi",
+    "ingrediente": "patata",
+    "nombre": "Patata 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-patata-3000",
+    "cadena": "aldi",
+    "ingrediente": "patata",
+    "nombre": "Patata 3000 g",
+    "cantidad": 3000
+  },
+  {
+    "id": "aldi-zanahoria-1000",
+    "cadena": "aldi",
+    "ingrediente": "zanahoria",
+    "nombre": "Zanahoria 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-pimiento-500",
+    "cadena": "aldi",
+    "ingrediente": "pimiento",
+    "nombre": "Pimiento 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-calabacin-500",
+    "cadena": "aldi",
+    "ingrediente": "calabacin",
+    "nombre": "Calabacín 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-espinacas-250",
+    "cadena": "aldi",
+    "ingrediente": "espinacas",
+    "nombre": "Espinacas 250 g",
+    "cantidad": 250
+  },
+  {
+    "id": "aldi-espinacas-500",
+    "cadena": "aldi",
+    "ingrediente": "espinacas",
+    "nombre": "Espinacas 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-lechuga-300",
+    "cadena": "aldi",
+    "ingrediente": "lechuga",
+    "nombre": "Lechuga 300 g",
+    "cantidad": 300
+  },
+  {
+    "id": "aldi-platano-1000",
+    "cadena": "aldi",
+    "ingrediente": "platano",
+    "nombre": "Plátano 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-manzana-1000",
+    "cadena": "aldi",
+    "ingrediente": "manzana",
+    "nombre": "Manzana 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-naranja-1000",
+    "cadena": "aldi",
+    "ingrediente": "naranja",
+    "nombre": "Naranja 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-lentejas-500",
+    "cadena": "aldi",
+    "ingrediente": "lentejas",
+    "nombre": "Lentejas 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-lentejas-1000",
+    "cadena": "aldi",
+    "ingrediente": "lentejas",
+    "nombre": "Lentejas 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-garbanzos-500",
+    "cadena": "aldi",
+    "ingrediente": "garbanzos",
+    "nombre": "Garbanzos 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-garbanzos-1000",
+    "cadena": "aldi",
+    "ingrediente": "garbanzos",
+    "nombre": "Garbanzos 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-alubias-500",
+    "cadena": "aldi",
+    "ingrediente": "alubias",
+    "nombre": "Alubias blancas 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-alubias-1000",
+    "cadena": "aldi",
+    "ingrediente": "alubias",
+    "nombre": "Alubias blancas 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-arroz-1000",
+    "cadena": "aldi",
+    "ingrediente": "arroz",
+    "nombre": "Arroz 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-pasta-500",
+    "cadena": "aldi",
+    "ingrediente": "pasta",
+    "nombre": "Pasta 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-pasta-1000",
+    "cadena": "aldi",
+    "ingrediente": "pasta",
+    "nombre": "Pasta 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-pasta_sin_gluten-500",
+    "cadena": "aldi",
+    "ingrediente": "pasta_sin_gluten",
+    "nombre": "Pasta sin gluten 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-pan-400",
+    "cadena": "aldi",
+    "ingrediente": "pan",
+    "nombre": "Pan 400 g",
+    "cantidad": 400
+  },
+  {
+    "id": "aldi-copos_avena-500",
+    "cadena": "aldi",
+    "ingrediente": "copos_avena",
+    "nombre": "Copos de avena 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-huevo-6",
+    "cadena": "aldi",
+    "ingrediente": "huevo",
+    "nombre": "Huevo 6 ud",
+    "cantidad": 6
+  },
+  {
+    "id": "aldi-huevo-12",
+    "cadena": "aldi",
+    "ingrediente": "huevo",
+    "nombre": "Huevo 12 ud",
+    "cantidad": 12
+  },
+  {
+    "id": "aldi-leche-1000",
+    "cadena": "aldi",
+    "ingrediente": "leche",
+    "nombre": "Leche 1000 ml",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-yogur-500",
+    "cadena": "aldi",
+    "ingrediente": "yogur",
+    "nombre": "Yogur natural 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-queso-250",
+    "cadena": "aldi",
+    "ingrediente": "queso",
+    "nombre": "Queso tierno 250 g",
+    "cantidad": 250
+  },
+  {
+    "id": "aldi-pollo-500",
+    "cadena": "aldi",
+    "ingrediente": "pollo",
+    "nombre": "Pollo 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-pollo-1000",
+    "cadena": "aldi",
+    "ingrediente": "pollo",
+    "nombre": "Pollo 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "aldi-ternera-500",
+    "cadena": "aldi",
+    "ingrediente": "ternera",
+    "nombre": "Ternera 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-jamon_serrano-100",
+    "cadena": "aldi",
+    "ingrediente": "jamon_serrano",
+    "nombre": "Jamón serrano 100 g",
+    "cantidad": 100
+  },
+  {
+    "id": "aldi-jamon_serrano-200",
+    "cadena": "aldi",
+    "ingrediente": "jamon_serrano",
+    "nombre": "Jamón serrano 200 g",
+    "cantidad": 200
+  },
+  {
+    "id": "aldi-merluza-400",
+    "cadena": "aldi",
+    "ingrediente": "merluza",
+    "nombre": "Merluza 400 g",
+    "cantidad": 400
+  },
+  {
+    "id": "aldi-salmon-300",
+    "cadena": "aldi",
+    "ingrediente": "salmon",
+    "nombre": "Salmón 300 g",
+    "cantidad": 300
+  },
+  {
+    "id": "aldi-atun_lata-160",
+    "cadena": "aldi",
+    "ingrediente": "atun_lata",
+    "nombre": "Atún en lata 160 g",
+    "cantidad": 160
+  },
+  {
+    "id": "aldi-miel-250",
+    "cadena": "aldi",
+    "ingrediente": "miel",
+    "nombre": "Miel 250 g",
+    "cantidad": 250
+  },
+  {
+    "id": "aldi-miel-500",
+    "cadena": "aldi",
+    "ingrediente": "miel",
+    "nombre": "Miel 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "aldi-nueces-200",
+    "cadena": "aldi",
+    "ingrediente": "nueces",
+    "nombre": "Nueces 200 g",
+    "cantidad": 200
+  },
+  {
+    "id": "aldi-chocolate_negro-200",
+    "cadena": "aldi",
+    "ingrediente": "chocolate_negro",
+    "nombre": "Chocolate negro 200 g",
+    "cantidad": 200
+  },
+  {
+    "id": "aldi-caldo_verduras-1000",
+    "cadena": "aldi",
+    "ingrediente": "caldo_verduras",
+    "nombre": "Caldo de verduras 1000 ml",
+    "cantidad": 1000
+  }
+]

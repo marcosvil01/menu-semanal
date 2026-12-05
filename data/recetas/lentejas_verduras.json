@@ -1,0 +1,53 @@
+{
+  "id": "lentejas_verduras",
+  "nombre": "Lentejas con verduras",
+  "franjas": [
+    "comida"
+  ],
+  "tiempoMin": 45,
+  "categoria": "legumbre",
+  "ingredientes": [
+    {
+      "ingrediente": "lentejas",
+      "cantidadPorRacion": 200,
+      "texto": "200 g de lentejas"
+    },
+    {
+      "ingrediente": "zanahoria",
+      "cantidadPorRacion": 60,
+      "texto": "1 zanahoria"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 40,
+      "texto": "½ cebolla"
+    },
+    {
+      "ingrediente": "ajo",
+      "cantidadPorRacion": 5,
+      "texto": "1 diente de ajo"
+    },
+    {
+      "ingrediente": "tomate",
+      "cantidadPorRacion": 50,
+      "texto": "½ tomate"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 10,
+      "texto": "1 cucharada de aceite"
+    },
+    {
+      "ingrediente": "sal",
+      "cantidadPorRacion": 2,
+      "texto": "sal"
+    }
+  ],
+  "pasos": [
+    "Sofreír la cebolla, el ajo y la zanahoria.",
+    "Añadir el tomate, las lentejas y agua; cocer 30 minutos.",
+    "Rectificar de sal."
+  ],
+  "tanda": true,
+  "congelable": true
+}

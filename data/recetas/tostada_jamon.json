@@ -1,0 +1,32 @@
+{
+  "id": "tostada_jamon",
+  "nombre": "Tostada con jamón",
+  "franjas": [
+    "desayuno"
+  ],
+  "tiempoMin": 5,
+  "categoria": "desayuno",
+  "ingredientes": [
+    {
+      "ingrediente": "pan",
+      "cantidadPorRacion": 60,
+      "texto": "2 rebanadas de pan"
+    },
+    {
+      "ingrediente": "jamon_serrano",
+      "cantidadPorRacion": 30,
+      "texto": "2 lonchas de jamón"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 5,
+      "texto": "1 chorrito de aceite"
+    }
+  ],
+  "pasos": [
+    "Tostar el pan y aliñar con aceite.",
+    "Colocar el jamón encima."
+  ],
+  "tanda": false,
+  "congelable": false
+}

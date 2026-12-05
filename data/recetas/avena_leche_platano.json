@@ -1,0 +1,32 @@
+{
+  "id": "avena_leche_platano",
+  "nombre": "Avena con leche y plátano",
+  "franjas": [
+    "desayuno"
+  ],
+  "tiempoMin": 8,
+  "categoria": "desayuno",
+  "ingredientes": [
+    {
+      "ingrediente": "copos_avena",
+      "cantidadPorRacion": 40,
+      "texto": "4 cucharadas de copos de avena"
+    },
+    {
+      "ingrediente": "leche",
+      "cantidadPorRacion": 200,
+      "texto": "1 vaso de leche"
+    },
+    {
+      "ingrediente": "platano",
+      "cantidadPorRacion": 100,
+      "texto": "1 plátano"
+    }
+  ],
+  "pasos": [
+    "Calentar la leche con la avena unos 5 minutos.",
+    "Servir con el plátano troceado."
+  ],
+  "tanda": false,
+  "congelable": false
+}

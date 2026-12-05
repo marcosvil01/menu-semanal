@@ -1,0 +1,48 @@
+{
+  "id": "estofado_ternera",
+  "nombre": "Estofado de ternera",
+  "franjas": [
+    "comida"
+  ],
+  "tiempoMin": 90,
+  "categoria": "carne",
+  "ingredientes": [
+    {
+      "ingrediente": "ternera",
+      "cantidadPorRacion": 150,
+      "texto": "150 g de ternera en dados"
+    },
+    {
+      "ingrediente": "patata",
+      "cantidadPorRacion": 150,
+      "texto": "1 patata"
+    },
+    {
+      "ingrediente": "zanahoria",
+      "cantidadPorRacion": 80,
+      "texto": "1 zanahoria"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 40,
+      "texto": "½ cebolla"
+    },
+    {
+      "ingrediente": "ajo",
+      "cantidadPorRacion": 4,
+      "texto": "1 diente de ajo"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 10,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Sellar la carne y retirarla.",
+    "Sofreír las verduras, volver a poner la carne y cubrir con agua.",
+    "Cocer a fuego lento 70 minutos."
+  ],
+  "tanda": true,
+  "congelable": true
+}

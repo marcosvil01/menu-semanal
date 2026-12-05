@@ -1,0 +1,44 @@
+{
+  "id": "tortilla_patatas",
+  "nombre": "Tortilla de patatas",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 30,
+  "categoria": "huevo",
+  "ingredientes": [
+    {
+      "ingrediente": "huevo",
+      "cantidadPorRacion": 2,
+      "texto": "2 huevos"
+    },
+    {
+      "ingrediente": "patata",
+      "cantidadPorRacion": 150,
+      "texto": "1 patata"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 40,
+      "texto": "½ cebolla"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 20,
+      "texto": "aceite para pochar"
+    },
+    {
+      "ingrediente": "sal",
+      "cantidadPorRacion": 2,
+      "texto": "sal"
+    }
+  ],
+  "pasos": [
+    "Pochar la patata y la cebolla en aceite.",
+    "Mezclar con los huevos batidos.",
+    "Cuajar la tortilla por ambos lados."
+  ],
+  "tanda": false,
+  "congelable": false
+}

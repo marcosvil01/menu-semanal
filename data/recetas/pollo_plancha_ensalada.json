@@ -1,0 +1,38 @@
+{
+  "id": "pollo_plancha_ensalada",
+  "nombre": "Pollo a la plancha con ensalada",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 20,
+  "categoria": "carne",
+  "ingredientes": [
+    {
+      "ingrediente": "pollo",
+      "cantidadPorRacion": 150,
+      "texto": "1 filete de pechuga"
+    },
+    {
+      "ingrediente": "lechuga",
+      "cantidadPorRacion": 80,
+      "texto": "lechuga"
+    },
+    {
+      "ingrediente": "tomate",
+      "cantidadPorRacion": 80,
+      "texto": "1 tomate pequeño"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 8,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Hacer la pechuga a la plancha.",
+    "Servir con la ensalada aliñada."
+  ],
+  "tanda": false,
+  "congelable": false
+}

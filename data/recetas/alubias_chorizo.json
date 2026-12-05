@@ -1,0 +1,42 @@
+{
+  "id": "alubias_chorizo",
+  "nombre": "Alubias con chorizo",
+  "franjas": [
+    "comida"
+  ],
+  "tiempoMin": 50,
+  "categoria": "legumbre",
+  "ingredientes": [
+    {
+      "ingrediente": "alubias",
+      "cantidadPorRacion": 80,
+      "texto": "80 g de alubias"
+    },
+    {
+      "ingrediente": "chorizo",
+      "cantidadPorRacion": 40,
+      "texto": "1 trozo de chorizo"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 30,
+      "texto": "¼ de cebolla"
+    },
+    {
+      "ingrediente": "pimiento",
+      "cantidadPorRacion": 40,
+      "texto": "¼ de pimiento"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 8,
+      "texto": "aceite"
+    }
+  ],
+  "pasos": [
+    "Sofreír la cebolla y el pimiento.",
+    "Añadir las alubias, el chorizo y agua; cocer 40 minutos."
+  ],
+  "tanda": false,
+  "congelable": true
+}

@@ -1,0 +1,43 @@
+{
+  "id": "garbanzos_espinacas",
+  "nombre": "Garbanzos con espinacas",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 35,
+  "categoria": "legumbre",
+  "ingredientes": [
+    {
+      "ingrediente": "garbanzos",
+      "cantidadPorRacion": 80,
+      "texto": "80 g de garbanzos cocidos o de bote"
+    },
+    {
+      "ingrediente": "espinacas",
+      "cantidadPorRacion": 150,
+      "texto": "1 puñado grande de espinacas"
+    },
+    {
+      "ingrediente": "ajo",
+      "cantidadPorRacion": 3,
+      "texto": "1 diente de ajo"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 30,
+      "texto": "¼ de cebolla"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 10,
+      "texto": "1 cucharada de aceite"
+    }
+  ],
+  "pasos": [
+    "Sofreír el ajo y la cebolla.",
+    "Añadir las espinacas y los garbanzos y cocinar 10 minutos."
+  ],
+  "tanda": false,
+  "congelable": true
+}

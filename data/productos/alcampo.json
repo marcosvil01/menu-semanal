@@ -1,0 +1,338 @@
+[
+  {
+    "id": "alcampo-sal-1000",
+    "cadena": "alcampo",
+    "ingrediente": "sal",
+    "nombre": "Sal 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-aceite_oliva-500",
+    "cadena": "alcampo",
+    "ingrediente": "aceite_oliva",
+    "nombre": "Aceite de oliva 500 ml",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-aceite_oliva-1000",
+    "cadena": "alcampo",
+    "ingrediente": "aceite_oliva",
+    "nombre": "Aceite de oliva 1000 ml",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-ajo-200",
+    "cadena": "alcampo",
+    "ingrediente": "ajo",
+    "nombre": "Ajo 200 g",
+    "cantidad": 200
+  },
+  {
+    "id": "alcampo-cebolla-1000",
+    "cadena": "alcampo",
+    "ingrediente": "cebolla",
+    "nombre": "Cebolla 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-tomate-500",
+    "cadena": "alcampo",
+    "ingrediente": "tomate",
+    "nombre": "Tomate 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-tomate-1000",
+    "cadena": "alcampo",
+    "ingrediente": "tomate",
+    "nombre": "Tomate 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-patata-1000",
+    "cadena": "alcampo",
+    "ingrediente": "patata",
+    "nombre": "Patata 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-patata-3000",
+    "cadena": "alcampo",
+    "ingrediente": "patata",
+    "nombre": "Patata 3000 g",
+    "cantidad": 3000
+  },
+  {
+    "id": "alcampo-zanahoria-1000",
+    "cadena": "alcampo",
+    "ingrediente": "zanahoria",
+    "nombre": "Zanahoria 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-pimiento-500",
+    "cadena": "alcampo",
+    "ingrediente": "pimiento",
+    "nombre": "Pimiento 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-calabacin-500",
+    "cadena": "alcampo",
+    "ingrediente": "calabacin",
+    "nombre": "Calabacín 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-espinacas-250",
+    "cadena": "alcampo",
+    "ingrediente": "espinacas",
+    "nombre": "Espinacas 250 g",
+    "cantidad": 250
+  },
+  {
+    "id": "alcampo-espinacas-500",
+    "cadena": "alcampo",
+    "ingrediente": "espinacas",
+    "nombre": "Espinacas 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-lechuga-300",
+    "cadena": "alcampo",
+    "ingrediente": "lechuga",
+    "nombre": "Lechuga 300 g",
+    "cantidad": 300
+  },
+  {
+    "id": "alcampo-platano-1000",
+    "cadena": "alcampo",
+    "ingrediente": "platano",
+    "nombre": "Plátano 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-manzana-1000",
+    "cadena": "alcampo",
+    "ingrediente": "manzana",
+    "nombre": "Manzana 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-naranja-1000",
+    "cadena": "alcampo",
+    "ingrediente": "naranja",
+    "nombre": "Naranja 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-lentejas-500",
+    "cadena": "alcampo",
+    "ingrediente": "lentejas",
+    "nombre": "Lentejas 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-lentejas-1000",
+    "cadena": "alcampo",
+    "ingrediente": "lentejas",
+    "nombre": "Lentejas 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-garbanzos-500",
+    "cadena": "alcampo",
+    "ingrediente": "garbanzos",
+    "nombre": "Garbanzos 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-garbanzos-1000",
+    "cadena": "alcampo",
+    "ingrediente": "garbanzos",
+    "nombre": "Garbanzos 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-alubias-500",
+    "cadena": "alcampo",
+    "ingrediente": "alubias",
+    "nombre": "Alubias blancas 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-alubias-1000",
+    "cadena": "alcampo",
+    "ingrediente": "alubias",
+    "nombre": "Alubias blancas 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-arroz-1000",
+    "cadena": "alcampo",
+    "ingrediente": "arroz",
+    "nombre": "Arroz 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-pasta-500",
+    "cadena": "alcampo",
+    "ingrediente": "pasta",
+    "nombre": "Pasta 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-pasta-1000",
+    "cadena": "alcampo",
+    "ingrediente": "pasta",
+    "nombre": "Pasta 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-pasta_sin_gluten-500",
+    "cadena": "alcampo",
+    "ingrediente": "pasta_sin_gluten",
+    "nombre": "Pasta sin gluten 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-pan-400",
+    "cadena": "alcampo",
+    "ingrediente": "pan",
+    "nombre": "Pan 400 g",
+    "cantidad": 400
+  },
+  {
+    "id": "alcampo-pan_sin_gluten-300",
+    "cadena": "alcampo",
+    "ingrediente": "pan_sin_gluten",
+    "nombre": "Pan sin gluten 300 g",
+    "cantidad": 300
+  },
+  {
+    "id": "alcampo-copos_avena-500",
+    "cadena": "alcampo",
+    "ingrediente": "copos_avena",
+    "nombre": "Copos de avena 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-huevo-6",
+    "cadena": "alcampo",
+    "ingrediente": "huevo",
+    "nombre": "Huevo 6 ud",
+    "cantidad": 6
+  },
+  {
+    "id": "alcampo-huevo-12",
+    "cadena": "alcampo",
+    "ingrediente": "huevo",
+    "nombre": "Huevo 12 ud",
+    "cantidad": 12
+  },
+  {
+    "id": "alcampo-leche-1000",
+    "cadena": "alcampo",
+    "ingrediente": "leche",
+    "nombre": "Leche 1000 ml",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-yogur-500",
+    "cadena": "alcampo",
+    "ingrediente": "yogur",
+    "nombre": "Yogur natural 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-queso-250",
+    "cadena": "alcampo",
+    "ingrediente": "queso",
+    "nombre": "Queso tierno 250 g",
+    "cantidad": 250
+  },
+  {
+    "id": "alcampo-pollo-500",
+    "cadena": "alcampo",
+    "ingrediente": "pollo",
+    "nombre": "Pollo 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-pollo-1000",
+    "cadena": "alcampo",
+    "ingrediente": "pollo",
+    "nombre": "Pollo 1000 g",
+    "cantidad": 1000
+  },
+  {
+    "id": "alcampo-ternera-500",
+    "cadena": "alcampo",
+    "ingrediente": "ternera",
+    "nombre": "Ternera 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-jamon_serrano-100",
+    "cadena": "alcampo",
+    "ingrediente": "jamon_serrano",
+    "nombre": "Jamón serrano 100 g",
+    "cantidad": 100
+  },
+  {
+    "id": "alcampo-jamon_serrano-200",
+    "cadena": "alcampo",
+    "ingrediente": "jamon_serrano",
+    "nombre": "Jamón serrano 200 g",
+    "cantidad": 200
+  },
+  {
+    "id": "alcampo-merluza-400",
+    "cadena": "alcampo",
+    "ingrediente": "merluza",
+    "nombre": "Merluza 400 g",
+    "cantidad": 400
+  },
+  {
+    "id": "alcampo-salmon-300",
+    "cadena": "alcampo",
+    "ingrediente": "salmon",
+    "nombre": "Salmón 300 g",
+    "cantidad": 300
+  },
+  {
+    "id": "alcampo-atun_lata-160",
+    "cadena": "alcampo",
+    "ingrediente": "atun_lata",
+    "nombre": "Atún en lata 160 g",
+    "cantidad": 160
+  },
+  {
+    "id": "alcampo-miel-250",
+    "cadena": "alcampo",
+    "ingrediente": "miel",
+    "nombre": "Miel 250 g",
+    "cantidad": 250
+  },
+  {
+    "id": "alcampo-miel-500",
+    "cadena": "alcampo",
+    "ingrediente": "miel",
+    "nombre": "Miel 500 g",
+    "cantidad": 500
+  },
+  {
+    "id": "alcampo-chocolate_negro-200",
+    "cadena": "alcampo",
+    "ingrediente": "chocolate_negro",
+    "nombre": "Chocolate negro 200 g",
+    "cantidad": 200
+  },
+  {
+    "id": "alcampo-caldo_verduras-1000",
+    "cadena": "alcampo",
+    "ingrediente": "caldo_verduras",
+    "nombre": "Caldo de verduras 1000 ml",
+    "cantidad": 1000
+  }
+]

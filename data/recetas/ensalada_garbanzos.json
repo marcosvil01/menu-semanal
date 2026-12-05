@@ -1,0 +1,48 @@
+{
+  "id": "ensalada_garbanzos",
+  "nombre": "Ensalada de garbanzos",
+  "franjas": [
+    "comida",
+    "cena"
+  ],
+  "tiempoMin": 15,
+  "categoria": "legumbre",
+  "ingredientes": [
+    {
+      "ingrediente": "garbanzos",
+      "cantidadPorRacion": 70,
+      "texto": "70 g de garbanzos cocidos"
+    },
+    {
+      "ingrediente": "tomate",
+      "cantidadPorRacion": 100,
+      "texto": "1 tomate"
+    },
+    {
+      "ingrediente": "pimiento",
+      "cantidadPorRacion": 40,
+      "texto": "¼ de pimiento"
+    },
+    {
+      "ingrediente": "cebolla",
+      "cantidadPorRacion": 20,
+      "texto": "¼ de cebolla"
+    },
+    {
+      "ingrediente": "aceite_oliva",
+      "cantidadPorRacion": 8,
+      "texto": "aceite"
+    },
+    {
+      "ingrediente": "sal",
+      "cantidadPorRacion": 1,
+      "texto": "sal"
+    }
+  ],
+  "pasos": [
+    "Cortar las verduras en dados.",
+    "Mezclar con los garbanzos y aliñar."
+  ],
+  "tanda": false,
+  "congelable": false
+}
