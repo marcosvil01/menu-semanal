@@ -50,9 +50,33 @@ function leerProductos(archivo: string): Producto[] | null {
   return null;
 }
 
+/**
+ * Precios del archivo anterior. `productos` son todos los que se pueden validar (con --productos, la unión
+ * de la lista y del catálogo, para no perder los precios de los demás). Si el archivo no se entiende del todo,
+ * `conservarCopia` pide guardarlo aparte antes de reescribirlo.
+ */
+export function cargarAnteriores(texto: string, productos: Producto[]) {
+  try {
+    const r = leerPreciosPersonales(JSON.parse(texto), { ingredientes: [], recetas: [], productos });
+    return {
+      precios: r.precios,
+      avisos: r.errores.map((e) => `Aviso (precios-personales.json): ${e}`),
+      conservarCopia: r.errores.length > 0,
+    };
+  } catch {
+    return { precios: [], avisos: ['Aviso: precios-personales.json no es un JSON válido; se ignora.'], conservarCopia: true };
+  }
+}
+
 async function main(args: string[]) {
   const hoy = new Date().toISOString().slice(0, 10);
   const i = args.indexOf('--productos');
+  // Siempre se lee el catálogo de data/: con --productos sirve para no perder los precios de los demás productos.
+  const { catalogo, errores } = construirCatalogo(path.join(RAIZ, 'data'));
+  if (errores.length > 0) {
+    for (const e of errores) console.error(e);
+    return void (process.exitCode = 1);
+  }
   let productos: Producto[];
   if (i >= 0) {
     const archivo = args[i + 1];
@@ -60,23 +84,17 @@ async function main(args: string[]) {
     if (!leidos) return void (process.exitCode = 1);
     productos = leidos;
   } else {
-    const { catalogo, errores } = construirCatalogo(path.join(RAIZ, 'data'));
-    if (errores.length > 0) {
-      for (const e of errores) console.error(e);
-      return void (process.exitCode = 1);
-    }
     productos = catalogo.productos;
   }
 
   let anteriores: PrecioLector[] = [];
+  let copiar = false;
   if (fs.existsSync(SALIDA)) {
-    try {
-      const r = leerPreciosPersonales(JSON.parse(fs.readFileSync(SALIDA, 'utf8')), { ingredientes: [], recetas: [], productos });
-      anteriores = r.precios;
-      for (const e of r.errores) console.warn(`Aviso (precios-personales.json): ${e}`);
-    } catch {
-      console.warn('Aviso: precios-personales.json no es un JSON válido; se ignora.');
-    }
+    const conocidos = [...new Map([...catalogo.productos, ...productos].map((p) => [p.id, p])).values()];
+    const r = cargarAnteriores(fs.readFileSync(SALIDA, 'utf8'), conocidos);
+    anteriores = r.precios;
+    copiar = r.conservarCopia;
+    for (const aviso of r.avisos) console.warn(aviso);
   }
 
   const fichas = productos.filter((p) => p.url && p.cadena in HOSTS_LECTOR).length;
@@ -89,6 +107,10 @@ async function main(args: string[]) {
     anteriores,
   });
 
+  if (copiar) {
+    fs.copyFileSync(SALIDA, `${SALIDA}.bak`);
+    console.warn('Se ha guardado una copia del archivo anterior en precios-personales.json.bak.');
+  }
   fs.writeFileSync(SALIDA, JSON.stringify(crearArchivoPrecios(informe.precios, hoy), null, 2) + '\n', 'utf8');
 
   const cadenaDe = new Map(productos.map((p) => [p.id, p.cadena]));
