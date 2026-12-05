@@ -1,4 +1,5 @@
 import { ingredientesDeReceta } from './alergenos';
+import { seCompra } from './cantidades';
 import { penalizacionEvitar, varianteParaPersona } from './dietas';
 import { ofertasEnCadenas, type Oferta } from './precios';
 import type { Cadena, Catalogo, CategoriaPlato, Franja, Hueco, Persona, PrecioLector, PrecioUsuario, Receta } from './types';
@@ -208,7 +209,7 @@ export function construirModelo(e: EntradaGenerador): { lp: string; lpSinVacios:
   const basicos = new Set(cat.ingredientes.filter((i) => i.basico).map((i) => i.id));
   let nn = 0, nc = 0;
   for (const [ing, dem] of demanda) {
-    if (basicos.has(ing) && e.despensa[ing] !== 0) continue;
+    if (!seCompra(ing, basicos, e.despensa)) continue;
     // Sin repetidas: una oferta repetida solo añadiría simetría al MIP.
     const os = ofertasEnCadenas(ing, e.cadenas, cat, e.lector, e.usuario, e.hoy);
     if (os.length === 0) {

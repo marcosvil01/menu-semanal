@@ -101,6 +101,21 @@ describe('generarSemana: semanas imposibles', () => {
     expect(r.avisos).toContain('Menú calculado con el método simple.');
   });
 
+  it('highs se carga al primer uso, y si falla la carga se reintenta en la siguiente llamada', async () => {
+    const real = (await vi.importActual<typeof import('highs')>('highs')).default;
+    const carga = vi.fn(real).mockRejectedValueOnce(new Error('fallo pasajero'));
+    vi.resetModules(); // que el núcleo se importe de nuevo, con el mock
+    vi.doMock('highs', () => ({ default: carga }));
+    const { generarSemana: generar } = await import('../../src/core/index');
+    expect(carga).not.toHaveBeenCalled(); // importar el núcleo no carga el WASM
+    const e = entrada({ huecos: [hueco(0, 'comida', ['ana'])] });
+    const primera = await generar(e);
+    expect(primera.ok && primera.avisos).toContain('Menú calculado con el método simple.');
+    const segunda = await generar(e);
+    expect(segunda.ok && segunda.avisos).not.toContain('Menú calculado con el método simple.');
+    expect(carga).toHaveBeenCalledTimes(2);
+  });
+
   it('un error de datos no se esconde tras el método simple', async () => {
     vi.doMock('highs', () => ({ default: () => Promise.resolve({ solve: () => { throw new Error('roto'); } }) }));
     const { generarSemana: generar } = await import('../../src/core/generador');

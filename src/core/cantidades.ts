@@ -14,6 +14,9 @@ export interface ComidaPlan {
   sobrasDe?: { dia: number; franja: Franja };
 }
 
+/** ¿Hay que comprar este ingrediente? Los básicos se dan por tenidos salvo que la despensa diga 0 explícitamente. */
+export const seCompra = (id: string, basicos: Set<string>, despensa: Record<string, number>) => !basicos.has(id) || despensa[id] === 0;
+
 /**
  * Cantidad a comprar por ingrediente (en su unidad). Los básicos se dan por tenidos salvo despensa[id] === 0.
  * Las líneas opcionales cuentan. Una variante desconocida lanza: nunca se cae en silencio a la base.
@@ -38,7 +41,7 @@ export function necesidades(comidas: ComidaPlan[], cat: Catalogo, despensa: Reco
   }
   const out: Record<string, number> = {};
   for (const [id, cant] of Object.entries(total)) {
-    if (basicos.has(id) && despensa[id] !== 0) continue;
+    if (!seCompra(id, basicos, despensa)) continue;
     const falta = Math.max(0, cant - (despensa[id] ?? 0));
     if (falta > 0) out[id] = falta;
   }

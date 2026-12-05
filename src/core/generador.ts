@@ -14,8 +14,8 @@ export type Resultado =
   | { ok: false; motivo: 'pocas_recetas'; franja: Franja; disponibles: number; necesarias: number }
   | { ok: false; motivo: 'error'; detalle: string };
 
-const highsListo = loadHighs(); // se carga una sola vez
-highsListo.catch(() => {}); // si falla la carga, no tumba el proceso al importar: lo lanza generarSemana
+// Se carga al primer uso, no al importar; si la carga falla, se vuelve a intentar en la siguiente llamada.
+let highsListo: ReturnType<typeof loadHighs> | undefined;
 const LIMITE_REINTENTO = 4;
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const ORDEN_FRANJA: Record<Franja, number> = { desayuno: 0, comida: 1, cena: 2 };
@@ -32,7 +32,8 @@ type Solucion =
 async function resolver(
   { lp, lpSinVacios, vars }: { lp: string; lpSinVacios: string; vars: MapaVars }, limiteSegundos: number,
 ): Promise<Solucion> {
-  const highs = await highsListo;
+  const carga = (highsListo ??= loadHighs());
+  const highs = await carga.catch((err: unknown) => { if (highsListo === carga) highsListo = undefined; throw err; });
   let modelo = lpSinVacios, time_limit = limiteSegundos;
   for (;;) {
     const r = highs.solve(modelo, { output_flag: false, time_limit });

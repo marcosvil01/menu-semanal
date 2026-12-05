@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type ComidaPlan, necesidades, racionPorEdad } from '../../src/core/cantidades';
+import { type ComidaPlan, necesidades, racionPorEdad, seCompra } from '../../src/core/cantidades';
 import { catalogo } from '../fixtures/catalogo';
 
 const com = (persona: string, racion: number, variante = 'base') => ({ persona, variante, racion });
@@ -48,5 +48,13 @@ describe('necesidades', () => {
     expect(sin.arroz).toBeCloseTo(80);
     expect(necesidades(c, catalogo, { aceite_oliva: 0 }).aceite_oliva).toBeCloseTo(10);
     expect(necesidades(c, catalogo, { aceite_oliva: 5 }).aceite_oliva).toBeUndefined();
+  });
+});
+
+describe('seCompra', () => {
+  it('un básico solo se compra si la despensa dice 0 explícitamente; lo demás, siempre', () => {
+    const basicos = new Set(['sal']);
+    expect(([{}, { sal: 5 }, { sal: 0 }] as Record<string, number>[]).map((d) => seCompra('sal', basicos, d))).toEqual([false, false, true]);
+    expect(seCompra('tomate', basicos, { tomate: 500 })).toBe(true);
   });
 });
