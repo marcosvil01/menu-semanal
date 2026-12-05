@@ -40,6 +40,12 @@ describe('leerPreciosPersonales', () => {
     expect(leerPreciosPersonales(crearArchivoPrecios(p, '2026-12-05'), catalogo)).toEqual({ precios: p, errores: [] });
   });
 
+  it('si un producto viene repetido deja el de fecha mayor', () => {
+    const nuevo = { producto: A, euros: 1.1, fecha: '2026-12-03' };
+    const r = leerPreciosPersonales(archivo([nuevo, { producto: A, euros: 9, fecha: '2026-11-01' }]), catalogo);
+    expect(r).toEqual({ precios: [nuevo], errores: [] });
+  });
+
   it('rechaza otro formato, otra versión, null, string', () => {
     for (const d of [{ ...archivo([]), formato: 'otro' }, { ...archivo([]), version: 2 }, null, 'texto', 3, [], undefined]) {
       expect(leerPreciosPersonales(d, catalogo)).toEqual({ precios: [], errores: [MENSAJE] });
@@ -63,7 +69,7 @@ describe('leerPreciosPersonales', () => {
     expect(leerPreciosPersonales(archivo('x'), catalogo)).toMatchObject({ precios: [], errores: [expect.any(String)] });
     const buena = { producto: A, euros: 1, fecha: '2026-12-05' };
     expect(leerPreciosPersonales(archivo(Array(20001).fill(buena)), catalogo)).toMatchObject({ precios: [], errores: [expect.any(String)] });
-    expect(leerPreciosPersonales(archivo(Array(20000).fill(buena)), catalogo).precios).toHaveLength(20000);
+    expect(leerPreciosPersonales(archivo(Array(20000).fill(buena)), catalogo)).toEqual({ precios: [buena], errores: [] }); // 20 000 entradas se aceptan (repetidas, se queda una)
   });
 
   it('muchos errores se resumen', () => {
