@@ -12,6 +12,7 @@ pnpm test        # tests (vitest)
 pnpm typecheck   # tsc --noEmit
 pnpm catalogo    # genera public/data/catalogo.json
 pnpm precios     # lee precios de las fichas y escribe precios-personales.json
+pnpm candidatos aldi  # propone URLs de producto (también carrefour)
 ```
 
 ## Precios personales
@@ -21,15 +22,23 @@ peticiones) y guarda el último precio de cada producto en `precios-personales.j
 ejecución actualiza ese archivo y muestra, por cadena, cuántos precios se han leído, los
 fallos y qué porcentaje de productos tiene precio de esta semana.
 
-- **Solo para uso personal.** Respeta el `robots.txt` y las condiciones de cada web, se
-  identifica con su propio User-Agent y se detiene en esa cadena si recibe un bloqueo
-  (403, 429 o 503).
+- **Úsalo solo para ti y respeta las condiciones de cada web.** Las de Carrefour no se han
+  podido leer: léelas tú en un navegador. El lector respeta el `robots.txt`, se identifica con
+  su propio User-Agent y se detiene en esa cadena si recibe un bloqueo (401, 403, 429, 451 o
+  cualquier error 5xx).
 - **No publiques los precios obtenidos**: `precios-personales.json` está en `.gitignore` y
   no debe subirse a git, ni a `data/` ni a `public/`.
 - Alcampo no se lee porque bloquea a los programas.
-- Para usar el archivo en la app, impórtalo desde la app (plan 3).
+- La importación del archivo en la app llegará con la app (plan 3); hasta entonces el archivo
+  solo se genera.
 
-Opción `--productos <archivo.json>`: usa una lista de productos propia en lugar de `data/`.
+Opción `--productos <archivo.json>`: usa una lista de productos propia en lugar de `data/`
+(los precios de los demás productos de `data/` se conservan).
+
+`pnpm candidatos <aldi|carrefour>` también pide páginas a la web (el `robots.txt` y los
+sitemaps públicos, con las mismas pausas y la misma parada ante bloqueos) y escribe
+`candidatos-<cadena>.json` con hasta 3 URLs de producto posibles por ingrediente, para que las
+revises a mano. No lo publiques: está en `.gitignore`.
 
 ## Licencia
 
