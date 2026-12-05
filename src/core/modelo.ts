@@ -16,7 +16,13 @@ export type MapaVars = Record<string,
   | { tipo: 'n'; oferta: Oferta }>;
 
 const PESO_FRECUENCIA = 3, PESO_VARIEDAD = 1.5, PESO_EVITAR = 2, BONO_TEMPORADA = 0.5, BONO_CADUCA = 1;
+const PESO_PRESUPUESTO = 100; // por cada euro por encima del presupuesto (holgura sp)
+export const PENALIZACION_SIN_PRECIO = 3; // € por receta (x o d) que usa un ingrediente sin precio
 const USOS_DESAYUNO = 3; // el desayuno se repite en la semana
+
+/** Veces que una receta puede cocinarse en la semana. */
+export const usosMaximos = (r: Receta) => (r.franjas.includes('desayuno') ? USOS_DESAYUNO : 1);
+
 // [categoría, mínimo, máximo] por semana de 14 comidas+cenas.
 const FRECUENCIAS: [CategoriaPlato, number, number][] = [['legumbre', 2, 4], ['pescado', 2, 3]];
 
@@ -37,15 +43,30 @@ function enLineas(partes: string[]): string {
   return lineas.join('\n   ');
 }
 
-/** Modelo MILP de la semana en formato LP (para `highs`) y el mapa para traducir su solución. */
-export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVars } {
-  const { cat, huecos } = e;
-  const porId = new Map(e.personas.map((p) => [p.id, p]));
-  const comensales = (h: Hueco) => h.comensales.map((id) => {
+// Personas que comen en un hueco; un id desconocido es un error de datos.
+function personasDe(h: Hueco, porId: Map<string, Persona>): Persona[] {
+  return h.comensales.map((id) => {
     const p = porId.get(id);
     if (!p) throw new Error(`hueco del día ${h.dia} (${h.franja}): el comensal '${id}' no existe`);
     return p;
   });
+}
+
+/** Recetas posibles en cada hueco: de su franja, caben en su tiempo y son aptas para todos sus comensales. */
+export function recetasCandidatas(e: EntradaGenerador): Receta[][] {
+  const porId = new Map(e.personas.map((p) => [p.id, p]));
+  return e.huecos.map((h) => {
+    const ps = personasDe(h, porId);
+    return ps.length === 0 ? [] : e.cat.recetas.filter((r) =>
+      r.franjas.includes(h.franja) && r.tiempoMin <= h.tiempoMax && ps.every((p) => varianteParaPersona(r, p, e.cat) !== null));
+  });
+}
+
+/** Modelo MILP de la semana en formato LP (para `highs`) y el mapa para traducir su solución. */
+export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVars } {
+  const { cat, huecos } = e;
+  const porId = new Map(e.personas.map((p) => [p.id, p]));
+  const comensales = (h: Hueco) => personasDe(h, porId);
 
   // Lo que aporta cada persona a una receta: ingrediente → cantidad, con su variante y ración; null si no puede comerla.
   const memo = new Map<string, Terminos | null>();
@@ -64,11 +85,7 @@ export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVa
     return memo.get(k)!;
   };
 
-  const candidatas = huecos.map((h) => {
-    const ps = comensales(h);
-    return ps.length === 0 ? [] : cat.recetas.filter((r) =>
-      r.franjas.includes(h.franja) && r.tiempoMin <= h.tiempoMax && ps.every((p) => aporte(r, p) !== null));
-  });
+  const candidatas = recetasCandidatas(e);
 
   // Variables de receta: x (cocinar y comer en un hueco) y d (cocinar en h1 y comer las sobras en h2).
   const vars: MapaVars = {};
@@ -129,7 +146,7 @@ export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVa
   });
   let nu = 0;
   for (const [id, t] of usos) {
-    fila(`usos${nu++}`, t, '<=', cat.recetas.find((r) => r.id === id)!.franjas.includes('desayuno') ? USOS_DESAYUNO : 1);
+    fila(`usos${nu++}`, t, '<=', usosMaximos(cat.recetas.find((r) => r.id === id)!));
   }
 
   // Compra: lo comprado cubre lo necesario menos la despensa (mismas reglas que `necesidades`).
@@ -141,7 +158,11 @@ export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVa
     // Sin repetidas: 'orientativo:<ing>' sale igual en cada cadena y solo añadiría simetría al MIP.
     const os = [...new Map(e.cadenas.flatMap((c) => ofertas(ing, c, cat, e.lector, e.usuario, e.hoy))
       .map((o) => [o.producto, o] as const)).values()];
-    if (os.length === 0) continue; // sin precio: se informa al interpretar la solución
+    if (os.length === 0) {
+      // Sin precio no es gratis: cada receta que lo usa paga una penalización (salvo que haya algo en la despensa).
+      if (!((e.despensa[ing] ?? 0) > 0)) for (const col of dem.keys()) suma(objetivo, col, PENALIZACION_SIN_PRECIO);
+      continue; // se informa al interpretar la solución
+    }
     const t: Terminos = new Map();
     for (const o of os) {
       const col = `n${nn++}`;
@@ -153,7 +174,11 @@ export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVa
     for (const [col, c] of dem) t.set(col, -c);
     fila(`compra${nc++}`, t, '>=', -(e.despensa[ing] ?? 0));
   }
-  if (e.presupuesto !== null) fila('presupuesto', presupuesto, '<=', e.presupuesto);
+  if (e.presupuesto !== null) {
+    // Blando: pasarse se paga en el objetivo, así siempre hay solución y el generador puede explicar el mínimo.
+    fila('presupuesto', presupuesto.set('sp', -1), '<=', e.presupuesto);
+    suma(objetivo, 'sp', PESO_PRESUPUESTO);
+  }
 
   // Holguras: continuas ≥ 0 (cota por defecto), penalizadas en el objetivo.
   let ns = 0;
