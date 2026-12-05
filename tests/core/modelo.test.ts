@@ -58,6 +58,41 @@ describe('construirModelo', () => {
     expect(ds(vars).every((d) => tanda.has(d.receta) && d.h1 === 0 && d.h2 === 1)).toBe(true);
   });
 
+  it('no hay tanda si un comensal del hueco de sobras es alérgico a la receta', () => {
+    // tortilla_patatas (con huevo) como receta tanda solo para esta prueba
+    const cat = { ...catalogo, recetas: catalogo.recetas.map((r) => (r.id === 'tortilla_patatas' ? { ...r, tanda: true } : r)) };
+    const conAlergico = construirModelo(entrada({ cat, huecos: [hueco(0, 'comida', ['ana']), hueco(1, 'comida', ['luis'])] }));
+    expect(ds(conAlergico.vars).some((d) => d.receta === 'tortilla_patatas')).toBe(false);
+    expect(ds(construirModelo(entrada({ cat })).vars)).toContainEqual({ tipo: 'd', receta: 'tortilla_patatas', h1: 0, h2: 1 });
+  });
+
+  it('un básico solo entra en la compra si la despensa dice 0 explícitamente', () => {
+    const compraSal = (despensa: Record<string, number>) => Object.values(construirModelo(entrada({ despensa })).vars)
+      .some((v) => v.tipo === 'n' && v.oferta.producto.includes('-sal-'));
+    expect(compraSal({})).toBe(false);
+    expect(compraSal({ sal: 5 })).toBe(false);
+    expect(compraSal({ sal: 0 })).toBe(true);
+  });
+
+  it('una receta de desayuno se puede usar 3 veces y su tanda cuenta 2', () => {
+    const cat = { ...catalogo, recetas: catalogo.recetas.map((r) => (r.id === 'yogur_miel' ? { ...r, tanda: true } : r)) };
+    const { lp, vars } = construirModelo(entrada({ cat, huecos: [hueco(0, 'desayuno', ['ana']), hueco(1, 'desayuno', ['ana'])] }));
+    const d = Object.keys(vars).find((c) => vars[c]!.tipo === 'd' && (vars[c] as { receta: string }).receta === 'yogur_miel')!;
+    const xsYogur = Object.keys(vars).filter((c) => vars[c]!.tipo === 'x' && (vars[c] as { receta: string }).receta === 'yogur_miel');
+    const fila = lp.split('\n').find((l) => l.startsWith(' usos') && l.includes(` ${d} `))!;
+    expect(fila).toMatch(new RegExp(`: \\+ 1 ${xsYogur[0]} \\+ 1 ${xsYogur[1]} \\+ 2 ${d} <= 3$`));
+  });
+
+  it('los límites de frecuencia escalan con las comidas y cenas de la semana', () => {
+    const comidas = ([0, 1, 2, 3, 4, 5, 6] as Hueco['dia'][]).map((d) => hueco(d, 'comida', ['ana']));
+    const { lp } = construirModelo(entrada({ huecos: comidas })); // k = 7/14
+    expect(lp).toMatch(/min_legumbre:[^<>=]*>= 1\n/);
+    expect(lp).toMatch(/max_legumbre:[^<>=]*<= 2\n/);
+    expect(lp).toMatch(/min_pescado:[^<>=]*>= 1\n/);
+    expect(lp).toMatch(/max_pescado:[^<>=]*<= 2\n/);
+    expect(construirModelo(entrada({ huecos: [hueco(0, 'desayuno', ['ana'])] })).lp).not.toMatch(/(min|max)_/);
+  });
+
   it('la fila de presupuesto solo aparece con presupuesto', () => {
     expect(construirModelo(entrada()).lp).not.toContain('presupuesto:');
     expect(construirModelo(entrada({ presupuesto: 40 })).lp).toMatch(/presupuesto:[^<>=]*<= 40\n/);

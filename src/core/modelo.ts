@@ -27,8 +27,11 @@ const num = (n: number) => String(Math.round(n * 1e4) / 1e4); // ≥ 1e-4 y < 1e
 
 // Expresión LP sin coeficientes nulos, partida en líneas cortas; '' si no queda ningún término.
 function expresion(t: Terminos): string {
-  const partes = [...t].filter(([, c]) => Math.round(c * 1e4) !== 0)
-    .map(([col, c]) => `${c < 0 ? '-' : '+'} ${num(Math.abs(c))} ${col}`);
+  return enLineas([...t].filter(([, c]) => Math.round(c * 1e4) !== 0)
+    .map(([col, c]) => `${c < 0 ? '-' : '+'} ${num(Math.abs(c))} ${col}`));
+}
+
+function enLineas(partes: string[]): string {
   const lineas: string[] = [];
   for (let i = 0; i < partes.length; i += 10) lineas.push(partes.slice(i, i + 10).join(' '));
   return lineas.join('\n   ');
@@ -135,7 +138,9 @@ export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVa
   let nn = 0, nc = 0;
   for (const [ing, dem] of demanda) {
     if (basicos.has(ing) && e.despensa[ing] !== 0) continue;
-    const os = e.cadenas.flatMap((c) => ofertas(ing, c, cat, e.lector, e.usuario, e.hoy));
+    // Sin repetidas: 'orientativo:<ing>' sale igual en cada cadena y solo añadiría simetría al MIP.
+    const os = [...new Map(e.cadenas.flatMap((c) => ofertas(ing, c, cat, e.lector, e.usuario, e.hoy))
+      .map((o) => [o.producto, o] as const)).values()];
     if (os.length === 0) continue; // sin precio: se informa al interpretar la solución
     const t: Terminos = new Map();
     for (const o of os) {
@@ -167,8 +172,7 @@ export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVa
     if (t.size > 1) fila(`variedad${nv++}`, new Map([...t, [holgura(PESO_VARIEDAD), -1]]), '<=', 1);
   }
 
-  const lista = (tipos: string[]) => expresion(new Map(Object.keys(vars).filter((c) => tipos.includes(vars[c]!.tipo)).map((c) => [c, 1])))
-    .replace(/\+ 1 /g, '');
+  const lista = (tipos: string[]) => enLineas(Object.keys(vars).filter((c) => tipos.includes(vars[c]!.tipo)));
   const lp = [
     'Minimize', ` obj: ${expresion(objetivo)}`, 'Subject To', ...filas,
     'Binary', ` ${lista(['x', 'd'])}`, 'Generals', ` ${lista(['n'])}`, 'End', '',
