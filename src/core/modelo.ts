@@ -1,0 +1,177 @@
+import { ingredientesDeReceta } from './alergenos';
+import { penalizacionEvitar, varianteParaPersona } from './dietas';
+import { ofertas, type Oferta } from './precios';
+import type { Cadena, Catalogo, CategoriaPlato, Hueco, Persona, PrecioLector, PrecioUsuario, Receta } from './types';
+
+export interface EntradaGenerador {
+  cat: Catalogo; personas: Persona[]; huecos: Hueco[]; cadenas: Cadena[]; presupuesto: number | null;
+  despensa: Record<string, number>; caducaPronto: string[]; mes: number;
+  lector: PrecioLector[]; usuario: PrecioUsuario[]; hoy: string;
+}
+
+/** Columna del LP → qué significa. `hueco`, `h1`, `h2` son posiciones en `e.huecos`. */
+export type MapaVars = Record<string,
+  | { tipo: 'x'; receta: string; hueco: number }
+  | { tipo: 'd'; receta: string; h1: number; h2: number }
+  | { tipo: 'n'; oferta: Oferta }>;
+
+const PESO_FRECUENCIA = 3, PESO_VARIEDAD = 1.5, PESO_EVITAR = 2, BONO_TEMPORADA = 0.5, BONO_CADUCA = 1;
+const USOS_DESAYUNO = 3; // el desayuno se repite en la semana
+// [categoría, mínimo, máximo] por semana de 14 comidas+cenas.
+const FRECUENCIAS: [CategoriaPlato, number, number][] = [['legumbre', 2, 4], ['pescado', 2, 3]];
+
+type Terminos = Map<string, number>; // columna → coeficiente
+
+const suma = (t: Terminos, col: string, c: number) => t.set(col, (t.get(col) ?? 0) + c);
+const num = (n: number) => String(Math.round(n * 1e4) / 1e4); // ≥ 1e-4 y < 1e21: nunca sale en exponencial
+
+// Expresión LP sin coeficientes nulos, partida en líneas cortas; '' si no queda ningún término.
+function expresion(t: Terminos): string {
+  const partes = [...t].filter(([, c]) => Math.round(c * 1e4) !== 0)
+    .map(([col, c]) => `${c < 0 ? '-' : '+'} ${num(Math.abs(c))} ${col}`);
+  const lineas: string[] = [];
+  for (let i = 0; i < partes.length; i += 10) lineas.push(partes.slice(i, i + 10).join(' '));
+  return lineas.join('\n   ');
+}
+
+/** Modelo MILP de la semana en formato LP (para `highs`) y el mapa para traducir su solución. */
+export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVars } {
+  const { cat, huecos } = e;
+  const porId = new Map(e.personas.map((p) => [p.id, p]));
+  const comensales = (h: Hueco) => h.comensales.map((id) => {
+    const p = porId.get(id);
+    if (!p) throw new Error(`hueco del día ${h.dia} (${h.franja}): el comensal '${id}' no existe`);
+    return p;
+  });
+
+  // Lo que aporta cada persona a una receta: ingrediente → cantidad, con su variante y ración; null si no puede comerla.
+  const memo = new Map<string, Terminos | null>();
+  const aporte = (r: Receta, p: Persona): Terminos | null => {
+    const k = `${r.id}\n${p.id}`;
+    if (!memo.has(k)) {
+      const v = varianteParaPersona(r, p, cat);
+      let m: Terminos | null = null;
+      if (v !== null) {
+        const ings = ingredientesDeReceta(r, cat, v === 'base' ? undefined : v);
+        m = new Map();
+        r.ingredientes.forEach((l, i) => suma(m!, ings[i]!.id, l.cantidadPorRacion * p.racion));
+      }
+      memo.set(k, m);
+    }
+    return memo.get(k)!;
+  };
+
+  const candidatas = huecos.map((h) => {
+    const ps = comensales(h);
+    return ps.length === 0 ? [] : cat.recetas.filter((r) =>
+      r.franjas.includes(h.franja) && r.tiempoMin <= h.tiempoMax && ps.every((p) => aporte(r, p) !== null));
+  });
+
+  // Variables de receta: x (cocinar y comer en un hueco) y d (cocinar en h1 y comer las sobras en h2).
+  const vars: MapaVars = {};
+  const deReceta: { col: string; r: Receta; hs: number[] }[] = [];
+  huecos.forEach((_, i) => candidatas[i]!.forEach((r) => {
+    const col = `x${deReceta.length}`;
+    vars[col] = { tipo: 'x', receta: r.id, hueco: i };
+    deReceta.push({ col, r, hs: [i] });
+  }));
+  let nd = 0;
+  huecos.forEach((h1, i) => huecos.forEach((h2, j) => {
+    const dias = h2.dia - h1.dia;
+    if (h1.franja !== h2.franja || (dias !== 1 && dias !== 2)) return;
+    for (const r of candidatas[i]!) {
+      if (!r.tanda || !candidatas[j]!.includes(r)) continue;
+      const col = `d${nd++}`;
+      vars[col] = { tipo: 'd', receta: r.id, h1: i, h2: j };
+      deReceta.push({ col, r, hs: [i, j] });
+    }
+  }));
+
+  const objetivo: Terminos = new Map();
+  const filas: string[] = [];
+  const fila = (nombre: string, t: Terminos, op: '=' | '<=' | '>=', rhs: number) => {
+    const ex = expresion(t);
+    if (ex) filas.push(` ${nombre}: ${ex} ${op} ${num(rhs)}`);
+  };
+  const grupo = (m: Map<string, Terminos>, k: string) => m.get(k) ?? m.set(k, new Map()).get(k)!;
+
+  const porHueco = new Map<string, Terminos>(), usos = new Map<string, Terminos>(), frecuencia = new Map<string, Terminos>();
+  const variedad = new Map<string, Terminos>(), demanda = new Map<string, Terminos>();
+  const caduca = new Set(e.caducaPronto);
+  const deTemporada = new Set(cat.ingredientes.filter((i) => i.temporada?.includes(e.mes)).map((i) => i.id));
+
+  for (const { col, r, hs } of deReceta) {
+    const ps = hs.flatMap((i) => comensales(huecos[i]!));
+    const desayuno = r.franjas.includes('desayuno');
+    for (const i of hs) {
+      suma(grupo(porHueco, String(i)), col, 1);
+      if (r.categoria !== 'desayuno') suma(grupo(variedad, `${huecos[i]!.dia}_${r.categoria}`), col, 1);
+    }
+    suma(grupo(usos, r.id), col, desayuno ? hs.length : 1);
+    // x cuenta 1 y d cuenta 2: una por cada comida o cena que cubre.
+    suma(grupo(frecuencia, r.categoria), col, hs.filter((i) => huecos[i]!.franja !== 'desayuno').length);
+    for (const p of ps) for (const [ing, c] of aporte(r, p)!) suma(grupo(demanda, ing), col, c);
+    suma(objetivo, col,
+      PESO_EVITAR * ps.reduce((s, p) => s + penalizacionEvitar(r, p, cat), 0)
+      - BONO_TEMPORADA * r.ingredientes.filter((l) => deTemporada.has(l.ingrediente)).length
+      - BONO_CADUCA * (r.ingredientes.some((l) => caduca.has(l.ingrediente)) ? 1 : 0));
+  }
+
+  // Cada hueco con comensales, cubierto exactamente una vez.
+  for (const [i, t] of porHueco) fila(`hueco${i}`, t, '=', 1);
+  // Fijada: solo si es candidata; una receta no apta nunca se fuerza.
+  huecos.forEach((h, i) => {
+    const col = Object.keys(vars).find((c) => { const v = vars[c]!; return v.tipo === 'x' && v.hueco === i && v.receta === h.fijada; });
+    if (col) fila(`fijada${i}`, new Map([[col, 1]]), '=', 1);
+  });
+  let nu = 0;
+  for (const [id, t] of usos) {
+    fila(`usos${nu++}`, t, '<=', cat.recetas.find((r) => r.id === id)!.franjas.includes('desayuno') ? USOS_DESAYUNO : 1);
+  }
+
+  // Compra: lo comprado cubre lo necesario menos la despensa (mismas reglas que `necesidades`).
+  const presupuesto: Terminos = new Map();
+  const basicos = new Set(cat.ingredientes.filter((i) => i.basico).map((i) => i.id));
+  let nn = 0, nc = 0;
+  for (const [ing, dem] of demanda) {
+    if (basicos.has(ing) && e.despensa[ing] !== 0) continue;
+    const os = e.cadenas.flatMap((c) => ofertas(ing, c, cat, e.lector, e.usuario, e.hoy));
+    if (os.length === 0) continue; // sin precio: se informa al interpretar la solución
+    const t: Terminos = new Map();
+    for (const o of os) {
+      const col = `n${nn++}`;
+      vars[col] = { tipo: 'n', oferta: o };
+      t.set(col, o.cantidad);
+      suma(objetivo, col, o.euros);
+      presupuesto.set(col, o.euros);
+    }
+    for (const [col, c] of dem) t.set(col, -c);
+    fila(`compra${nc++}`, t, '>=', -(e.despensa[ing] ?? 0));
+  }
+  if (e.presupuesto !== null) fila('presupuesto', presupuesto, '<=', e.presupuesto);
+
+  // Holguras: continuas ≥ 0 (cota por defecto), penalizadas en el objetivo.
+  let ns = 0;
+  const holgura = (peso: number) => { const col = `s${ns++}`; suma(objetivo, col, peso); return col; };
+  const comidasCenas = huecos.filter((h) => h.comensales.length > 0 && h.franja !== 'desayuno').length;
+  if (comidasCenas > 0) {
+    const k = comidasCenas / 14;
+    for (const [categoria, min, max] of FRECUENCIAS) {
+      const t = frecuencia.get(categoria) ?? new Map();
+      fila(`min_${categoria}`, new Map([...t, [holgura(PESO_FRECUENCIA), 1]]), '>=', Math.round(min * k));
+      fila(`max_${categoria}`, new Map([...t, [holgura(PESO_FRECUENCIA), -1]]), '<=', Math.round(max * k));
+    }
+  }
+  let nv = 0;
+  for (const t of variedad.values()) {
+    if (t.size > 1) fila(`variedad${nv++}`, new Map([...t, [holgura(PESO_VARIEDAD), -1]]), '<=', 1);
+  }
+
+  const lista = (tipos: string[]) => expresion(new Map(Object.keys(vars).filter((c) => tipos.includes(vars[c]!.tipo)).map((c) => [c, 1])))
+    .replace(/\+ 1 /g, '');
+  const lp = [
+    'Minimize', ` obj: ${expresion(objetivo)}`, 'Subject To', ...filas,
+    'Binary', ` ${lista(['x', 'd'])}`, 'Generals', ` ${lista(['n'])}`, 'End', '',
+  ].join('\n');
+  return { lp, vars };
+}
