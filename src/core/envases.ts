@@ -13,7 +13,7 @@ export function elegirEnvases(ingrediente: string, necesidad: number, ofs: Ofert
   // Un formato por cantidad (el más barato); de mayor a menor para que la búsqueda pode antes.
   const porCantidad = new Map<number, Oferta>();
   for (const o of ofs) {
-    if (o.cantidad <= 0) continue;
+    if (!(o.cantidad > 0 && o.euros >= 0)) continue; // la poda de abajo necesita precios no negativos
     const previa = porCantidad.get(o.cantidad);
     if (!previa || o.euros < previa.euros) porCantidad.set(o.cantidad, o);
   }
@@ -23,15 +23,22 @@ export function elegirEnvases(ingrediente: string, necesidad: number, ofs: Ofert
   const tol = 1e-6 * Math.max(1, necesidad); // el ruido de coma flotante no compra un envase extra
   let mejor: { cents: number; sobrante: number; n: number; unidades: number[] } | undefined;
 
-  // shortcut: búsqueda exhaustiva, vale para ≤ 3 formatos (el catálogo real); con más habría que pasar a programación dinámica.
+  // Cota inferior: lo que falta, al céntimo/unidad más barato de los formatos que quedan desde i.
+  const minPorUnidad = formatos.map((_, i) => Math.min(...formatos.slice(i).map((f) => cent(f.euros) / f.cantidad)));
+
+  // Búsqueda exhaustiva con poda: se descarta una rama que, aun en el mejor caso, cuesta más que la mejor encontrada.
   const buscar = (i: number, falta: number, cents: number, unidades: number[]) => {
     const f = formatos[i]!;
     const hasta = Math.ceil((falta - tol) / f.cantidad);
     for (let k = i === formatos.length - 1 ? Math.max(0, hasta) : 0; k <= Math.max(0, hasta); k++) {
       const u = [...unidades, k];
       const c = cents + k * cent(f.euros);
+      if (mejor && c > mejor.cents) break; // con más unidades solo cuesta más
       const restante = falta - k * f.cantidad;
-      if (i < formatos.length - 1) { buscar(i + 1, restante, c, u); continue; }
+      if (i < formatos.length - 1) {
+        if (!mejor || c + Math.max(0, restante) * minPorUnidad[i + 1]! <= mejor.cents + 1e-9) buscar(i + 1, restante, c, u);
+        continue;
+      }
       const n = u.reduce((a, b) => a + b, 0);
       const sobrante = Math.max(0, -restante);
       if (!mejor || c < mejor.cents || (c === mejor.cents && (sobrante < mejor.sobrante - tol

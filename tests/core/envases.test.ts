@@ -30,6 +30,17 @@ describe('elegirEnvases', () => {
     expect(c.sobrante).toBe(200);
   });
 
+  it('con seis formatos (varias cadenas juntas) sigue siendo rápido y exacto', () => {
+    const seis = [of(100, 0.45), of(200, 0.85), of(250, 1), of(500, 1.9), of(750, 2.9), of(1000, 3.7)];
+    const t0 = performance.now();
+    const c = elegirEnvases('x', 9_870, seis);
+    const grande = elegirEnvases('x', 40_000, seis); // sin poda tarda segundos
+    expect(performance.now() - t0).toBeLessThan(200);
+    // 36,90 €: mínimo calculado aparte con programación dinámica sobre todas las cantidades de 9870 a 10870
+    expect(c.euros).toBe(36.9);
+    expect(grande.euros).toBe(148);
+  });
+
   it('el ruido de coma flotante no compra un envase extra', () => {
     const c = elegirEnvases('x', 540.0000000000001, [of(540, 2)]);
     expect(resumen(c)).toEqual([[540, 1]]);
