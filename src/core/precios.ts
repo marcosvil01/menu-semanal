@@ -68,3 +68,11 @@ export function ofertas(
     ? [oferta({ producto: `orientativo:${ingrediente}`, cadena, cantidad: o.cantidad, euros: o.euros, fuente: 'orientativo', fecha: o.fecha })]
     : [];
 }
+
+/** Ofertas de un ingrediente en varias cadenas, sin productos repetidos ('orientativo:<ing>' sale igual en cada una). */
+export function ofertasEnCadenas(
+  ingrediente: string, cadenas: Cadena[], cat: Catalogo, lector: PrecioLector[], usuario: PrecioUsuario[], hoy: string,
+): Oferta[] {
+  return [...new Map(cadenas.flatMap((c) => ofertas(ingrediente, c, cat, lector, usuario, hoy))
+    .map((o) => [o.producto, o] as const)).values()];
+}

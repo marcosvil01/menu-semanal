@@ -1,6 +1,6 @@
 import { ingredientesDeReceta } from './alergenos';
 import { penalizacionEvitar, varianteParaPersona } from './dietas';
-import { ofertas, type Oferta } from './precios';
+import { ofertasEnCadenas, type Oferta } from './precios';
 import type { Cadena, Catalogo, CategoriaPlato, Hueco, Persona, PrecioLector, PrecioUsuario, Receta } from './types';
 
 export interface EntradaGenerador {
@@ -155,9 +155,8 @@ export function construirModelo(e: EntradaGenerador): { lp: string; vars: MapaVa
   let nn = 0, nc = 0;
   for (const [ing, dem] of demanda) {
     if (basicos.has(ing) && e.despensa[ing] !== 0) continue;
-    // Sin repetidas: 'orientativo:<ing>' sale igual en cada cadena y solo añadiría simetría al MIP.
-    const os = [...new Map(e.cadenas.flatMap((c) => ofertas(ing, c, cat, e.lector, e.usuario, e.hoy))
-      .map((o) => [o.producto, o] as const)).values()];
+    // Sin repetidas: una oferta repetida solo añadiría simetría al MIP.
+    const os = ofertasEnCadenas(ing, e.cadenas, cat, e.lector, e.usuario, e.hoy);
     if (os.length === 0) {
       // Sin precio no es gratis: cada receta que lo usa paga una penalización (salvo que haya algo en la despensa).
       if (!((e.despensa[ing] ?? 0) > 0)) for (const col of dem.keys()) suma(objetivo, col, PENALIZACION_SIN_PRECIO);

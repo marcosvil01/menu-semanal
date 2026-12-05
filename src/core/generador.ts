@@ -3,7 +3,7 @@ import { necesidades, type ComidaPlan } from './cantidades';
 import { REGLAS_DIETA, varianteParaPersona } from './dietas';
 import { elegirEnvases, totalCompra, type Compra } from './envases';
 import { construirModelo, PENALIZACION_SIN_PRECIO, recetasCandidatas, usosMaximos, type EntradaGenerador, type MapaVars } from './modelo';
-import { ofertas } from './precios';
+import { ofertasEnCadenas } from './precios';
 import type { Franja, Receta } from './types';
 
 export type Resultado =
@@ -24,9 +24,8 @@ type Solucion =
   | { estado: 'error'; detalle: string };
 
 /** Resuelve el MILP de la semana; si se agota el tiempo sin ninguna solución, reintenta una vez con más tiempo. */
-async function resolver(e: EntradaGenerador, limiteSegundos: number): Promise<Solucion> {
+async function resolver({ lp, vars }: { lp: string; vars: MapaVars }, limiteSegundos: number): Promise<Solucion> {
   const highs = await highsListo;
-  const { lp, vars } = construirModelo(e);
   for (const time_limit of [limiteSegundos, LIMITE_REINTENTO]) {
     const r = highs.solve(lp, { output_flag: false, time_limit });
     if (r.Status === 'Empty') return { estado: 'ok', vars, elegidas: [] }; // ningún hueco tiene recetas posibles
@@ -40,9 +39,7 @@ async function resolver(e: EntradaGenerador, limiteSegundos: number): Promise<So
   return { estado: 'error', detalle: `sin solución en ${LIMITE_REINTENTO} s` };
 }
 
-// Ofertas de un ingrediente en todas las cadenas elegidas, sin productos repetidos.
-const ofertasDe = (e: EntradaGenerador, ing: string) => [...new Map(e.cadenas
-  .flatMap((c) => ofertas(ing, c, e.cat, e.lector, e.usuario, e.hoy)).map((o) => [o.producto, o] as const)).values()];
+const ofertasDe = (e: EntradaGenerador, ing: string) => ofertasEnCadenas(ing, e.cadenas, e.cat, e.lector, e.usuario, e.hoy);
 
 // Quién come en una comida y con qué variante; la receta es candidata, así que es apta para todos.
 function comensalesDe(e: EntradaGenerador, r: Receta, hs: number[]) {
@@ -129,9 +126,10 @@ export async function generarSemana(e: EntradaGenerador, opciones: { limiteSegun
   const pocas = comprobarRecetasSuficientes(e);
   if (pocas) return { ok: false, motivo: 'pocas_recetas', ...pocas };
 
+  const modelo = construirModelo(e); // fuera del try: un error de datos no se esconde tras el método simple
   let s: Solucion | null;
   try {
-    s = await resolver(e, opciones.limiteSegundos ?? 1.5);
+    s = await resolver(modelo, opciones.limiteSegundos ?? 1.5);
   } catch {
     s = null; // highs no carga o falla al resolver: método simple
   }
@@ -150,6 +148,7 @@ export async function generarSemana(e: EntradaGenerador, opciones: { limiteSegun
     });
   const { euros, costeIncompleto } = totalCompra(compra);
   // El modelo solo se pasa del presupuesto si no encuentra nada más barato: ese coste es el mínimo que damos.
+  // Con el método simple (s === null), ese "minimo" es solo el coste del plan voraz.
   if (e.presupuesto !== null && euros > e.presupuesto) {
     return { ok: false, motivo: 'presupuesto', minimo: Math.ceil(euros * 100 - 1e-6) / 100 };
   }

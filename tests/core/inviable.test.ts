@@ -81,6 +81,15 @@ describe('generarSemana: semanas imposibles', () => {
     expect(r.comidas).toHaveLength(21);
     expect(r.avisos).toContain('Menú calculado con el método simple.');
   });
+
+  it('un error de datos no se esconde tras el método simple', async () => {
+    vi.doMock('highs', () => ({ default: () => Promise.resolve({ solve: () => { throw new Error('roto'); } }) }));
+    const { generarSemana: generar } = await import('../../src/core/generador');
+    const rota = { ...catalogo.recetas.find((r) => r.id === 'lentejas_verduras')!, id: 'rota' };
+    rota.ingredientes = [...rota.ingredientes, { ingrediente: 'no_existe', cantidadPorRacion: 1, texto: '?' }];
+    const cat = { ...catalogo, recetas: [...catalogo.recetas, rota] };
+    await expect(generar(entrada({ cat }))).rejects.toThrow(/no_existe/);
+  });
 });
 
 describe('respaldoVoraz', () => {
