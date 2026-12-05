@@ -3,6 +3,8 @@
 import type { ComidaPlan } from './cantidades';
 import type { AlergenoId, Catalogo, DietaId, EtiquetaIng, Ingrediente, Persona, Receta } from './types';
 
+const ALERGENOS: AlergenoId[] = ['gluten', 'crustaceos', 'huevo', 'pescado', 'cacahuete', 'soja', 'leche',
+  'frutos_cascara', 'apio', 'mostaza', 'sesamo', 'sulfitos', 'altramuz', 'moluscos'];
 const VEG: EtiquetaIng[] = ['carne', 'cerdo', 'pescado', 'marisco', 'gelatina'];
 const DIETAS: Record<DietaId, { etiquetas: EtiquetaIng[]; alergenos: AlergenoId[] }> = {
   vegetariana: { etiquetas: VEG, alergenos: [] },
@@ -25,6 +27,7 @@ export function validarPlan(comidas: ComidaPlan[], personas: Persona[], cat: Cat
   const ings = new Map(cat.ingredientes.map((i) => [i.id, i]));
   const recetas = new Map<string, Receta>(cat.recetas.map((r) => [r.id, r]));
   const gente = new Map(personas.map((p) => [p.id, p]));
+  if (gente.size !== personas.length) errores.add('hay personas con el mismo id: no se puede saber a quién se sirve cada plato');
 
   for (const c of comidas) {
     const donde = `${DIAS[c.dia] ?? `Día ${c.dia}`} ${c.franja}`;
@@ -46,12 +49,14 @@ export function validarPlan(comidas: ComidaPlan[], personas: Persona[], cat: Cat
       const usados = lista as Ingrediente[];
 
       for (const a of new Set(p.alergias)) {
+        if (!ALERGENOS.includes(a)) { errores.add(`${donde}: ${p.nombre} tiene un alérgeno desconocido '${a}'`); continue; }
         if (usados.some((i) => lleva(i, a))) {
           errores.add(`${donde}: ${receta.nombre} contiene o puede contener ${a} y ${p.nombre} es alérgica`);
         }
       }
       for (const d of new Set(p.dietas)) {
-        const regla = DIETAS[d];
+        const regla = Object.hasOwn(DIETAS, d) ? DIETAS[d] : undefined; // hasOwn: que 'constructor' no cuele
+        if (!regla) { errores.add(`${donde}: ${p.nombre} tiene una dieta desconocida '${d}'`); continue; }
         const etiquetas = new Set(regla.etiquetas);
         if (d === 'nino' && p.edad < 5) etiquetas.add('fruto_seco_entero');
         if (usados.some((i) => i.etiquetas.some((e) => etiquetas.has(e)) || regla.alergenos.some((a) => lleva(i, a)))) {

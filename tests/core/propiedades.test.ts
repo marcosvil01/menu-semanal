@@ -1,8 +1,10 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { REGLAS_DIETA } from '../../src/core/dietas';
 import { generarSemana } from '../../src/core/generador';
 import type { EntradaGenerador } from '../../src/core/modelo';
 import { validarPlan } from '../../src/core/validador';
+import type { ComidaPlan } from '../../src/core/cantidades';
 import type { AlergenoId, Catalogo, DietaId, Franja, Hueco, Persona } from '../../src/core/types';
 import { catalogo } from '../fixtures/catalogo';
 import { precios } from '../fixtures/precios';
@@ -30,6 +32,8 @@ const casoArb = fc.integer({ min: 1, max: 5 }).chain((n) =>
       fc.record({
         dia: fc.integer({ min: 0, max: 6 }) as fc.Arbitrary<Hueco['dia']>,
         franja: fc.constantFrom(...FRANJAS),
+        // Fijar a veces la receta con variante (macarrones) para que la prueba recorra las variantes.
+        fijada: fc.constantFrom(undefined, undefined, 'macarrones_tomate'),
         comensales: fc.uniqueArray(fc.integer({ min: 0, max: n - 1 }), { maxLength: 3 }).map((xs) => xs.map((x) => `p${x}`)),
       }),
       { minLength: 3, maxLength: 7, selector: (h) => `${h.dia}-${h.franja}` },
@@ -62,25 +66,112 @@ describe('validarPlan', () => {
     expect(validarPlan([{ ...plan[0]!, comensales: [{ persona: 'ana', variante: 'rara', racion: 1 }] }], [ana], cat)).toHaveLength(1);
     expect(validarPlan(plan, [{ ...ana, alergias: [] }], cat)).toEqual([]);
   });
+  const ana: Persona = { id: 'ana', nombre: 'Ana', edad: 30, racion: 1, alergias: [], evitar: [], dietas: [], noMeGusta: [] };
+  const sirve = (receta: string, variante = 'base', persona = 'ana', extra: Partial<ComidaPlan> = {}): ComidaPlan =>
+    ({ dia: 0, franja: 'comida', receta, comensales: [{ persona, variante, racion: 1 }], ...extra });
+
+  it('la variante se aplica antes de comprobar: sin_gluten con su variante vale, con la base no', () => {
+    const celiaca: Persona = { ...ana, dietas: ['sin_gluten'] };
+    expect(validarPlan([sirve('macarrones_tomate', 'sin_gluten')], [celiaca], catalogo)).toEqual([]);
+    expect(validarPlan([sirve('macarrones_tomate')], [celiaca], catalogo))
+      .toEqual(['Lunes comida: Macarrones con tomate no es compatible con la dieta sin_gluten de Ana']);
+  });
+
+  // Mini catálogo: la pasta sustituta aún puede llevar soja.
+  const miniCat: Catalogo = {
+    ingredientes: [
+      { id: 'pasta', nombre: 'Pasta', unidad: 'g', seccion: 'x', alergenos: { gluten: 'contiene' }, alergenosRevisado: true, etiquetas: [] },
+      { id: 'pasta_rara', nombre: 'Pasta rara', unidad: 'g', seccion: 'x', alergenos: { soja: 'trazas' }, alergenosRevisado: true, etiquetas: [] },
+    ],
+    recetas: [{ id: 'pasta_sustituida', nombre: 'pasta', franjas: ['comida'], tiempoMin: 10, categoria: 'pasta_arroz',
+      ingredientes: [{ ingrediente: 'pasta', cantidadPorRacion: 80, texto: 'pasta' }], pasos: [], tanda: true, congelable: false,
+      variantes: [{ id: 'rara', nombre: 'Rara', sustituye: { pasta: 'pasta_rara' } }] }],
+    productos: [],
+  };
+
+  it('el sustituto de una variante también se comprueba', () => {
+    const alergica: Persona = { ...ana, alergias: ['soja'] };
+    expect(validarPlan([sirve('pasta_sustituida', 'rara')], [alergica], miniCat))
+      .toEqual(['Lunes comida: pasta contiene o puede contener soja y Ana es alérgica']);
+    expect(validarPlan([sirve('pasta_sustituida')], [alergica], miniCat)).toEqual([]); // la base no lleva soja
+  });
+
+  it('en una tanda se comprueban los comensales de las sobras', () => {
+    const luis: Persona = { ...ana, id: 'luis', nombre: 'Luis', alergias: ['gluten'] };
+    const cocinada: ComidaPlan = { dia: 0, franja: 'comida', receta: 'pasta_sustituida',
+      comensales: [{ persona: 'ana', variante: 'base', racion: 1 }, { persona: 'luis', variante: 'rara', racion: 1 }] };
+    const sobras: ComidaPlan = { dia: 1, franja: 'comida', receta: 'pasta_sustituida', sobrasDe: { dia: 0, franja: 'comida' },
+      comensales: [{ persona: 'luis', variante: 'base', racion: 1 }] };
+    expect(validarPlan([cocinada], [ana, luis], miniCat)).toEqual([]); // Luis come la variante sin gluten
+    expect(validarPlan([cocinada, sobras], [ana, luis], miniCat))
+      .toEqual(['Martes comida: pasta contiene o puede contener gluten y Luis es alérgica']);
+  });
+
+  it('con datos malos falla cerrado: error, no excepción ni silencio', () => {
+    const plan = [sirve('macarrones_tomate')];
+    expect(validarPlan(plan, [{ ...ana, dietas: ['keto' as DietaId] }], catalogo)[0]).toContain("dieta desconocida 'keto'");
+    expect(validarPlan(plan, [{ ...ana, dietas: ['constructor' as DietaId] }], catalogo)[0]).toContain('dieta desconocida');
+    expect(validarPlan(plan, [{ ...ana, alergias: ['polen' as AlergenoId] }], catalogo)[0]).toContain("alérgeno desconocido 'polen'");
+    expect(validarPlan(plan, [ana, { ...ana, nombre: 'Otra' }], catalogo)[0]).toContain('mismo id');
+  });
+
+});
+
+describe('generarSemana + validador', () => {
+  it('si el generador se equivoca, el validador impide entregar el menú', async () => {
+    const original = REGLAS_DIETA.vegana.excluirEtiquetas;
+    REGLAS_DIETA.vegana.excluirEtiquetas = []; // simula un fallo en dietas.ts: la vegana pasa por buena todo
+    try {
+      const vegana: Persona = { id: 'p0', nombre: 'Vera', edad: 30, racion: 1, alergias: [], evitar: [], dietas: ['vegana'], noMeGusta: [] };
+      const huecos: Hueco[] = [{ dia: 0, franja: 'comida', comensales: ['p0'], tiempoMax: 90 }];
+      const r = await generarSemana(entrada([vegana], huecos), { limiteSegundos: 0.5 });
+      expect(r.ok).toBe(false);
+      if (!r.ok) {
+        expect(r.motivo).toBe('error');
+        // la receta elegida es la más barata, no importa cuál: lleva algo animal
+        if (r.motivo === 'error') expect(r.detalle).toMatch(/Lunes comida: .* no es compatible con la dieta vegana de Vera/);
+      }
+    } finally {
+      REGLAS_DIETA.vegana.excluirEtiquetas = original;
+    }
+  }, 20_000);
+});
+
+describe('generarSemana con tandas', () => {
+  it('una tanda entregada (cocinada + sobras) pasa el validador', async () => {
+    // Con una sola receta de comida, cubrir dos comidas solo es posible cocinando una tanda.
+    const cat = { ...catalogo, recetas: catalogo.recetas.filter((r) => r.id === 'lentejas_verduras') };
+    const luis: Persona = { id: 'p1', nombre: 'Luis', edad: 30, racion: 1, alergias: ['gluten'], evitar: [], dietas: [], noMeGusta: [] };
+    const huecos: Hueco[] = [0, 1].map((dia) => ({ dia: dia as Hueco['dia'], franja: 'comida', comensales: ['p1'], tiempoMax: 90 }));
+    const r = await generarSemana({ ...entrada([luis], huecos), cat }, { limiteSegundos: 0.5 });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.comidas.filter((c) => c.sobrasDe)).toHaveLength(1);
+      expect(validarPlan(r.comidas, [luis], cat)).toEqual([]);
+    }
+  }, 20_000);
 });
 
 describe('propiedad: ningún menú ok viola alergias ni dietas', () => {
   it('300 hogares aleatorios', async () => {
-    let oks = 0, total = 0;
-    const t0 = Date.now();
+    let oks = 0, total = 0, conVariante = 0;
     await fc.assert(fc.asyncProperty(casoArb, async ([personas, huecos]) => {
-      const hs: Hueco[] = huecos.map((h) => ({ ...h, tiempoMax: 90 }));
+      const hs: Hueco[] = huecos.map(({ fijada, ...h }) => ({ ...h, tiempoMax: 90, ...(fijada ? { fijada } : {}) }));
       const r = await generarSemana(entrada(personas, hs), { limiteSegundos: 0.5 });
       total++;
       if (r.ok) {
         oks++;
+        // Redundante por construcción (generarSemana ya valida); protege si se quita esa llamada.
         expect(validarPlan(r.comidas, personas, catalogo)).toEqual([]);
+        for (const c of r.comidas) {
+          if (c.comensales.some((x) => x.variante !== 'base')) conVariante++;
+        }
       } else {
-        // El único error admisible es el del optimizador; si fuera del validador, detalle traería su mensaje.
-        if (r.motivo === 'error') expect(r.detalle).toBe('sin solución');
+        // Solo vale un error del optimizador (lento o sin solución); el del validador traería su mensaje.
+        if (r.motivo === 'error') expect(r.detalle).toMatch(/^sin solución|optimizador/);
       }
     }), { numRuns: 300, seed: 20261205 });
-    console.info(`propiedades: ${oks}/${total} ok:true en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     expect(oks / total).toBeGreaterThanOrEqual(0.3);
+    expect(conVariante).toBeGreaterThan(0); // si no, la prueba no recorre las variantes
   }, 240_000);
 });
