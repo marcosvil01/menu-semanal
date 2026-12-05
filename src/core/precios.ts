@@ -12,6 +12,11 @@ const redondea = (n: number) => Math.round(n * 100) / 100;
 const dias = (desde: string, hasta: string) =>
   (Date.parse(hasta.slice(0, 10)) - Date.parse(desde.slice(0, 10))) / 86_400_000;
 
+// Un precio roto (NaN, negativo, envase vacío) se descarta: mejor sin oferta que con un precio inventado.
+const valido = (euros: number, cantidad: number) => Number.isFinite(euros) && euros >= 0 && cantidad > 0;
+// Una fecha que no es yyyy-mm-dd no se puede fechar: se trata como antigua.
+const esAntiguo = (fecha: string, hoy: string) => !/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !(dias(fecha, hoy) <= DIAS_ANTIGUO);
+
 const mediana = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
@@ -22,12 +27,12 @@ const mediana = (xs: number[]) => {
 export function ofertas(
   ingrediente: string, cadena: Cadena, cat: Catalogo, lector: PrecioLector[], usuario: PrecioUsuario[], hoy: string,
 ): Oferta[] {
-  const oferta = (o: Omit<Oferta, 'antiguo'>): Oferta => ({ ...o, antiguo: dias(o.fecha, hoy) > DIAS_ANTIGUO });
+  const oferta = (o: Omit<Oferta, 'antiguo'>): Oferta => ({ ...o, antiguo: esAntiguo(o.fecha, hoy) });
 
   // Usuario: por cada cantidad, su precio más reciente.
   const delUsuario = new Map<number, PrecioUsuario>();
   for (const u of usuario) {
-    if (u.cadena !== cadena || u.ingrediente !== ingrediente) continue;
+    if (u.cadena !== cadena || u.ingrediente !== ingrediente || !valido(u.euros, u.cantidad)) continue;
     const previo = delUsuario.get(u.cantidad);
     if (!previo || u.fecha > previo.fecha) delUsuario.set(u.cantidad, u);
   }
@@ -41,7 +46,7 @@ export function ofertas(
   const delLector = (filtro: (c: Cadena) => boolean): Oferta[] => cat.productos
     .filter((p) => p.ingrediente === ingrediente && filtro(p.cadena))
     .flatMap((p) => {
-      const ultimo = lector.filter((l) => l.producto === p.id).reduce<PrecioLector | undefined>(
+      const ultimo = lector.filter((l) => l.producto === p.id && valido(l.euros, p.cantidad)).reduce<PrecioLector | undefined>(
         (a, l) => (!a || l.fecha > a.fecha ? l : a), undefined);
       return ultimo
         ? [oferta({ producto: p.id, cadena: p.cadena, cantidad: p.cantidad, euros: ultimo.euros, fuente: 'lector', fecha: ultimo.fecha })]
@@ -64,7 +69,7 @@ export function ofertas(
   }
 
   const o = cat.ingredientes.find((i) => i.id === ingrediente)?.precioOrientativo;
-  return o
+  return o && valido(o.euros, o.cantidad)
     ? [oferta({ producto: `orientativo:${ingrediente}`, cadena, cantidad: o.cantidad, euros: o.euros, fuente: 'orientativo', fecha: o.fecha })]
     : [];
 }
