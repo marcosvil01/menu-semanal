@@ -2,25 +2,23 @@
 // (hasta 3 URLs por ingrediente) para revisarlas a mano. Solo uso personal: el archivo no se publica.
 import fs from 'node:fs';
 import path from 'node:path';
-import zlib from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Cadena } from '../src/core/types';
 import { construirCatalogo } from './build-catalog';
-import { SITEMAPS, extraerLocs, proponerCandidatos } from './precios/candidatos';
-import { AGENTE, HOSTS_LECTOR, PAUSA_MS } from './precios/lector';
+import { SITEMAPS, descomprimir, extraerLocs, proponerCandidatos, soloProductosDe } from './precios/candidatos';
+import { AGENTE, HOSTS_LECTOR, PAUSA_MS, esBloqueo } from './precios/lector';
 import { pedirBytes, pedirReal } from './precios/red';
 import { permitido } from './precios/robots';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_HIJOS = 20;
-const BLOQUEO = [403, 429, 503];
 const esperar = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function main(args: string[]) {
   const cadena = args[0] as Cadena;
-  const sitemap = SITEMAPS[cadena];
-  const host = HOSTS_LECTOR[cadena];
-  if (!sitemap || !host) return void fail('Uso: pnpm candidatos <aldi|carrefour>');
+  if (!cadena || !Object.hasOwn(SITEMAPS, cadena)) return void fail('Uso: pnpm candidatos <aldi|carrefour>');
+  const sitemap = SITEMAPS[cadena]!;
+  const host = HOSTS_LECTOR[cadena]!;
 
   const { catalogo, errores } = construirCatalogo(path.join(RAIZ, 'data'));
   if (errores.length > 0) {
@@ -40,7 +38,7 @@ async function main(args: string[]) {
     }
   }
   const detener = (status: number) => {
-    if (BLOQUEO.includes(status)) fail(`${cadena} ha bloqueado el acceso (HTTP ${status}): se detiene la lectura.`);
+    if (esBloqueo(status)) fail(`${cadena} ha bloqueado el acceso (HTTP ${status}): se detiene la lectura.`);
     else if (status >= 300 && status < 400) fail(`${cadena} redirige a otra página (HTTP ${status}): se detiene la lectura.`);
     else return false;
     return true;
@@ -53,7 +51,12 @@ async function main(args: string[]) {
 
   // Devuelve el XML, o null si hay que parar (mensaje ya impreso) o saltar este sitemap (omitido = true).
   async function bajar(url: string): Promise<{ xml: string } | { omitido: string } | null> {
-    const u = new URL(url);
+    let u: URL;
+    try {
+      u = new URL(url);
+    } catch {
+      return { omitido: 'URL no válida' };
+    }
     if (u.protocol !== 'https:' || u.host !== host) return { omitido: 'no es del mismo host' };
     if (!permitido(robots, AGENTE, u.pathname + u.search)) return { omitido: 'robots.txt no lo permite' };
     const r = await pedir(() => pedirBytes(url));
@@ -61,8 +64,7 @@ async function main(args: string[]) {
     if (detener(r.status)) return null;
     if (r.status !== 200) return { omitido: `HTTP ${r.status}` };
     try {
-      const bytes = u.pathname.endsWith('.gz') ? zlib.gunzipSync(r.bytes) : r.bytes;
-      return { xml: new TextDecoder().decode(bytes) };
+      return { xml: new TextDecoder().decode(descomprimir(r.bytes)) };
     } catch {
       return { omitido: 'no se pudo descomprimir' };
     }
@@ -83,13 +85,7 @@ async function main(args: string[]) {
     }
   }
 
-  const productos = urls.filter((u) => {
-    try {
-      return sitemap.esProducto(u);
-    } catch {
-      return false;
-    }
-  });
+  const productos = soloProductosDe(urls, cadena);
   const candidatos = proponerCandidatos(productos, catalogo.ingredientes);
   const salida = path.join(RAIZ, `candidatos-${cadena}.json`);
   fs.writeFileSync(salida, JSON.stringify(candidatos, null, 2) + '\n', 'utf8');

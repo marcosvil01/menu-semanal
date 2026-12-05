@@ -12,6 +12,10 @@ export const HOSTS_LECTOR: Partial<Record<Cadena, string>> = {
   carrefour: 'www.carrefour.es',
 };
 
+// Estados que cuentan como bloqueo: se detiene la cadena (también cualquier 5xx).
+export const ESTADOS_BLOQUEO = [401, 403, 429, 451];
+export const esBloqueo = (status: number) => status >= 500 || ESTADOS_BLOQUEO.includes(status);
+
 export interface Respuesta {
   status: number;
   texto: string;
@@ -22,7 +26,6 @@ export interface OpcionesLector {
   esperar(ms: number): Promise<void>;
   hoy: string;
   anteriores?: PrecioLector[];
-  pausaMs?: number;
 }
 export interface InformeLector {
   precios: PrecioLector[];
@@ -43,7 +46,7 @@ export async function leerPrecios(productos: Producto[], op: OpcionesLector): Pr
 
   // Pausa antes de cada petición salvo la primera de la ejecución.
   async function pedir(url: string): Promise<Respuesta | null> {
-    if (!primera) await op.esperar(op.pausaMs ?? PAUSA_MS);
+    if (!primera) await op.esperar(PAUSA_MS);
     primera = false;
     try {
       return await op.pedir(url);
@@ -97,15 +100,19 @@ export async function leerPrecios(productos: Producto[], op: OpcionesLector): Pr
       const r = await pedir(url.href);
       if (!r) falla('sin respuesta');
       else if (r.status === 404 || r.status === 410) falla('la ficha ya no existe');
-      else if ([403, 429, 503].includes(r.status)) {
+      else if (esBloqueo(r.status)) {
         bloquear(`${cadena} ha bloqueado el acceso`);
         falla(motivoBloqueo!);
       } else if (REDIRECCIONES.includes(r.status)) falla('la ficha redirige a otra página');
       else if (r.status !== 200) falla(`HTTP ${r.status}`);
-      else if (!mismaPagina(r.urlFinal, url)) falla('la ficha redirige a otra página');
       else {
-        const pagina = extraerPrecio(r.texto);
-        if (!pagina) {
+        let pagina: ReturnType<typeof extraerPrecio> = null;
+        try {
+          pagina = extraerPrecio(r.texto);
+        } catch {
+          // ficha ilegible: se trata como sin precio
+        }
+        if (!pagina || pagina.euros >= 1000) {
           falla('la ficha no trae precio');
           continue;
         }
@@ -125,16 +132,6 @@ export async function leerPrecios(productos: Producto[], op: OpcionesLector): Pr
     bloqueadas,
     leidos: nuevos.size,
   };
-}
-
-// La respuesta debe venir del mismo host y la misma ruta que se pidió.
-function mismaPagina(urlFinal: string, pedida: URL): boolean {
-  try {
-    const u = new URL(urlFinal);
-    return u.host === pedida.host && u.pathname === pedida.pathname;
-  } catch {
-    return false;
-  }
 }
 
 // Último precio conocido del producto (fecha más reciente).

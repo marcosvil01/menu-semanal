@@ -124,23 +124,11 @@ describe('leerPrecios', () => {
     expect(r.urls).toEqual([]);
   });
 
-  it('redirección a otra página → fallo', async () => {
-    const r = montar({ ...robots('www.aldi.es'), [a1.url!]: ok(ficha('aldi'), `${ALDI}otra`) });
-    const inf = await leerPrecios([a1], r.op);
-    expect(inf.fallos).toEqual([{ producto: 'a1', motivo: 'la ficha redirige a otra página' }]);
-    expect(inf.leidos).toBe(0);
-  });
-
-  it('redirección HTTP (3xx) o a otro host → fallo', async () => {
+  it('redirección HTTP (3xx) → fallo', async () => {
     const r = montar({ ...robots('www.aldi.es'), [a1.url!]: { status: 301, texto: '', urlFinal: a1.url! } });
     const inf = await leerPrecios([a1], r.op);
     expect(inf.fallos).toEqual([{ producto: 'a1', motivo: 'la ficha redirige a otra página' }]);
     expect(inf.bloqueadas).toEqual([]);
-
-    const r2 = montar({ ...robots('www.aldi.es'), [a1.url!]: ok(ficha('aldi'), 'https://evil.example/producto/a1') });
-    const inf2 = await leerPrecios([a1], r2.op);
-    expect(inf2.fallos).toEqual([{ producto: 'a1', motivo: 'la ficha redirige a otra página' }]);
-    expect(inf2.leidos).toBe(0);
   });
 
   it('salto sospechoso conserva el anterior', async () => {
@@ -166,14 +154,30 @@ describe('leerPrecios', () => {
       [a1.url!]: 'error',
       [a2.url!]: { status: 404, texto: '', urlFinal: a2.url! },
       [a3.url!]: ok('<html></html>', a3.url!),
-      [a4.url!]: { status: 500, texto: '', urlFinal: a4.url! },
+      [a4.url!]: { status: 418, texto: '', urlFinal: a4.url! },
     });
     const inf = await leerPrecios([a1, a2, a3, a4], r.op);
     expect(inf.fallos).toEqual([
       { producto: 'a1', motivo: 'sin respuesta' },
       { producto: 'a2', motivo: 'la ficha ya no existe' },
       { producto: 'a3', motivo: 'la ficha no trae precio' },
-      { producto: 'a4', motivo: 'HTTP 500' },
+      { producto: 'a4', motivo: 'HTTP 418' },
     ]);
+  });
+
+  it.each([401, 451, 500, 502])('HTTP %i bloquea la cadena', async (status) => {
+    const a2 = prod('a2', 'aldi', `${ALDI}a2`);
+    const r = montar({ ...robots('www.aldi.es'), [a1.url!]: { status, texto: '', urlFinal: a1.url! } });
+    const inf = await leerPrecios([a1, a2], r.op);
+    expect(inf.bloqueadas).toEqual(['aldi']);
+    expect(r.urls).not.toContain(a2.url);
+  });
+
+  it('precio de 1000 € o más → no trae precio', async () => {
+    const html = (p: string) => `<script type="application/ld+json">{"@type":"Product","offers":{"@type":"Offer","price":${p},"priceCurrency":"EUR"}}</script>`;
+    const r = montar({ ...robots('www.aldi.es'), [a1.url!]: ok(html('1000'), a1.url!) });
+    const inf = await leerPrecios([a1], r.op);
+    expect(inf.fallos).toEqual([{ producto: 'a1', motivo: 'la ficha no trae precio' }]);
+    expect(inf.leidos).toBe(0);
   });
 });

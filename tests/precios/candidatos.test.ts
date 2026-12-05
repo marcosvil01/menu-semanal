@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Ingrediente } from '../../src/core/types';
-import { SITEMAPS, extraerLocs, proponerCandidatos } from '../../scripts/precios/candidatos';
+import zlib from 'node:zlib';
+import { SITEMAPS, descomprimir, extraerLocs, proponerCandidatos, soloProductosDe } from '../../scripts/precios/candidatos';
 
 const leer = (f: string) => fs.readFileSync(path.join(__dirname, '../fixtures/sitemaps', f), 'utf8');
 const ing = (id: string, nombre: string) => ({ id, nombre }) as Ingrediente;
@@ -28,6 +29,11 @@ describe('proponerCandidatos', () => {
     expect(r.platano).toEqual([`${A}platano-canarias-1.html`]);
   });
 
+  it('carrefour: usa el slug anterior a /R-<id>/p', () => {
+    const c = 'https://www.carrefour.es/supermercado/leche-entera/R-521005803/p';
+    expect(proponerCandidatos([c], [ing('leche', 'Leche entera')]).leche).toEqual([c]);
+  });
+
   it('máximo y vacíos', () => {
     const urls = [1, 2, 3, 4, 5].map((n) => `${A}arroz-${n}.html`);
     const r = proponerCandidatos(urls, [ing('arroz', 'Arroz'), ing('kiwi', 'Kiwi')]);
@@ -46,5 +52,28 @@ describe('SITEMAPS.esProducto', () => {
     const f = SITEMAPS.carrefour!.esProducto;
     expect(f('https://www.carrefour.es/supermercado/leche-entera/R-521005803/p')).toBe(true);
     expect(f('https://www.carrefour.es/supermercado/la-despensa/cat20001/c')).toBe(false);
+  });
+});
+
+describe('soloProductosDe', () => {
+  it('solo https del host de la cadena y que sean de producto; ignora las mal formadas', () => {
+    const buenas = ['https://www.aldi.es/producto/leche-entera-872200.html'];
+    const malas = [
+      'https://evil.example/producto/leche-entera-872200.html',
+      'http://www.aldi.es/producto/leche-entera-872200.html',
+      'https://www.aldi.es.evil.example/producto/leche-entera-872200.html',
+      'https://www.aldi.es@evil.example/producto/leche-entera-872200.html',
+      'esto no es una url',
+      'https://www.aldi.es/productos/lacteos.html',
+    ];
+    expect(soloProductosDe([...malas, ...buenas], 'aldi')).toEqual(buenas);
+  });
+});
+
+describe('descomprimir', () => {
+  it('descomprime solo si empieza por la marca gzip', () => {
+    const xml = new TextEncoder().encode('<urlset/>');
+    expect(descomprimir(new Uint8Array(zlib.gzipSync(xml)))).toEqual(xml);
+    expect(descomprimir(xml)).toEqual(xml);
   });
 });
