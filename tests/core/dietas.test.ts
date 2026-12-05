@@ -96,8 +96,28 @@ describe('varianteParaPersona: dietas', () => {
     expect(varianteParaPersona(r, persona({ dietas: ['sin_gluten'] }), catalogo)).toBe(r.variantes![0]);
     expect(varianteParaPersona(r, persona({ alergias: ['gluten'] }), catalogo)).toBe(r.variantes![0]);
   });
-  it('sin gluten con ingrediente sin revisar: excluida (peor caso)', () => {
-    expect(varianteParaPersona(receta('sopa_verduras'), persona({ dietas: ['sin_gluten'] }), catalogo)).toBeNull();
+  it('sin_gluten (sin alergias): excluye por ingrediente sin revisar y por trazas, y acepta uno limpio', () => {
+    const p = persona({ dietas: ['sin_gluten'] });
+    const sinRevisar = mini([ing('a'), ing('b', { alergenosRevisado: false })]);
+    expect(varianteParaPersona(sinRevisar.r, p, sinRevisar.cat)).toBeNull();
+    const trazas = mini([ing('a'), ing('b', { alergenos: { gluten: 'trazas' } })]);
+    expect(varianteParaPersona(trazas.r, p, trazas.cat)).toBeNull();
+    const limpio = mini([ing('a'), ing('b')]);
+    expect(varianteParaPersona(limpio.r, p, limpio.cat)).toBe('base');
+  });
+  it('variante rechazada: si el sustituto es sin revisar, lleva etiqueta excluida o está en noMeGusta, devuelve null', () => {
+    const caso = (sustituto: Ingrediente, p: Persona) => {
+      const { cat, r } = mini([ing('base', { alergenos: { gluten: 'contiene' } })]);
+      cat.ingredientes.push(sustituto);
+      r.variantes = [{ id: 'v', nombre: 'v', sustituye: { base: sustituto.id } }];
+      return varianteParaPersona(r, p, cat);
+    };
+    const celiaco = persona({ dietas: ['sin_gluten'] });
+    expect(caso(ing('sust', { alergenosRevisado: false }), celiaco)).toBeNull();
+    expect(caso(ing('sust', { alergenos: { gluten: 'trazas' } }), celiaco)).toBeNull();
+    expect(caso(ing('sust', { etiquetas: ['cerdo'] }), persona({ dietas: ['sin_gluten', 'halal'] }))).toBeNull();
+    expect(caso(ing('sust'), persona({ dietas: ['sin_gluten'], noMeGusta: ['sust'] }))).toBeNull();
+    expect(caso(ing('sust'), celiaco)).not.toBeNull(); // control: un sustituto limpio sí vale
   });
   it('sin lactosa excluye lácteos', () => {
     expect(varianteParaPersona(receta('yogur_miel'), persona({ dietas: ['sin_lactosa'] }), catalogo)).toBeNull();
