@@ -26,14 +26,23 @@ describe('compararSupers', () => {
     expect(euros(r[1]!)).toBeLessThanOrEqual(euros(r[2]!));
   }, LENTO);
 
-  it("'hasta2': incluye cada cadena y el par, y el par cuesta ≤ cada cadena sola", async () => {
-    // Con límite holgado el optimizador llega al óptimo; con el de 1,5 s el resultado varía y la comparación sería ruido.
-    const r = await compararSupers(entrada(), ['carrefour', 'aldi'], 'hasta2', { limiteSegundos: 20 });
-    expect(r.map((x) => [...x.cadenas].sort().join('+')).sort()).toEqual(['aldi', 'aldi+carrefour', 'carrefour']);
-    const par = euros(r.find((x) => x.cadenas.length === 2)!);
-    for (const x of r.filter((y) => y.cadenas.length === 1)) expect(par).toBeLessThanOrEqual(euros(x) + 1e-6);
+  it("'hasta2': cada par que queda cuesta menos que cada cadena sola", async () => {
+    const r = await compararSupers(entrada(), ['carrefour', 'aldi'], 'hasta2');
+    const solas = r.filter((x) => x.cadenas.length === 1);
+    expect(solas.map((x) => x.cadenas[0]).sort()).toEqual(['aldi', 'carrefour']);
+    for (const par of r.filter((x) => x.cadenas.length === 2)) {
+      for (const x of solas) expect(euros(par)).toBeLessThan(euros(x));
+    }
     expect(r.map(euros)).toEqual([...r.map(euros)].sort((x, y) => x - y));
-  }, LENTO);
+  }, 20_000);
+
+  it('una cadena sin precios no se recomienda primero aunque salga más barata', async () => {
+    // carrefour vende todo pero sin ningún precio de lector: sale a 0 € con el coste incompleto
+    const lector = precios.filter((x) => !x.producto.startsWith('carrefour-'));
+    const r = await compararSupers(entrada({ lector }), ['carrefour', 'aldi'], 'uno');
+    expect(r.map((x) => x.cadenas[0])).toEqual(['aldi', 'carrefour']);
+    expect(r[1]!.resultado).toMatchObject({ ok: true, costeIncompleto: true });
+  }, 20_000);
 
   it('los resultados fallidos van al final', async () => {
     const [aldi, carrefour] = await compararSupers(entrada(), ['aldi', 'carrefour'], 'uno');
