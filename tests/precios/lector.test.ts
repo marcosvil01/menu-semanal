@@ -131,6 +131,18 @@ describe('leerPrecios', () => {
     expect(inf.leidos).toBe(0);
   });
 
+  it('redirección HTTP (3xx) o a otro host → fallo', async () => {
+    const r = montar({ ...robots('www.aldi.es'), [a1.url!]: { status: 301, texto: '', urlFinal: a1.url! } });
+    const inf = await leerPrecios([a1], r.op);
+    expect(inf.fallos).toEqual([{ producto: 'a1', motivo: 'la ficha redirige a otra página' }]);
+    expect(inf.bloqueadas).toEqual([]);
+
+    const r2 = montar({ ...robots('www.aldi.es'), [a1.url!]: ok(ficha('aldi'), 'https://evil.example/producto/a1') });
+    const inf2 = await leerPrecios([a1], r2.op);
+    expect(inf2.fallos).toEqual([{ producto: 'a1', motivo: 'la ficha redirige a otra página' }]);
+    expect(inf2.leidos).toBe(0);
+  });
+
   it('salto sospechoso conserva el anterior', async () => {
     const html = (p: string) => `<script type="application/ld+json">{"@type":"Product","offers":{"@type":"Offer","price":${p},"priceCurrency":"EUR"}}</script>`;
     const previo = { producto: 'a1', euros: 1, fecha: '2026-11-01' };

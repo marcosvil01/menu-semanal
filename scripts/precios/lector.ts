@@ -32,6 +32,7 @@ export interface InformeLector {
 }
 
 const ORDEN: Cadena[] = ['aldi', 'carrefour'];
+const REDIRECCIONES = [301, 302, 303, 307, 308];
 
 export async function leerPrecios(productos: Producto[], op: OpcionesLector): Promise<InformeLector> {
   const anteriores = op.anteriores ?? [];
@@ -99,8 +100,9 @@ export async function leerPrecios(productos: Producto[], op: OpcionesLector): Pr
       else if ([403, 429, 503].includes(r.status)) {
         bloquear(`${cadena} ha bloqueado el acceso`);
         falla(motivoBloqueo!);
-      } else if (r.status !== 200) falla(`HTTP ${r.status}`);
-      else if (pathDe(r.urlFinal) !== url.pathname) falla('la ficha redirige a otra página');
+      } else if (REDIRECCIONES.includes(r.status)) falla('la ficha redirige a otra página');
+      else if (r.status !== 200) falla(`HTTP ${r.status}`);
+      else if (!mismaPagina(r.urlFinal, url)) falla('la ficha redirige a otra página');
       else {
         const pagina = extraerPrecio(r.texto);
         if (!pagina) {
@@ -125,11 +127,13 @@ export async function leerPrecios(productos: Producto[], op: OpcionesLector): Pr
   };
 }
 
-function pathDe(url: string): string | null {
+// La respuesta debe venir del mismo host y la misma ruta que se pidió.
+function mismaPagina(urlFinal: string, pedida: URL): boolean {
   try {
-    return new URL(url).pathname;
+    const u = new URL(urlFinal);
+    return u.host === pedida.host && u.pathname === pedida.pathname;
   } catch {
-    return null;
+    return false;
   }
 }
 

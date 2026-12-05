@@ -6,6 +6,7 @@
   "scripts": {
     "test": "vitest run",
     "catalogo": "tsx scripts/build-catalog.ts",
+    "precios": "tsx scripts/precios.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

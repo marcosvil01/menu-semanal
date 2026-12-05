@@ -2,3 +2,5 @@
 node_modules
 dist
 public/data/catalogo.json
+precios-personales.json
+candidatos-*.json
