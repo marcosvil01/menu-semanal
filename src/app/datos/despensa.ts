@@ -29,19 +29,19 @@ export function seccionesDespensa(e: EstadoApp, cat: Catalogo): SeccionDespensa[
 }
 
 /** `caducaPronto` solo guarda ids con algo en la despensa. */
-const sinHuerfanos = (e: EstadoApp): EstadoApp => {
+export const sinHuerfanos = <T extends Pick<EstadoApp, 'despensa' | 'caducaPronto'>>(e: T): T => {
   const caducaPronto = e.caducaPronto.filter((id) => (e.despensa[id] ?? 0) > 0);
   return caducaPronto.length === e.caducaPronto.length ? e : { ...e, caducaPronto };
 };
 
-/** Fija la cantidad; 0 quita la entrada (y su «caduca pronto»). */
-export function ponerCantidad(e: EstadoApp, id: string, n: number): EstadoApp {
+/** Fija la cantidad. 0 quita la entrada (y su «caduca pronto»), salvo en un básico: ahí es un 0 explícito, «no tengo», y se compra. */
+export function ponerCantidad(e: EstadoApp, id: string, n: number, basico = false): EstadoApp {
   const despensa = { ...e.despensa };
-  if (n > 0) despensa[id] = n; else delete despensa[id];
+  if (n > 0 || basico) despensa[id] = n; else delete despensa[id];
   return sinHuerfanos({ ...e, despensa });
 }
 
-export const quitarDeDespensa = (e: EstadoApp, id: string): EstadoApp => ponerCantidad(e, id, 0);
+export const quitarDeDespensa = (e: EstadoApp, id: string, basico = false): EstadoApp => ponerCantidad(e, id, 0, basico);
 
 export function marcarCaduca(e: EstadoApp, id: string, marcar: boolean): EstadoApp {
   const resto = e.caducaPronto.filter((x) => x !== id);

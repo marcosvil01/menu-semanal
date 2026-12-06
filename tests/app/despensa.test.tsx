@@ -138,20 +138,20 @@ test("quitar un ingrediente o bajarlo a 0 limpia su «caduca pronto»", async ()
 
 test("básicos: apagar «Sal» deja despensa.sal === 0 (el núcleo la comprará); encenderlo quita la entrada", async () => {
   const { u, ultimo } = preparar(hecho({ caducaPronto: [] }));
-  const sal = screen.getByRole("switch", { name: "Sal" }) as HTMLInputElement;
+  const sal = screen.getByRole("switch", { name: "Doy por tenido: Sal" }) as HTMLInputElement;
   expect(sal.checked).toBe(true);
-  expect(screen.queryByRole("switch", { name: "Cebolla" })).toBeNull(); // no es básico
+  expect(screen.queryByRole("switch", { name: "Doy por tenido: Cebolla" })).toBeNull(); // no es básico
   await u.click(sal);
   expect(ultimo().despensa.sal).toBe(0);
-  expect((screen.getByRole("switch", { name: "Sal" }) as HTMLInputElement).checked).toBe(false);
+  expect((screen.getByRole("switch", { name: "Doy por tenido: Sal" }) as HTMLInputElement).checked).toBe(false);
   expect(screen.queryByRole("textbox", { name: /Cantidad \(g\) de Sal/ })).toBeNull(); // 0 no aparece en la lista
-  await u.click(screen.getByRole("switch", { name: "Sal" }));
+  await u.click(screen.getByRole("switch", { name: "Doy por tenido: Sal" }));
   expect("sal" in ultimo().despensa).toBe(false);
 });
 
 test("apagar un básico que tenía cantidad y «caduca pronto» limpia el aviso", async () => {
   const { u, ultimo } = preparar(hecho({ despensa: { sal: 300 }, caducaPronto: ["sal"] }));
-  await u.click(screen.getByRole("switch", { name: "Sal" }));
+  await u.click(screen.getByRole("switch", { name: "Doy por tenido: Sal" }));
   expect(ultimo().despensa).toEqual({ sal: 0 });
   expect(ultimo().caducaPronto).toEqual([]);
 });
@@ -189,4 +189,38 @@ test("la ruta #mas/despensa marca Más, no repite el h1 de Más y Volver lleva a
   await u.click(screen.getByRole("link", { name: "Despensa" }));
   await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Despensa" })).toBeTruthy());
   expect(screen.getByRole("button", { name: "Más" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("un básico a 0 o con «Quitar» queda en despensa 0 (se compra); un no básico se borra", async () => {
+  const { u, ultimo } = preparar(hecho({ despensa: { sal: 300, aceite_oliva: 100, lentejas: 500 }, caducaPronto: ["sal", "lentejas"] }));
+  const campo = screen.getByRole("textbox", { name: "Cantidad (g) de Sal" });
+  await u.clear(campo);
+  await u.type(campo, "0{Enter}");
+  expect(ultimo().despensa.sal).toBe(0);
+  expect(ultimo().caducaPronto).toEqual(["lentejas"]);
+  expect(screen.queryByRole("textbox", { name: "Cantidad (g) de Sal" })).toBeNull(); // la fila desaparece
+  expect((screen.getByRole("switch", { name: "Doy por tenido: Sal" }) as HTMLInputElement).checked).toBe(false);
+  await u.click(screen.getByRole("button", { name: "Quitar Aceite de oliva" }));
+  expect(ultimo().despensa.aceite_oliva).toBe(0);
+  expect((screen.getByRole("switch", { name: "Doy por tenido: Aceite de oliva" }) as HTMLInputElement).checked).toBe(false);
+  await u.click(screen.getByRole("button", { name: "Quitar Lentejas" }));
+  expect("lentejas" in ultimo().despensa).toBe(false);
+});
+
+test("salir del campo sin cambios no hace nada: una cantidad con decimales en ud no da error", async () => {
+  const { u, escribir } = preparar(hecho({ despensa: { huevo: 4.6 } }));
+  const campo = screen.getByRole("textbox", { name: "Cantidad (ud) de Huevo" }) as HTMLInputElement;
+  expect(campo.value).toBe("4,6");
+  await u.click(campo);
+  await u.tab();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(escribir).not.toHaveBeenCalled();
+});
+
+test("el buscador encuentra el ingrediente sin tildes y en mayúsculas", async () => {
+  const { u, ultimo } = preparar(hecho());
+  await u.type(screen.getByRole("combobox", { name: "Ingrediente" }), "CALABACIN");
+  await u.type(screen.getByRole("textbox", { name: "Cantidad (g)" }), "200");
+  await u.click(screen.getByRole("button", { name: "Añadir" }));
+  expect(ultimo().despensa.calabacin).toBe(200);
 });

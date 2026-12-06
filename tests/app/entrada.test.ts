@@ -81,3 +81,10 @@ describe('entradaDesdeEstado', () => {
     }
   }, LENTO);
 });
+
+describe('entradaDesdeEstado: caducaPronto', () => {
+  it('solo pasa ids con algo en la despensa', () => {
+    const e: EstadoApp = { ...structuredClone(ESTADO_INICIAL), despensa: { lentejas: 500, huevo: 0 }, caducaPronto: ['lentejas', 'huevo', 'cebolla'] };
+    expect(entradaDesdeEstado(e, catalogo, '2026-12-06', ['aldi']).caducaPronto).toEqual(['lentejas']);
+  });
+});

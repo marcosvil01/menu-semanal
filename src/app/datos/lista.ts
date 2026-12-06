@@ -1,4 +1,5 @@
 import { necesidades, type Catalogo, type Compra, type Oferta } from '../../core';
+import { sinHuerfanos } from './despensa';
 import type { EstadoApp } from './estado';
 
 export interface LineaCompra { id: string; texto: string; detalle: string; euros: number | null }
@@ -73,5 +74,5 @@ export function despensaTrasCompra(e: EstadoApp, cat: Catalogo): EstadoApp {
     if (n > 0 || e.despensa[id] === 0) despensa[id] = n;
     else delete despensa[id];
   }
-  return { ...e, despensa, semana: { ...e.semana, comprada: true } };
+  return sinHuerfanos({ ...e, despensa, semana: { ...e.semana, comprada: true } });
 }

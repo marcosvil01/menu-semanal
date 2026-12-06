@@ -73,3 +73,10 @@ test("despensaTrasCompra: un básico con despensa 0 explícito se descuenta y si
   const sobraSal = [{ ingrediente: "sal", necesidad: 1, envases: [], euros: null, sobrante: 999, sinPrecio: false }];
   expect(despensaTrasCompra(conComidas(["tostada_tomate"], { sal: 0 }, sobraSal), cat).despensa).toEqual({ sal: 999 });
 });
+
+test("despensaTrasCompra: agotar un ingrediente marcado «caduca pronto» lo quita de caducaPronto", () => {
+  const e = { ...conComidas(["yogur_miel"], { yogur: 125, lentejas: 50 }), caducaPronto: ["yogur", "lentejas"] };
+  const una = despensaTrasCompra(e, cat);
+  expect(una.despensa).toEqual({ lentejas: 50 });
+  expect(una.caducaPronto).toEqual(["lentejas"]);
+});

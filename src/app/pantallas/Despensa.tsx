@@ -17,11 +17,12 @@ function Fila({ fila }: { fila: FilaDespensa }) {
   const [borrador, setBorrador] = useState(texto(cantidad));
   const [error, setError] = useState<string | null>(null);
   const guardar = () => {
+    if (borrador === texto(cantidad)) return; // sin cambios (p. ej. 4,6 ud tras una compra): ni error ni escritura
     const r = leerCantidad(borrador, ing.unidad);
     if ('error' in r) { setError(r.error); return; }
     setError(null);
     setBorrador(texto(r.n));
-    if (r.n !== cantidad) cambiar((e) => ponerCantidad(e, ing.id, r.n));
+    if (r.n !== cantidad) cambiar((e) => ponerCantidad(e, ing.id, r.n, ing.basico));
   };
   return (
     <li className="flex flex-col gap-2 rounded-2xl bg-superficie p-3">
@@ -38,7 +39,7 @@ function Fila({ fila }: { fila: FilaDespensa }) {
           type="checkbox" etiqueta="Caduca pronto" aria-label={`Caduca pronto: ${ing.nombre}`} checked={caduca}
           onChange={(ev) => cambiar((e) => marcarCaduca(e, ing.id, ev.target.checked))}
         />
-        <Boton variante="secundario" aria-label={`Quitar ${ing.nombre}`} onClick={() => cambiar((e) => quitarDeDespensa(e, ing.id))}>Quitar</Boton>
+        <Boton variante="secundario" aria-label={`Quitar ${ing.nombre}`} onClick={() => cambiar((e) => quitarDeDespensa(e, ing.id, ing.basico))}>Quitar</Boton>
       </div>
     </li>
   );
@@ -57,7 +58,7 @@ function Anadir({ libres }: { libres: Ingrediente[] }) {
     const r = leerCantidad(cantidad, ing.unidad);
     if ('error' in r) { setErrores({ cantidad: r.error }); return; }
     if (r.n === 0) { setErrores({ cantidad: 'Escribe una cantidad mayor que 0.' }); return; }
-    cambiar((e) => ponerCantidad(e, ing.id, r.n));
+    cambiar((e) => ponerCantidad(e, ing.id, r.n, ing.basico));
     setNombre(''); setCantidad(''); setErrores({});
   };
   return (
@@ -108,7 +109,7 @@ export function Despensa({ onVolver }: { onVolver: () => void }) {
             {basicos.map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-3 rounded-2xl bg-superficie px-3">
                 <span>{i.nombre}</span>
-                <Interruptor nombre={i.nombre} activo={estado.despensa[i.id] !== 0} onCambio={(v) => cambiar((e) => darBasicoPorTenido(e, i.id, v))} />
+                <Interruptor nombre={`Doy por tenido: ${i.nombre}`} activo={estado.despensa[i.id] !== 0} onCambio={(v) => cambiar((e) => darBasicoPorTenido(e, i.id, v))} />
               </li>
             ))}
           </ul>

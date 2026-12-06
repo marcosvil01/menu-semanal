@@ -25,7 +25,7 @@ export function huecosDeAjustes(a: Ajustes, personas: Persona[], fijadas: Partia
 export function entradaDesdeEstado(e: EstadoApp, cat: Catalogo, hoy: string, cadenas: Cadena[]): EntradaGenerador {
   return {
     cat, personas: e.personas, huecos: huecosDeAjustes(e.ajustes, e.personas, e.semana?.fijadas ?? {}, e.semana?.fuera ?? []), cadenas,
-    presupuesto: e.ajustes.presupuesto, despensa: e.despensa, caducaPronto: e.caducaPronto, mes: Number(hoy.slice(5, 7)),
+    presupuesto: e.ajustes.presupuesto, despensa: e.despensa, caducaPronto: e.caducaPronto.filter((id) => (e.despensa[id] ?? 0) > 0), mes: Number(hoy.slice(5, 7)),
     lector: e.preciosPersonales, usuario: e.preciosUsuario, hoy,
   };
 }
