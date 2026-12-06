@@ -57,7 +57,9 @@ test("sin semana: Crear la semana llama a generar, muestra los 7 días y guarda"
   expect(screen.getByText("Compra: 47,30 € de 60 €")).toBeTruthy();
   expect(screen.getByText("Aviso de prueba")).toBeTruthy();
   expect(screen.getByText("Legumbre 1 · Pescado 1")).toBeTruthy();
-  expect(screen.getAllByText("Sobras del lunes")).toHaveLength(2); // en la tarjeta y en «¿Por qué este plato?»
+  expect(screen.getAllByText("Sobras del lunes (ya contado)")).toHaveLength(1); // una sola línea visible en la tarjeta
+  expect(screen.queryByText(/^Ya contado en el/)).toBeNull();
+  expect(screen.getAllByText("Sobras del lunes", { selector: "li" })).toHaveLength(1); // el motivo, dentro de «¿Por qué este plato?»
 });
 
 test("sin presupuesto suficiente: texto exacto con euros en coma", async () => {
@@ -356,7 +358,8 @@ test("cada comida dice sus raciones y, con precio completo, lo que cuesta (por s
   expect(within(tarjeta("0-comida")).getByText("0,73 €")).toBeTruthy(); // 0,365 × 2 (se redondea al final): el origen ya incluye las dos comidas
   const domingo = tarjeta("6-comida");
   expect(within(domingo).getByText("1 ración")).toBeTruthy();
-  expect(within(domingo).getByText("Ya contado en el lunes")).toBeTruthy();
+  expect(within(domingo).getByText("Sobras del lunes (ya contado)")).toBeTruthy();
+  expect(within(domingo).queryByText(/^Ya contado en el/)).toBeNull();
   expect(within(domingo).queryByText(/^\d+,\d{2} €$/)).toBeNull(); // las sobras no cuentan dos veces (el «Cuesta … por ración» del desplegable es por ración)
   expect(screen.queryAllByText(/^\d+,\d{2} €/)).toHaveLength(1); // las demás recetas no tienen precio completo
   cleanup();

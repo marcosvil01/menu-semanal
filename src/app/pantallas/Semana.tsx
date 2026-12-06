@@ -235,8 +235,8 @@ export function Semana() {
                       <li key={clave} className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
                         <p className="text-sm text-tenue">{FRANJA_NOMBRE[c.franja]}</p>
                         <p id={`nombre-${clave}`} className="font-medium"><a href={`#receta/${clave}`} className="inline-flex min-h-11 items-center underline decoration-from-font underline-offset-4 focus-visible:outline-2 focus-visible:outline-acento">{receta?.nombre ?? c.receta}</a></p>
-                        <p className="text-sm text-tenue"><span>{textoRaciones(raciones)}</span>{coste !== null && <> · <span>{textoCoste(estado, coste * raciones)}</span></>}{c.sobrasDe && <> · <span>Ya contado en el {DIAS[c.sobrasDe.dia]!.toLowerCase()}</span></>}</p>
-                        {c.sobrasDe && <p className="text-sm text-tenue">Sobras del {DIAS[c.sobrasDe.dia]!.toLowerCase()}</p>}
+                        <p className="text-sm text-tenue"><span>{textoRaciones(raciones)}</span>{coste !== null && <> · <span>{textoCoste(estado, coste * raciones)}</span></>}</p>
+                        {c.sobrasDe && <p className="text-sm text-tenue">Sobras del {DIAS[c.sobrasDe.dia]!.toLowerCase()} (ya contado)</p>}
                         {frasesAlergenos(c, receta, cat).map((f) => <p key={f} className="text-sm">{f}</p>)}
                         {tandas.has(clave) && <p className="text-sm text-tenue">Se cocina una vez para dos comidas.</p>}
                         {motivos.length > 0 && (
