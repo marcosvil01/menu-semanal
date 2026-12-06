@@ -1,7 +1,7 @@
-import type { Catalogo, Receta } from '../../core';
+import type { Catalogo, ComidaPlan, Receta } from '../../core';
 import { costeRacionDe, recetasCandidatas } from '../../core/modelo';
 import { cadenasDe, entradaDesdeEstado, huecosDeAjustes } from './entrada';
-import type { Clave, EstadoApp } from './estado';
+import type { Clave, EstadoApp, SemanaGuardada } from './estado';
 
 /** Recetas posibles en el hueco (sin la fijada de ese hueco), sin las que ya salen en la semana, de la más barata por ración a la más cara. */
 export function alternativas(e: EstadoApp, cat: Catalogo, hoy: string, clave: Clave, max = 3): Receta[] {
@@ -16,4 +16,27 @@ export function alternativas(e: EstadoApp, cat: Catalogo, hoy: string, clave: Cl
     .filter((r) => !usadas.has(r.id))
     .sort((a, b) => coste(a) - coste(b) || a.nombre.localeCompare(b.nombre, 'es'))
     .slice(0, max);
+}
+
+/** Huecos que forman una tanda: el que cocina y el de sus sobras. Fijarlos desharía la tanda (el núcleo solo fuerza "cocinar y comer aquí"). */
+export function clavesDeTandas(comidas: ComidaPlan[]): Set<Clave> {
+  const claves = new Set<Clave>();
+  for (const c of comidas) {
+    if (!c.sobrasDe) continue;
+    claves.add(`${c.dia}-${c.franja}` as Clave);
+    claves.add(`${c.sobrasDe.dia}-${c.sobrasDe.franja}` as Clave);
+  }
+  return claves;
+}
+
+/** Fijadas al cambiar una comida: la elegida en su hueco y las demás comidas actuales, menos las de tandas (la otra mitad de una tanda sustituida queda libre). */
+export function fijadasParaCambio(semana: SemanaGuardada, clave: Clave, recetaId: string): Partial<Record<Clave, string>> {
+  const tandas = clavesDeTandas(semana.resultado.comidas);
+  const fijadas: Partial<Record<Clave, string>> = {};
+  for (const c of semana.resultado.comidas) {
+    const k = `${c.dia}-${c.franja}` as Clave;
+    if (!tandas.has(k)) fijadas[k] = c.receta;
+  }
+  fijadas[clave] = recetaId;
+  return fijadas;
 }

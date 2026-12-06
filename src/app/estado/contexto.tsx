@@ -1,10 +1,21 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Catalogo } from '../../core';
+import type { Catalogo, Resultado } from '../../core';
 import type { Almacen } from '../datos/almacen';
-import type { EstadoApp } from '../datos/estado';
+import { cadenasDe, entradaDesdeEstado, huecosDeAjustes, lunesDe } from '../datos/entrada';
+import type { Clave, EstadoApp } from '../datos/estado';
 import type { Motor } from '../motor/motor';
+import { euros, FRANJA_PLURAL, sinCentimos } from '../textos';
 
-export interface ContextoApp { estado: EstadoApp; cat: Catalogo; motor: Motor; hoy: string; cambiar(f: (e: EstadoApp) => EstadoApp): void }
+export type Fijadas = Partial<Record<Clave, string>>;
+export interface FalloGenerar { texto: string; reintentar: boolean }
+export interface ContextoApp {
+  estado: EstadoApp; cat: Catalogo; motor: Motor; hoy: string; cambiar(f: (e: EstadoApp) => EstadoApp): void;
+  /** Genera la semana con esas fijadas y la guarda. Solo una generación a la vez: si ya hay una en marcha, no hace nada. */
+  generar(fijadas: Fijadas): Promise<void>;
+  /** Repite la última generación (mismas fijadas). */
+  reintentar(): Promise<void>;
+  generando: boolean; fallo: FalloGenerar | null;
+}
 
 const Contexto = createContext<ContextoApp | null>(null);
 
@@ -14,18 +25,51 @@ export function useApp(): ContextoApp {
   return c;
 }
 
+function mensajeFallo(r: Exclude<Resultado, { ok: true }>, presupuesto: number | null): string {
+  if (r.motivo === 'presupuesto') return `Con ${sinCentimos(presupuesto ?? 0)} no llega: lo más barato que encontramos es ${euros(r.minimo)}.`;
+  if (r.motivo === 'pocas_recetas') return `Solo hay ${r.disponibles} recetas posibles para ${FRANJA_PLURAL[r.franja]} con vuestras restricciones; hacen falta ${r.necesarias}.`;
+  return r.detalle;
+}
+
 /** Guarda en el almacén tras cada cambio; si guardar falla, la app sigue y avisa. */
 export function ProveedorApp({ motor, almacen, cat, hoy, inicial, children }: { motor: Motor; almacen: Almacen; cat: Catalogo; hoy: string; inicial: EstadoApp; children: ReactNode }) {
   const [estado, setEstado] = useState(inicial);
   const [falloGuardar, setFalloGuardar] = useState(false);
+  const [generando, setGenerando] = useState(false);
+  const [fallo, setFallo] = useState<FalloGenerar | null>(null);
   const actual = useRef(inicial); // varios cambios seguidos parten del último, no del render anterior
+  const ocupado = useRef(false);
+  const ultima = useRef<Fijadas>({});
   const cambiar = useCallback((f: (e: EstadoApp) => EstadoApp) => {
     const nuevo = f(actual.current);
     actual.current = nuevo;
     setEstado(nuevo);
     (async () => { await almacen.escribir(nuevo); setFalloGuardar(false); })().catch(() => setFalloGuardar(true));
   }, [almacen]);
-  const valor = useMemo(() => ({ estado, cat, motor, hoy, cambiar }), [estado, cat, motor, hoy, cambiar]);
+
+  const generar = useCallback(async (fijadas: Fijadas) => {
+    if (ocupado.current) return;
+    ocupado.current = true;
+    ultima.current = fijadas;
+    setGenerando(true);
+    setFallo(null);
+    try {
+      const e = actual.current;
+      const cadenas = cadenasDe(e.ajustes);
+      const entrada = { ...entradaDesdeEstado(e, cat, hoy, cadenas), huecos: huecosDeAjustes(e.ajustes, e.personas, fijadas) };
+      const r = await motor.generar(entrada);
+      if (r.ok) cambiar((x) => ({ ...x, semana: { creada: hoy, lunes: lunesDe(hoy), cadenas, resultado: r, fijadas, tachados: [], comprada: false } }));
+      else setFallo({ texto: mensajeFallo(r, e.ajustes.presupuesto), reintentar: false });
+    } catch (err) {
+      setFallo({ texto: `No hemos podido preparar la semana. ${err instanceof Error ? err.message : ''}`.trim(), reintentar: true });
+    } finally {
+      ocupado.current = false;
+      setGenerando(false);
+    }
+  }, [motor, cat, hoy, cambiar]);
+
+  const reintentar = useCallback(() => generar(ultima.current), [generar]);
+  const valor = useMemo(() => ({ estado, cat, motor, hoy, cambiar, generar, reintentar, generando, fallo }), [estado, cat, motor, hoy, cambiar, generar, reintentar, generando, fallo]);
   return (
     <Contexto value={valor}>
       {falloGuardar && <p role="alert" className="bg-superficie p-3 text-center text-sm text-aviso">No se han podido guardar los cambios en este navegador.</p>}

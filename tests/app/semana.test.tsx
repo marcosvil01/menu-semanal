@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { useState, type ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { Almacen } from "../../src/app/datos/almacen";
@@ -27,8 +28,9 @@ const estadoInicial = (extra: Partial<EstadoApp> = {}): EstadoApp => {
   return { ...e, ...extra };
 };
 
-function preparar(resultados: (Resultado | Error)[], inicial = estadoInicial(), almacen?: Partial<Almacen>) {
+function preparar(resultados: (Resultado | Error)[], inicial = estadoInicial(), almacen?: Partial<Almacen>, ui: ReactNode = <Semana />, cat = catalogo, pausa?: Promise<void>) {
   const generar = vi.fn(async (_: EntradaGenerador) => {
+    if (pausa) await pausa;
     const r = resultados.shift() ?? buena;
     if (r instanceof Error) throw r;
     return r;
@@ -36,7 +38,7 @@ function preparar(resultados: (Resultado | Error)[], inicial = estadoInicial(), 
   const motor: Motor = { generar, comparar: async () => [], cerrar() {} };
   const escribir = vi.fn(async () => {});
   const alm: Almacen = { leer: async () => undefined, escribir, borrar: async () => {}, ...almacen };
-  render(<ProveedorApp motor={motor} almacen={alm} cat={catalogo} hoy="2026-12-06" inicial={inicial}><Semana /></ProveedorApp>);
+  render(<ProveedorApp motor={motor} almacen={alm} cat={cat} hoy="2026-12-06" inicial={inicial}>{ui}</ProveedorApp>);
   return { generar, escribir, u: userEvent.setup() };
 }
 
@@ -84,7 +86,7 @@ test("Fijar pasa a Soltar y Rehacer lo no fijado envía esa fijada", async () =>
   const { generar, u } = preparar([buena, buena]);
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));
   await screen.findAllByRole("heading", { level: 2 });
-  const fijar = screen.getAllByRole("button", { name: "Fijar" })[1]!;
+  const fijar = screen.getAllByRole("button", { name: "Fijar" })[0]!; // el lunes y el domingo son una tanda: no se fijan
   await u.click(fijar);
   expect(fijar.textContent).toBe("Soltar");
   expect(fijar.getAttribute("aria-pressed")).toBe("true");
@@ -92,7 +94,7 @@ test("Fijar pasa a Soltar y Rehacer lo no fijado envía esa fijada", async () =>
   const huecos = generar.mock.calls[1]![0].huecos;
   expect(huecos.filter((h) => h.fijada !== undefined).map((h) => [h.dia, h.franja, h.fijada])).toEqual([[1, "comida", "merluza_horno"]]);
   await u.click(screen.getByRole("button", { name: "Soltar" }));
-  expect(screen.getAllByRole("button", { name: "Fijar" })).toHaveLength(7);
+  expect(screen.getAllByRole("button", { name: "Fijar" })).toHaveLength(5);
 });
 
 test("Cambiar abre una hoja con alternativas; elegir una la fija junto con las demás y regenera", async () => {
@@ -110,7 +112,7 @@ test("Cambiar abre una hoja con alternativas; elegir una la fija junto con las d
   await u.click(opciones[0]!);
   expect(screen.queryByRole("dialog")).toBeNull();
   const fijadas = Object.fromEntries(generar.mock.calls[1]![0].huecos.filter((h) => h.fijada).map((h) => [`${h.dia}`, h.fijada]));
-  expect(fijadas).toEqual({ 0: elegida.id, 1: "merluza_horno", 2: "macarrones_tomate", 3: "pollo_horno", 4: "ensalada_mixta", 5: "gazpacho", 6: "lentejas_verduras" });
+  expect(fijadas).toEqual({ 0: elegida.id, 1: "merluza_horno", 2: "macarrones_tomate", 3: "pollo_horno", 4: "ensalada_mixta", 5: "gazpacho" }); // el domingo (sobras del lunes) queda libre
 });
 
 test("alérgenos de cada comida con su rótulo", async () => {
@@ -135,4 +137,142 @@ test("si guardar falla, la app sigue y avisa", async () => {
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));
   expect(await screen.findByText("No se han podido guardar los cambios en este navegador.")).toBeTruthy();
   expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(7);
+});
+
+test("las tandas no se pueden fijar y lo dicen", async () => {
+  const { u } = preparar([buena]);
+  await u.click(screen.getByRole("button", { name: "Crear la semana" }));
+  await screen.findAllByRole("heading", { level: 2 });
+  expect(screen.getAllByText("Se cocina una vez para dos comidas.")).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: "Cambiar" })).toHaveLength(7);
+});
+
+const diferido = () => {
+  let abrir!: () => void;
+  const pausa = new Promise<void>((ok) => { abrir = ok; });
+  return { pausa, abrir };
+};
+
+function Host() {
+  const [ver, setVer] = useState(true);
+  return <><button type="button" onClick={() => setVer((v) => !v)}>Alternar</button>{ver && <Semana />}</>;
+}
+
+test("mientras se genera, los botones están deshabilitados y cambiar de pestaña no permite una segunda generación", async () => {
+  const { pausa, abrir } = diferido();
+  const { generar, u } = preparar([buena], estadoInicial(), undefined, <Host />, catalogo, pausa);
+  await u.click(screen.getByRole("button", { name: "Crear la semana" }));
+  expect(screen.getByRole("status").textContent).toBe("Preparando tu semana…");
+  await u.click(screen.getByRole("button", { name: "Alternar" })); // sale de la pantalla
+  await u.click(screen.getByRole("button", { name: "Alternar" })); // vuelve
+  expect(screen.getByRole("status").textContent).toBe("Preparando tu semana…");
+  const crear = screen.getByRole("button", { name: "Crear la semana" });
+  expect((crear as HTMLButtonElement).disabled).toBe(true);
+  await u.click(crear);
+  abrir();
+  await screen.findAllByRole("heading", { level: 2 });
+  expect(generar).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+test("con la semana a medias, Fijar, Soltar, Cambiar y Rehacer quedan deshabilitados mientras se regenera", async () => {
+  const { pausa, abrir } = diferido();
+  const e = estadoInicial();
+  e.semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, tachados: [], comprada: false };
+  const { u } = preparar([buena], e, undefined, <Semana />, catalogo, pausa);
+  await u.click(screen.getByRole("button", { name: "Rehacer lo no fijado" }));
+  for (const nombre of ["Fijar", "Cambiar", "Rehacer lo no fijado"]) {
+    for (const b of screen.getAllByRole("button", { name: nombre })) expect((b as HTMLButtonElement).disabled, nombre).toBe(true);
+  }
+  abrir();
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+});
+
+test("la hoja atrapa el foco; al elegir, el foco va al mensaje de estado", async () => {
+  const { pausa, abrir } = diferido();
+  const e = estadoInicial();
+  e.semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, tachados: [], comprada: false };
+  const { u } = preparar([buena], e, undefined, <Semana />, catalogo, pausa);
+  await u.click(screen.getAllByRole("button", { name: "Cambiar" })[1]!);
+  const hoja = screen.getByRole("dialog");
+  const botones = within(hoja).getAllByRole("button");
+  expect(document.activeElement).toBe(hoja);
+  for (let i = 0; i < botones.length * 2 + 1; i++) {
+    await u.tab();
+    expect(hoja.contains(document.activeElement), `Tab ${i}`).toBe(true);
+  }
+  await u.tab({ shift: true });
+  await u.tab({ shift: true });
+  expect(hoja.contains(document.activeElement)).toBe(true);
+  hoja.focus();
+  await u.tab({ shift: true });
+  expect(document.activeElement).toBe(botones[botones.length - 1]);
+
+  await u.click(botones[0]!);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole("status"));
+  abrir();
+});
+
+test("con precios reales se quitan los avisos de precios orientativos del núcleo; sin ellos se dejan", () => {
+  const conAviso = { ...buena, avisos: ["Precios orientativos: revisa en tienda.", "Otro aviso"] };
+  const semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi" as const], resultado: conAviso, fijadas: {}, tachados: [], comprada: false };
+  preparar([], estadoInicial({ semana, preciosPersonales: precios }));
+  expect(screen.getByText("Otro aviso")).toBeTruthy();
+  expect(screen.queryByText("Precios orientativos: revisa en tienda.")).toBeNull();
+});
+
+test("sin precios reales el aviso del núcleo se muestra", () => {
+  const conAviso = { ...buena, avisos: ["Precios orientativos: revisa en tienda."] };
+  preparar([], estadoInicial({ semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: conAviso, fijadas: {}, tachados: [], comprada: false } }));
+  expect(screen.getByText("Precios orientativos: revisa en tienda.")).toBeTruthy();
+});
+
+// Catálogo pequeño con los casos de alérgenos que el fixture no tiene.
+const ing = (id: string, alergenos: Cat["ingredientes"][number]["alergenos"], alergenosRevisado = true): Cat["ingredientes"][number] =>
+  ({ id, nombre: id, unidad: "g", seccion: "despensa", alergenos, alergenosRevisado, etiquetas: [] });
+type Cat = typeof catalogo;
+const linea = (ingrediente: string) => ({ ingrediente, cantidadPorRacion: 10, texto: ingrediente });
+const receta = (id: string, ingredientes: string[], variantes?: Cat["recetas"][number]["variantes"]): Cat["recetas"][number] =>
+  ({ id, nombre: `Plato ${id}`, franjas: ["comida"], tiempoMin: 10, categoria: "verdura", ingredientes: ingredientes.map(linea), pasos: [], tanda: false, congelable: false, ...(variantes ? { variantes } : {}) });
+const chico: Cat = {
+  productos: [],
+  ingredientes: [ing("pan", { gluten: "contiene", sesamo: "trazas" }), ing("caldo", {}, false), ing("leche", { leche: "contiene", sesamo: "trazas" }), ing("bebida", { sesamo: "contiene" })],
+  recetas: [
+    receta("a", ["pan", "caldo"]), // el caldo sin revisar pone todo en "sin datos", sésamo incluido (peor caso)
+    receta("c", ["pan"]),
+    receta("b", ["leche"], [{ id: "sin_lactosa", nombre: "Sin lactosa", sustituye: { leche: "bebida" } }]),
+  ],
+};
+const comida = (dia: number, receta: string, miembros: { persona: string; variante: string }[]) =>
+  ({ dia, franja: "comida" as const, receta, comensales: miembros.map((m) => ({ ...m, racion: 1 })) });
+
+test("alérgenos: contiene, puede contener y sin datos, con la receta base si no hay comensales o la variante no existe", () => {
+  const comidas = [
+    comida(0, "a", [{ persona: "ana", variante: "base" }]),
+    comida(1, "a", []),
+    comida(2, "a", [{ persona: "ana", variante: "no_existe" }]),
+    comida(3, "no_esta", [{ persona: "ana", variante: "base" }]),
+    comida(4, "c", [{ persona: "ana", variante: "base" }]),
+  ];
+  const semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi" as const], resultado: { ...buena, comidas }, fijadas: {}, tachados: [], comprada: false };
+  preparar([], estadoInicial({ semana }), undefined, <Semana />, chico);
+  expect(screen.getAllByText("Contiene: gluten")).toHaveLength(4);
+  expect(screen.getAllByText("Puede contener: sésamo")).toHaveLength(1);
+  expect(screen.getAllByText(/^Sin datos: crustáceos, huevo, pescado/)).toHaveLength(3);
+  expect(screen.getAllByText("Sin datos de alérgenos.")).toHaveLength(1);
+});
+
+test("alérgenos: con comensales de variantes distintas se muestra la unión con el peor nivel de cada uno", () => {
+  const dos = comida(0, "b", [{ persona: "ana", variante: "base" }, { persona: "luis", variante: "sin_lactosa" }]);
+  const soloLuis = comida(1, "b", [{ persona: "luis", variante: "sin_lactosa" }]);
+  const soloAna = comida(2, "b", [{ persona: "ana", variante: "base" }]);
+  const semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi" as const], resultado: { ...buena, comidas: [dos, soloLuis, soloAna] }, fijadas: {}, tachados: [], comprada: false };
+  preparar([], estadoInicial({ semana }), undefined, <Semana />, chico);
+  // base: leche contiene + sésamo trazas; sin lactosa: sésamo contiene. Unión: leche contiene y sésamo contiene (el peor).
+  expect(screen.getAllByText("Contiene: leche, sésamo")).toHaveLength(1);
+  expect(screen.getAllByText("Contiene: sésamo")).toHaveLength(1); // solo la variante
+  expect(screen.getAllByText("Contiene: leche")).toHaveLength(1); // solo la base
+  expect(screen.getAllByText("Puede contener: sésamo")).toHaveLength(1);
+  expect(screen.queryByText(/^Sin datos/)).toBeNull();
 });
