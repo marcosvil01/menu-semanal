@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { Asistente } from "../../src/app/pantallas/Asistente";
@@ -11,6 +11,7 @@ const preparar = () => {
   return { onTerminar, u: userEvent.setup() };
 };
 const siguiente = (u: ReturnType<typeof userEvent.setup>) => u.click(screen.getByRole("button", { name: "Siguiente" }));
+const radioDe = (alergeno: string, nombre: string, persona = "Ana") => within(screen.getByRole("radiogroup", { name: `${alergeno} para ${persona}` })).getByRole("radio", { name: nombre }) as HTMLInputElement;
 
 test("flujo completo: Ana, alergia a cacahuetes, vegetariana, desayunos del lunes, 60 €, Aldi", async () => {
   const { onTerminar, u } = preparar();
@@ -22,8 +23,9 @@ test("flujo completo: Ana, alergia a cacahuetes, vegetariana, desayunos del lune
 
   expect(screen.getByText("Paso 2 de 4")).toBeTruthy();
   expect(screen.getByText("Revisa siempre la etiqueta.")).toBeTruthy();
-  await u.click(within(screen.getByRole("group", { name: "Cacahuetes" })).getByRole("radio", { name: "Alergia: nunca" }));
-  await u.click(within(screen.getByRole("group", { name: "Huevo" })).getByRole("radio", { name: "Evitar si se puede" }));
+  await u.click(radioDe("Cacahuetes", "Alergia"));
+  await u.click(radioDe("Huevo", "Evitar"));
+  expect(screen.getByText("Alergias: cacahuetes · Evitar: huevo")).toBeTruthy();
   await u.click(screen.getByRole("checkbox", { name: "Vegetariana" }));
   expect(screen.getByRole("checkbox", { name: "Niño o niña pequeña" })).toBeTruthy();
   await siguiente(u);
@@ -126,19 +128,17 @@ test("con un solo súper se guarda 'uno' aunque el modo inicial sea 'hasta2'", a
   expect(onTerminar.mock.calls[0][0].ajustes.modoSupers).toBe("uno");
 });
 
-const radioDe = (alergeno: string, nombre: string) => within(screen.getByRole("group", { name: alergeno })).getByRole("radio", { name: nombre }) as HTMLInputElement;
-
 test("la alergia marcada se conserva al ir y volver, y llega al estado final", async () => {
   const { onTerminar, u } = preparar();
   await u.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana");
   await u.type(screen.getByRole("spinbutton", { name: "Edad" }), "34");
   await siguiente(u);
-  await u.click(radioDe("Cacahuetes", "Alergia: nunca"));
+  await u.click(radioDe("Cacahuetes", "Alergia"));
   await siguiente(u); await siguiente(u);
   expect(screen.getByText("Paso 4 de 4")).toBeTruthy();
   await u.click(screen.getByRole("button", { name: "Atrás" }));
   await u.click(screen.getByRole("button", { name: "Atrás" }));
-  expect(radioDe("Cacahuetes", "Alergia: nunca").checked).toBe(true);
+  expect(radioDe("Cacahuetes", "Alergia").checked).toBe(true);
   await siguiente(u); await siguiente(u);
   await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
   expect(onTerminar.mock.calls[0][0].personas[0].alergias).toContain("cacahuete");
@@ -149,8 +149,8 @@ test("nunca -> evitar -> no deja el alérgeno fuera de alergias y de evitar", as
   await u.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana");
   await u.type(screen.getByRole("spinbutton", { name: "Edad" }), "34");
   await siguiente(u);
-  await u.click(radioDe("Soja", "Alergia: nunca"));
-  await u.click(radioDe("Soja", "Evitar si se puede"));
+  await u.click(radioDe("Soja", "Alergia"));
+  await u.click(radioDe("Soja", "Evitar"));
   await u.click(radioDe("Soja", "No"));
   expect(radioDe("Soja", "No").checked).toBe(true);
   await siguiente(u); await siguiente(u);
@@ -167,7 +167,7 @@ test("una persona que ya traía alergia a la leche la conserva", async () => {
   render(<Asistente inicial={inicial} onTerminar={onTerminar} />);
   const u = userEvent.setup();
   await siguiente(u);
-  expect(radioDe("Leche", "Alergia: nunca").checked).toBe(true);
+  expect(radioDe("Leche", "Alergia", "Leo").checked).toBe(true);
   await siguiente(u); await siguiente(u);
   await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
   expect(onTerminar.mock.calls[0][0].personas[0]).toMatchObject({ id: "p1", alergias: ["leche"] });
@@ -212,4 +212,44 @@ test("el presupuesto lee el punto de miles: 1.000 son mil euros", async () => {
   await u.type(screen.getByRole("textbox", { name: "Presupuesto semanal (€)" }), "1.000");
   await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
   expect(onTerminar.mock.calls[0][0].ajustes.presupuesto).toBe(1000);
+});
+
+const persona = (id: string, nombre: string, extra = {}) => ({ id, nombre, edad: 30, racion: 1, alergias: [], evitar: [], dietas: [], noMeGusta: [], ...extra });
+
+test("alérgenos: un radiogroup «{alérgeno} para {persona}» por fila, con los 14 y tres opciones", async () => {
+  const inicial = structuredClone(ESTADO_INICIAL);
+  inicial.personas = [persona("a", "Ana")];
+  render(<Asistente inicial={inicial} onTerminar={vi.fn()} />);
+  await siguiente(userEvent.setup());
+  const grupos = screen.getAllByRole("radiogroup");
+  expect(grupos).toHaveLength(14);
+  expect(grupos[0]!.getAttribute("aria-label")).toBe("Gluten para Ana");
+  expect(within(grupos[0]!).getAllByRole("radio").map((r) => r.closest("label")!.textContent)).toEqual(["No", "Evitar", "Alergia"]);
+  expect(radioDe("Gluten", "No").checked).toBe(true);
+});
+
+test("cada persona va en un details con su resumen; con una sola sale abierto y con varias, cerrados", async () => {
+  const u = userEvent.setup();
+  const una = structuredClone(ESTADO_INICIAL);
+  una.personas = [persona("a", "Ana", { alergias: ["leche", "huevo"], evitar: ["soja"] })];
+  render(<Asistente inicial={una} onTerminar={vi.fn()} />);
+  await siguiente(u);
+  const d = screen.getByText("Ana").closest("details")!;
+  expect(d.open).toBe(true);
+  expect(within(d).getByText("Alergias: huevo, leche · Evitar: soja")).toBeTruthy();
+  cleanup();
+
+  const varias = structuredClone(ESTADO_INICIAL);
+  varias.personas = [persona("a", "Ana"), persona("b", "Leo", { evitar: ["apio"] })];
+  render(<Asistente inicial={varias} onTerminar={vi.fn()} />);
+  await siguiente(u);
+  const [ana, leo] = [...document.querySelectorAll("details")];
+  expect([ana!.open, leo!.open]).toEqual([false, false]);
+  expect(within(ana!).getByText("Sin alergias")).toBeTruthy();
+  expect(within(leo!).getByText("Evitar: apio")).toBeTruthy();
+  await u.click(within(leo!).getByText("Leo"));
+  expect(leo!.open).toBe(true);
+  await u.click(radioDe("Gluten", "Alergia", "Leo"));
+  expect(within(leo!).getByText("Alergias: gluten · Evitar: apio")).toBeTruthy();
+  expect(within(ana!).getByText("Sin alergias")).toBeTruthy();
 });

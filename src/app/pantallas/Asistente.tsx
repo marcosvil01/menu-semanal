@@ -7,13 +7,14 @@ import { Boton } from '../ui/Boton';
 import { Campo } from '../ui/Campo';
 import { Interruptor } from '../ui/Interruptor';
 import { Opcion } from '../ui/Opcion';
+import { Segmentado } from '../ui/Segmentado';
 
 const PASOS = ['Quién come', 'Alergias y dietas', 'Qué comidas', 'Presupuesto y súpers'];
 const FRANJAS: Franja[] = ['desayuno', 'comida', 'cena'];
 const DIETAS = Object.keys(REGLAS_DIETA) as DietaId[];
 const TIEMPOS = [15, 30, 45, 60, 90];
-type Nivel = 'no' | 'evitar' | 'nunca';
-const NIVELES: [Nivel, string][] = [['no', 'No'], ['evitar', 'Evitar si se puede'], ['nunca', 'Alergia: nunca']];
+type Nivel = (typeof NIVELES)[number][0];
+const NIVELES = [['no', 'No'], ['evitar', 'Evitar'], ['nunca', 'Alergia']] as const;
 const grupo = 'flex flex-col gap-1 border-0 p-0 min-w-0';
 
 /** Euros escritos a mano ("60", "72,50"): null si está vacío (sin límite), undefined si no es un número de 0 o más. */
@@ -23,6 +24,12 @@ function leerPresupuesto(texto: string): number | null | undefined {
 }
 
 const alternar = <T,>(lista: T[], v: T, on: boolean) => (on ? [...lista.filter((x) => x !== v), v] : lista.filter((x) => x !== v));
+/** "Alergias: huevo, leche · Evitar: soja", o "Sin alergias". */
+const resumenAlergias = (p: Persona): string => {
+  const lista = (ids: AlergenoId[]) => ALERGENOS.filter((a) => ids.includes(a)).map((a) => ALERGENO_NOMBRE[a].toLowerCase()).join(', ');
+  const partes = [p.alergias.length > 0 && `Alergias: ${lista(p.alergias)}`, p.evitar.length > 0 && `Evitar: ${lista(p.evitar)}`].filter(Boolean);
+  return partes.length > 0 ? partes.join(' · ') : 'Sin alergias';
+};
 const nivelDe = (p: Persona, a: AlergenoId): Nivel => (p.alergias.includes(a) ? 'nunca' : p.evitar.includes(a) ? 'evitar' : 'no');
 
 function Seleccion({ etiqueta, valor, onCambio }: { etiqueta: string; valor: number; onCambio: (v: number) => void }) {
@@ -117,28 +124,31 @@ export function Asistente({ inicial, onTerminar, onCancelar, enfocarAlMontar }: 
       <>
         <p className="text-tenue">Revisa siempre la etiqueta.</p>
         {personas.map((p) => (
-          <fieldset key={p.id} className={`${grupo} gap-3 rounded-xl bg-superficie p-3`}>
-            <legend className="px-1 text-lg font-medium">{p.nombre}</legend>
-            {ALERGENOS.map((a) => (
-              <fieldset key={a} className={grupo}>
-                <legend className="font-medium">{ALERGENO_NOMBRE[a]}</legend>
-                <div className="flex flex-wrap gap-x-4">
-                  {NIVELES.map(([nivel, texto]) => (
-                    <Opcion
-                      key={nivel} type="radio" name={`${p.id}-${a}`} etiqueta={texto} checked={nivelDe(p, a) === nivel}
-                      onChange={() => cambiarPersona(p.id, { alergias: alternar(p.alergias, a, nivel === 'nunca'), evitar: alternar(p.evitar, a, nivel === 'evitar') })}
-                    />
-                  ))}
-                </div>
+          <details key={p.id} open={personas.length === 1} className="rounded-xl bg-superficie px-3">
+            <summary className="flex min-h-11 cursor-pointer flex-col justify-center py-2 focus-visible:outline-2 focus-visible:outline-acento">
+              <span className="text-lg font-medium">{p.nombre}</span>
+              <span className="text-sm text-tenue">{resumenAlergias(p)}</span>
+            </summary>
+            <div className="flex flex-col gap-3 pb-3">
+              <fieldset className={grupo}>
+                <legend className="font-medium">Dietas</legend>
+                {DIETAS.map((d) => (
+                  <Opcion key={d} type="checkbox" etiqueta={DIETA_NOMBRE[d]} checked={p.dietas.includes(d)} onChange={(e) => cambiarPersona(p.id, { dietas: alternar(p.dietas, d, e.target.checked) })} />
+                ))}
               </fieldset>
-            ))}
-            <fieldset className={grupo}>
-              <legend className="font-medium">Dietas</legend>
-              {DIETAS.map((d) => (
-                <Opcion key={d} type="checkbox" etiqueta={DIETA_NOMBRE[d]} checked={p.dietas.includes(d)} onChange={(e) => cambiarPersona(p.id, { dietas: alternar(p.dietas, d, e.target.checked) })} />
-              ))}
-            </fieldset>
-          </fieldset>
+              <ul className="flex flex-col">
+                {ALERGENOS.map((a) => (
+                  <li key={a} className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 font-medium">{ALERGENO_NOMBRE[a]}</span>
+                    <Segmentado
+                      nombre={`${ALERGENO_NOMBRE[a]} para ${p.nombre}`} grupo={`${p.id}-${a}`} opciones={NIVELES} valor={nivelDe(p, a)}
+                      onCambio={(nivel) => cambiarPersona(p.id, { alergias: alternar(p.alergias, a, nivel === 'nunca'), evitar: alternar(p.evitar, a, nivel === 'evitar') })}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
         ))}
       </>
     );
