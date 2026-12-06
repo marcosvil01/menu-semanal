@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+/* Tokens de docs/diseno/direccion.md. Claro por defecto; oscuro por preferencia del sistema o forzado con data-tema. */
+:root {
+  --c-fondo: #f7f9fa;
+  --c-superficie: #ecf0f2;
+  --c-tinta: #1f3038;
+  --c-tenue: #5d6b72;
+  --c-acento: #0d7480;
+  --c-acento-tinta: #ffffff;
+  --c-aviso: #9a5b00;
+  --c-peligro: #b3261e;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --c-fondo: #1f3038;
+    --c-superficie: #2c3c44;
+    --c-tinta: #f7f9fa;
+    --c-tenue: #9ea7ab;
+    --c-acento: #5fc4cf;
+    --c-acento-tinta: #1f3038;
+    --c-aviso: #f0b45a;
+    --c-peligro: #f2948e;
+    color-scheme: dark;
+  }
+}
+
+:root[data-tema="oscuro"] {
+  --c-fondo: #1f3038;
+  --c-superficie: #2c3c44;
+  --c-tinta: #f7f9fa;
+  --c-tenue: #9ea7ab;
+  --c-acento: #5fc4cf;
+  --c-acento-tinta: #1f3038;
+  --c-aviso: #f0b45a;
+  --c-peligro: #f2948e;
+  color-scheme: dark;
+}
+
+@theme {
+  --color-fondo: var(--c-fondo);
+  --color-superficie: var(--c-superficie);
+  --color-tinta: var(--c-tinta);
+  --color-tenue: var(--c-tenue);
+  --color-acento: var(--c-acento);
+  --color-acento-tinta: var(--c-acento-tinta);
+  --color-aviso: var(--c-aviso);
+  --color-peligro: var(--c-peligro);
+  --font-sans: "Host Grotesk Variable", system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

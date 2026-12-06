@@ -6,3 +6,4 @@ precios-personales.json
 candidatos-*.json
 precios-personales.json.bak
 .taste-skill/
+public/highs.wasm
