@@ -214,3 +214,40 @@ test("comparar: el tope de tiempo se dice en claro y un fallo cualquiera no ense
   expect(await screen.findByText("Ha tardado demasiado. Vuelve a intentarlo.")).toBeTruthy();
   expect(screen.queryByText(/optimizador/)).toBeNull();
 });
+
+test("Arreglo 2: Ya he comprado está desactivado mientras se genera la semana y mientras se compara", async () => {
+  let acaba!: () => void;
+  let sale!: (f: ComparacionSuper[]) => void;
+  const { u } = preparar(conPrecios(), () => new Promise((ok) => { sale = ok; }), () => new Promise((ok) => { acaba = () => ok({ ok: false, motivo: "error", detalle: "x" }); }));
+  const boton = () => screen.getByRole("button", { name: "Ya he comprado" }) as HTMLButtonElement;
+  expect(boton().disabled).toBe(false);
+  await u.click(screen.getByRole("button", { name: "Lanzar" }));
+  expect(boton().disabled).toBe(true);
+  acaba();
+  await vi.waitFor(() => expect(boton().disabled).toBe(false));
+  await u.click(screen.getByRole("button", { name: "Comparar súpers" }));
+  expect(boton().disabled).toBe(true);
+  sale([]);
+  await vi.waitFor(() => expect(boton().disabled).toBe(false));
+});
+
+test("Arreglo 2: si la compra se marca como hecha mientras se genera, se descarta la semana nueva", async () => {
+  let acaba!: (r: Awaited<ReturnType<Motor["generar"]>>) => void;
+  const motor: Motor = { generar: () => new Promise((ok) => { acaba = ok; }), comparar: async () => [], cerrar() {} };
+  const escribir = vi.fn(async (_: EstadoApp) => {});
+  function Marcar() {
+    const { cambiar } = useApp();
+    return <button type="button" onClick={() => cambiar((e) => ({ ...e, semana: { ...e.semana!, comprada: true } }))}>Marcar comprada</button>;
+  }
+  render(<ProveedorApp motor={motor} almacen={{ leer: async () => undefined, escribir, borrar: async () => {} }} cat={catalogo} hoy="2026-12-06" inicial={estado()}><Compra /><Lanzar /><Marcar /></ProveedorApp>);
+  const u = userEvent.setup();
+  await u.click(screen.getByRole("button", { name: "Lanzar" }));
+  await u.click(screen.getByRole("button", { name: "Marcar comprada" }));
+  acaba({ ok: true, comidas: [], compra: [], euros: 1, costeIncompleto: false, avisos: [] });
+  await vi.waitFor(() => expect((screen.getByRole("button", { name: "Lanzar" }) as HTMLButtonElement).disabled).toBe(false));
+  await new Promise((r) => setTimeout(r, 20));
+  const ultimo = escribir.mock.calls.at(-1)![0];
+  expect(ultimo.semana!.comprada).toBe(true);
+  expect(ultimo.semana!.resultado.euros).toBe(3.9); // sigue la semana de antes: no se ha pisado con la nueva
+  expect(escribir).toHaveBeenCalledTimes(1);
+});

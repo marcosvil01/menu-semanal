@@ -111,7 +111,7 @@ export function Compra() {
         <div className="flex flex-wrap gap-2">
           <Boton onClick={() => void copiar()}>Copiar lista</Boton>
           <Boton variante="secundario" onClick={() => window.print()}>Imprimir</Boton>
-          {!semana.comprada && <Boton variante="secundario" onClick={() => setConfirmando(true)}>Ya he comprado</Boton>}
+          {!semana.comprada && <Boton variante="secundario" disabled={generando || comparando} onClick={() => setConfirmando(true)}>Ya he comprado</Boton>}
         </div>
         <p role="status" className={`empty:hidden ${aviso === 'noCopiada' ? 'text-aviso' : ''}`}>
           {aviso === 'copiada' && 'Lista copiada'}
