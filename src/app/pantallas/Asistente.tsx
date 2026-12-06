@@ -222,7 +222,7 @@ export function Asistente({ inicial, onTerminar, onCancelar, enfocarAlMontar, co
   }
 
   return (
-    <section aria-labelledby="titulo-paso" className="mx-auto flex max-w-xl flex-col gap-4 p-4 pt-[calc(1rem+env(safe-area-inset-top))] pr-[calc(1rem+env(safe-area-inset-right))] pl-[calc(1rem+env(safe-area-inset-left))]">
+    <section aria-labelledby="titulo-paso" className="mx-auto flex max-w-xl flex-col gap-4 p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] pr-[calc(1rem+env(safe-area-inset-right))] pl-[calc(1rem+env(safe-area-inset-left))]">
       <p className="text-sm text-tenue">{`Paso ${paso + 1} de ${PASOS.length}`}</p>
       <h2 id="titulo-paso" ref={titulo} tabIndex={-1} className="text-2xl font-medium outline-none">{PASOS[paso]}</h2>
       {cuerpo}

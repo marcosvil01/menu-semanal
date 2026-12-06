@@ -105,7 +105,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
         <Asistente inicial={estado} onTerminar={terminar} onCancelar={editando ? () => setEditando(false) : undefined} enfocarAlMontar={editando || trasBorrar}
           // Solo la primera vez: al editar el hogar ya se llega a «Tus datos» desde Más.
           copia={editando ? undefined : { cat, onCargar: (e) => { enfocarSemana.current = true; reemplazar(e); ir("Semana"); } }} />
-        {versionNueva && <div aria-hidden className="h-20" />}
+        {versionNueva && <div aria-hidden className="h-[calc(5rem+env(safe-area-inset-bottom))]" />}
         <FranjaVersion />
       </>
     );

@@ -247,3 +247,12 @@ test("ErrorBoundary: «Recargar página» busca una versión nueva antes de reca
   expect(reg.update).toHaveBeenCalledTimes(1);
   consola.mockRestore();
 });
+
+test("App: en el asistente, el espaciador bajo la franja suma el área segura inferior", async () => {
+  montar(() => undefined);
+  await screen.findByText("Paso 1 de 4");
+  await registrarSW(contenedorFalso(registroFalso({ waiting: esperaFalsa() }), CONTROLADA), recargar);
+  await screen.findByText("Hay una versión nueva.");
+  const espaciador = [...document.querySelectorAll("[aria-hidden='true']")].find((e) => e.className.includes("h-[calc(5rem+env(safe-area-inset-bottom))]"));
+  expect(espaciador).toBeTruthy();
+});
