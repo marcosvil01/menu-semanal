@@ -1,0 +1,201 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ALERGENOS, REGLAS_DIETA, racionPorEdad, type AlergenoId, type Cadena, type DietaId, type Franja, type Persona } from '../../core';
+import { CADENAS, type EstadoApp } from '../datos/estado';
+import { ALERGENO_NOMBRE, CADENA_NOMBRE, DIAS, DIETA_NOMBRE, FRANJA_NOMBRE } from '../textos';
+import { Boton } from '../ui/Boton';
+import { Campo } from '../ui/Campo';
+import { Interruptor } from '../ui/Interruptor';
+import { Opcion } from '../ui/Opcion';
+
+const PASOS = ['Quién come', 'Alergias y dietas', 'Qué comidas', 'Presupuesto y súpers'];
+const FRANJAS: Franja[] = ['desayuno', 'comida', 'cena'];
+const DIETAS = Object.keys(REGLAS_DIETA) as DietaId[];
+const TIEMPOS = [15, 30, 45, 60, 90];
+type Nivel = 'no' | 'evitar' | 'nunca';
+const NIVELES: [Nivel, string][] = [['no', 'No'], ['evitar', 'Evitar si se puede'], ['nunca', 'Alergia: nunca']];
+const grupo = 'flex flex-col gap-1 border-0 p-0 min-w-0';
+
+const alternar = <T,>(lista: T[], v: T, on: boolean) => (on ? [...lista.filter((x) => x !== v), v] : lista.filter((x) => x !== v));
+const nivelDe = (p: Persona, a: AlergenoId): Nivel => (p.alergias.includes(a) ? 'nunca' : p.evitar.includes(a) ? 'evitar' : 'no');
+
+function Seleccion({ etiqueta, valor, onCambio }: { etiqueta: string; valor: number; onCambio: (v: number) => void }) {
+  return (
+    <label className="flex flex-col gap-1 font-medium">
+      {etiqueta}
+      <select value={valor} onChange={(e) => onCambio(Number(e.target.value))} className="min-h-11 rounded-xl bg-superficie px-3 font-normal text-tinta focus-visible:outline-2 focus-visible:outline-acento">
+        {TIEMPOS.map((t) => <option key={t} value={t}>{t} min</option>)}
+      </select>
+    </label>
+  );
+}
+
+export function Asistente({ inicial, onTerminar }: { inicial: EstadoApp; onTerminar: (e: EstadoApp) => void }) {
+  const [paso, setPaso] = useState(0);
+  const [personas, setPersonas] = useState<Persona[]>(inicial.personas);
+  const [ajustes, setAjustes] = useState(() => structuredClone(inicial.ajustes));
+  const [nombre, setNombre] = useState('');
+  const [edad, setEdad] = useState('');
+  const [presupuesto, setPresupuesto] = useState(inicial.ajustes.presupuesto === null ? '' : String(inicial.ajustes.presupuesto));
+  const [errores, setErrores] = useState<Record<string, string>>({});
+  const titulo = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { titulo.current?.focus(); }, [paso]);
+
+  const cambiarPersona = (id: string, cambio: Partial<Persona>) => setPersonas((ps) => ps.map((p) => (p.id === id ? { ...p, ...cambio } : p)));
+  const ajustar = (cambio: Partial<typeof ajustes>) => setAjustes((a) => ({ ...a, ...cambio }));
+
+  /** Añade la persona del formulario; false si no vale (y deja el error bajo el campo). */
+  function anadir(): boolean {
+    const n = Number(edad);
+    const e: Record<string, string> = {};
+    if (nombre.trim() === '') e.nombre = 'Escribe un nombre.';
+    if (edad.trim() === '' || !Number.isInteger(n)) e.edad = 'Escribe la edad en años, con un número entero.';
+    else if (n < 1) e.edad = 'La app es para personas de 1 año o más.';
+    else if (n > 120) e.edad = 'La edad no puede pasar de 120 años.';
+    setErrores(e);
+    if (Object.keys(e).length > 0) return false;
+    setPersonas((ps) => [...ps, { id: crypto.randomUUID(), nombre: nombre.trim(), edad: n, racion: racionPorEdad(n), alergias: [], evitar: [], dietas: [], noMeGusta: [] }]);
+    setNombre(''); setEdad('');
+    return true;
+  }
+
+  function validar(): Record<string, string> {
+    if (paso === 0 && personas.length === 0) return { personas: 'Añade al menos una persona.' };
+    if (paso === 2 && !FRANJAS.some((f) => ajustes.comidas[f].some(Boolean))) return { comidas: 'Activa al menos una comida.' };
+    if (paso === 3) {
+      const e: Record<string, string> = {};
+      if (presupuesto.trim() !== '' && !(Number(presupuesto) >= 0)) e.presupuesto = 'Escribe un importe en euros, o déjalo vacío.';
+      if (ajustes.cadenas.length === 0) e.cadenas = 'Elige al menos un súper.';
+      if (!/^(\d{5})?$/.test(ajustes.codigoPostal)) e.codigoPostal = 'El código postal tiene 5 cifras.';
+      return e;
+    }
+    return {};
+  }
+
+  function siguiente() {
+    // Si dejaste a medias a una persona en el formulario, se intenta añadir antes de avanzar.
+    if (paso === 0 && (nombre !== '' || edad !== '')) { if (anadir()) setPaso(1); return; }
+    const e = validar();
+    setErrores(e);
+    if (Object.keys(e).length > 0) return;
+    if (paso < PASOS.length - 1) { setPaso(paso + 1); return; }
+    onTerminar({
+      ...inicial, personas, asistenteHecho: true,
+      ajustes: { ...ajustes, presupuesto: presupuesto.trim() === '' ? null : Number(presupuesto), modoSupers: ajustes.cadenas.length > 1 ? 'hasta2' : 'uno' },
+    });
+  }
+
+  let cuerpo: ReactNode;
+  if (paso === 0) {
+    cuerpo = (
+      <>
+        <ul className="flex flex-col gap-2">
+          {personas.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-2 rounded-xl bg-superficie pl-3">
+              <span>{p.nombre}, {p.edad} {p.edad === 1 ? 'año' : 'años'} · ración {p.racion.toLocaleString('es-ES')}</span>
+              <Boton variante="secundario" aria-label={`Quitar a ${p.nombre}`} onClick={() => setPersonas((ps) => ps.filter((x) => x.id !== p.id))}>Quitar</Boton>
+            </li>
+          ))}
+        </ul>
+        {errores.personas && <p role="alert" className="text-sm text-peligro">{errores.personas}</p>}
+        <form noValidate className="flex flex-col gap-3" onSubmit={(ev: FormEvent) => { ev.preventDefault(); anadir(); }}>
+          <Campo etiqueta="Nombre" value={nombre} error={errores.nombre} autoComplete="off" onChange={(e) => setNombre(e.target.value)} />
+          <Campo etiqueta="Edad" type="number" inputMode="numeric" value={edad} error={errores.edad} onChange={(e) => setEdad(e.target.value)} />
+          <Boton type="submit" variante="secundario">Añadir persona</Boton>
+        </form>
+      </>
+    );
+  } else if (paso === 1) {
+    cuerpo = (
+      <>
+        <p className="text-tenue">Revisa siempre la etiqueta.</p>
+        {personas.map((p) => (
+          <fieldset key={p.id} className={`${grupo} gap-3 rounded-xl bg-superficie p-3`}>
+            <legend className="px-1 text-lg font-medium">{p.nombre}</legend>
+            {ALERGENOS.map((a) => (
+              <fieldset key={a} className={grupo}>
+                <legend className="font-medium">{ALERGENO_NOMBRE[a]}</legend>
+                <div className="flex flex-wrap gap-x-4">
+                  {NIVELES.map(([nivel, texto]) => (
+                    <Opcion
+                      key={nivel} type="radio" name={`${p.id}-${a}`} etiqueta={texto} checked={nivelDe(p, a) === nivel}
+                      onChange={() => cambiarPersona(p.id, { alergias: alternar(p.alergias, a, nivel === 'nunca'), evitar: alternar(p.evitar, a, nivel === 'evitar') })}
+                    />
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+            <fieldset className={grupo}>
+              <legend className="font-medium">Dietas</legend>
+              {DIETAS.map((d) => (
+                <Opcion key={d} type="checkbox" etiqueta={DIETA_NOMBRE[d]} checked={p.dietas.includes(d)} onChange={(e) => cambiarPersona(p.id, { dietas: alternar(p.dietas, d, e.target.checked) })} />
+              ))}
+            </fieldset>
+          </fieldset>
+        ))}
+      </>
+    );
+  } else if (paso === 2) {
+    cuerpo = (
+      <>
+        <table className="w-full">
+          <thead>
+            <tr>
+              <td />
+              {FRANJAS.map((f) => <th key={f} scope="col" className="text-sm font-medium text-tenue">{FRANJA_NOMBRE[f]}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {DIAS.map((dia, i) => (
+              <tr key={dia}>
+                <th scope="row" className="text-left font-medium">{dia}</th>
+                {FRANJAS.map((f) => (
+                  <td key={f} className="text-center">
+                    <Interruptor
+                      nombre={`${dia}, ${f}`} activo={ajustes.comidas[f][i]}
+                      onCambio={(v) => ajustar({ comidas: { ...ajustes.comidas, [f]: ajustes.comidas[f].map((x, j) => (j === i ? v : x)) } })}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {errores.comidas && <p role="alert" className="text-sm text-peligro">{errores.comidas}</p>}
+        <Seleccion etiqueta="Tiempo máximo entre semana" valor={ajustes.tiempoEntreSemana} onCambio={(v) => ajustar({ tiempoEntreSemana: v })} />
+        <Seleccion etiqueta="Tiempo máximo en fin de semana" valor={ajustes.tiempoFinde} onCambio={(v) => ajustar({ tiempoFinde: v })} />
+      </>
+    );
+  } else {
+    cuerpo = (
+      <>
+        <Campo
+          etiqueta="Presupuesto semanal (€)" type="number" inputMode="decimal" min={0} step="any" value={presupuesto}
+          ayuda="Déjalo vacío si no quieres poner límite." error={errores.presupuesto} onChange={(e) => setPresupuesto(e.target.value)}
+        />
+        <fieldset className={grupo} aria-describedby={errores.cadenas ? 'error-cadenas' : undefined}>
+          <legend className="font-medium">Súpers que tienes cerca</legend>
+          {CADENAS.map((c: Cadena) => (
+            <Opcion key={c} type="checkbox" etiqueta={CADENA_NOMBRE[c]} checked={ajustes.cadenas.includes(c)} onChange={(e) => ajustar({ cadenas: alternar(ajustes.cadenas, c, e.target.checked) })} />
+          ))}
+          {errores.cadenas && <p id="error-cadenas" role="alert" className="text-sm text-peligro">{errores.cadenas}</p>}
+        </fieldset>
+        <Campo
+          etiqueta="Código postal (opcional)" inputMode="numeric" maxLength={5} autoComplete="postal-code" value={ajustes.codigoPostal}
+          error={errores.codigoPostal} onChange={(e) => ajustar({ codigoPostal: e.target.value })}
+        />
+      </>
+    );
+  }
+
+  return (
+    <section aria-labelledby="titulo-paso" className="mx-auto flex max-w-xl flex-col gap-4 p-4">
+      <p className="text-sm text-tenue">{`Paso ${paso + 1} de ${PASOS.length}`}</p>
+      <h2 id="titulo-paso" ref={titulo} tabIndex={-1} className="text-2xl font-medium outline-none">{PASOS[paso]}</h2>
+      {cuerpo}
+      <div className="mt-2 flex justify-between gap-3">
+        {paso > 0 ? <Boton variante="secundario" onClick={() => { setErrores({}); setPaso(paso - 1); }}>Atrás</Boton> : <span />}
+        <Boton onClick={siguiente}>{paso === PASOS.length - 1 ? 'Crear mi semana' : 'Siguiente'}</Boton>
+      </div>
+    </section>
+  );
+}
