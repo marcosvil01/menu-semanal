@@ -1,39 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { ALERGENOS, alergenosDeReceta, type AlergenoId, type Catalogo, type ComidaPlan, type NivelAlergeno, type Receta } from '../../core';
+import type { ComidaPlan, Receta } from '../../core';
+import { frasesAlergenos } from '../datos/alergenos';
 import { alternativas, clavesDeTandas, fijadasParaCambio } from '../datos/alternativas';
 import { hayPreciosReales } from '../datos/entrada';
+import { claveDe } from '../datos/receta';
 import { sinPrecios } from '../datos/lista';
 import type { Clave } from '../datos/estado';
 import { useApp } from '../estado/contexto';
-import { ALERGENO_NOMBRE, CATEGORIA_NOMBRE, DIAS, euros, FRANJA_NOMBRE, sinCentimos } from '../textos';
+import { CATEGORIA_NOMBRE, DIAS, euros, FRANJA_NOMBRE, sinCentimos } from '../textos';
 import { Boton } from '../ui/Boton';
-
-const GRAVEDAD: Record<NivelAlergeno, number> = { trazas: 1, desconocido: 2, contiene: 3 };
-const ROTULO: [NivelAlergeno, string][] = [['contiene', 'Contiene'], ['trazas', 'Puede contener'], ['desconocido', 'Sin datos']];
-const SIN_DATOS = ['Sin datos de alérgenos.'];
-const claveDe = (c: ComidaPlan) => `${c.dia}-${c.franja}` as Clave;
-
-/** Peor nivel de cada alérgeno entre las variantes que come cada comensal (la base si no hay comensales o la variante no existe), en frases. */
-function frasesAlergenos(c: ComidaPlan, receta: Receta | undefined, cat: Catalogo): string[] {
-  if (!receta) return SIN_DATOS;
-  const peor = new Map<AlergenoId, NivelAlergeno>();
-  try {
-    for (const vid of new Set(c.comensales.map((m) => m.variante))) {
-      const mapa = alergenosDeReceta(receta, cat, receta.variantes?.find((v) => v.id === vid));
-      for (const a of ALERGENOS) {
-        const n = mapa[a], previo = peor.get(a);
-        if (n && (!previo || GRAVEDAD[n] > GRAVEDAD[previo])) peor.set(a, n);
-      }
-    }
-    if (c.comensales.length === 0) {
-      for (const [a, n] of Object.entries(alergenosDeReceta(receta, cat)) as [AlergenoId, NivelAlergeno | null][]) if (n) peor.set(a, n);
-    }
-  } catch { return SIN_DATOS; } // un ingrediente que ya no está en el catálogo: no se puede juzgar a ciegas
-  return ROTULO.flatMap(([nivel, rotulo]) => {
-    const lista = ALERGENOS.filter((a) => peor.get(a) === nivel).map((a) => ALERGENO_NOMBRE[a].toLowerCase());
-    return lista.length ? [`${rotulo}: ${lista.join(', ')}`] : [];
-  });
-}
 
 const SIN_PRECIO = /^Sin precio para (.+): no está incluido en el total.$/;
 
@@ -168,7 +143,7 @@ export function Semana() {
                     return (
                       <li key={clave} className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
                         <p className="text-sm text-tenue">{FRANJA_NOMBRE[c.franja]}</p>
-                        <p id={`nombre-${clave}`} className="font-medium">{receta?.nombre ?? c.receta}</p>
+                        <p id={`nombre-${clave}`} className="font-medium"><a href={`#receta/${clave}`} className="inline-flex min-h-11 items-center underline decoration-from-font underline-offset-4 focus-visible:outline-2 focus-visible:outline-acento">{receta?.nombre ?? c.receta}</a></p>
                         {c.sobrasDe && <p className="text-sm text-tenue">Sobras del {DIAS[c.sobrasDe.dia]!.toLowerCase()}</p>}
                         {frasesAlergenos(c, receta, cat).map((f) => <p key={f} className="text-sm">{f}</p>)}
                         {tandas.has(clave) && <p className="text-sm text-tenue">Se cocina una vez para dos comidas.</p>}

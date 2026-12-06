@@ -8,12 +8,18 @@ import { Asistente } from "./pantallas/Asistente";
 import { Compra } from "./pantallas/Compra";
 import { Semana } from "./pantallas/Semana";
 import { Mas } from "./pantallas/Mas";
+import { Receta } from "./pantallas/Receta";
 import { Boton } from "./ui/Boton";
 
 const DESTINOS = ["Semana", "Compra", "Más"] as const;
 type Destino = (typeof DESTINOS)[number];
 const HASH: Record<Destino, string> = { Semana: "semana", Compra: "compra", "Más": "mas" };
-const destinoDeHash = (): Destino => DESTINOS.find((d) => "#" + HASH[d] === location.hash) ?? "Semana";
+const PREFIJO_RECETA = "#receta/";
+/** `#receta/<día>-<franja>` cuelga de Semana: allí se marca la navegación. */
+const rutaDeHash = (): { destino: Destino; receta: string | null } => {
+  if (location.hash.startsWith(PREFIJO_RECETA)) return { destino: "Semana", receta: location.hash.slice(PREFIJO_RECETA.length) };
+  return { destino: DESTINOS.find((d) => "#" + HASH[d] === location.hash) ?? "Semana", receta: null };
+};
 
 export interface PropsApp { motor?: Motor; almacen?: Almacen; cargarCatalogo?: () => Promise<Catalogo>; hoy?: string }
 
@@ -27,7 +33,7 @@ type Carga = { t: "cargando" } | { t: "error" } | { t: "listo"; cat: Catalogo; e
 
 function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBorrar: () => Promise<void>; trasBorrar: boolean }) {
   const { estado, cambiar } = useApp();
-  const [destino, setDestino] = useState<Destino>(destinoDeHash);
+  const [{ destino, receta }, setRuta] = useState(rutaDeHash);
   const [editando, setEditando] = useState(false);
   const [hogarCambiado, setHogarCambiado] = useState(false);
   const tema = estado.ajustes.tema;
@@ -36,11 +42,11 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
     else document.documentElement.dataset.tema = tema;
   }, [tema]);
   useEffect(() => {
-    const alCambiar = () => setDestino(destinoDeHash());
+    const alCambiar = () => setRuta(rutaDeHash());
     window.addEventListener("hashchange", alCambiar);
     return () => window.removeEventListener("hashchange", alCambiar);
   }, []);
-  const ir = (d: Destino) => { setDestino(d); location.hash = HASH[d]; };
+  const ir = (d: Destino) => { setRuta({ destino: d, receta: null }); location.hash = HASH[d]; };
   const [vistos, setVistos] = useState(false);
   const avisos = !vistos && errores.length > 0 && (
     <div role="alert" className="flex flex-col items-start gap-2 rounded-2xl bg-superficie p-3 text-aviso">
@@ -64,10 +70,11 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
         {avisos}
         <p role="status" className={hogarCambiado && !estado.semana ? "rounded-2xl bg-superficie p-3 text-aviso" : undefined}>{hogarCambiado && !estado.semana ? "Has cambiado el hogar: crea la semana de nuevo." : ""}</p>
-        <h1 className="text-2xl font-medium">{destino}</h1>
-        {destino === "Semana" && <Semana />}
-        {destino === "Compra" && <Compra />}
-        {destino === "Más" && <Mas onEditar={() => setEditando(true)} onBorrar={onBorrar} />}
+        {receta === null && <h1 className="text-2xl font-medium">{destino}</h1>}
+        {receta !== null && <Receta key={receta} clave={receta} onVolver={() => ir("Semana")} />}
+        {receta === null && destino === "Semana" && <Semana />}
+        {receta === null && destino === "Compra" && <Compra />}
+        {receta === null && destino === "Más" && <Mas onEditar={() => setEditando(true)} onBorrar={onBorrar} />}
       </main>
       <nav aria-label="Navegación principal" className="no-imprimir fixed inset-x-0 bottom-0 bg-superficie">
         <div className="mx-auto flex w-full max-w-2xl">

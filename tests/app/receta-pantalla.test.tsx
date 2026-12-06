@@ -1,0 +1,107 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { App } from "../../src/app/App";
+import type { Almacen } from "../../src/app/datos/almacen";
+import { ESTADO_INICIAL, type EstadoApp } from "../../src/app/datos/estado";
+import type { Motor } from "../../src/app/motor/motor";
+import { catalogo } from "../fixtures/catalogo";
+
+const motor: Motor = { generar: async () => ({ ok: false, motivo: "error", detalle: "x" }), comparar: async () => [], cerrar() {} };
+const ana = { id: "ana", nombre: "Ana", edad: 30, racion: 1, alergias: [], evitar: [], dietas: [], noMeGusta: [] };
+const comensales = [{ persona: "ana", variante: "base", racion: 1 }];
+const semana: NonNullable<EstadoApp["semana"]> = {
+  creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], fijadas: {}, tachados: [], comprada: false,
+  resultado: {
+    ok: true, compra: [], euros: 10, costeIncompleto: false, avisos: [],
+    comidas: [{ dia: 0, franja: "comida", receta: "lentejas_verduras", comensales }, { dia: 1, franja: "comida", receta: "merluza_horno", comensales }],
+  },
+};
+const hecho = (extra: Partial<EstadoApp> = {}): EstadoApp => ({ ...structuredClone(ESTADO_INICIAL), asistenteHecho: true, personas: [ana], ...extra });
+
+function preparar(datos: unknown) {
+  const almacen: Almacen = { leer: async () => datos, escribir: async () => {}, borrar: async () => {} };
+  render(<App motor={motor} almacen={almacen} cargarCatalogo={async () => catalogo} hoy="2026-12-06" />);
+  return userEvent.setup();
+}
+const ponerWakeLock = (valor: unknown) => Object.defineProperty(navigator, "wakeLock", { configurable: true, value: valor });
+
+beforeEach(() => { location.hash = ""; });
+afterEach(() => { cleanup(); delete (navigator as { wakeLock?: unknown }).wakeLock; });
+
+test("desde Semana, pulsar el plato abre su receta con los pasos", async () => {
+  const u = preparar(hecho({ semana }));
+  await u.click(await screen.findByRole("link", { name: "Lentejas con verduras" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Lentejas con verduras" })).toBeTruthy();
+  expect(location.hash).toBe("#receta/0-comida");
+  expect(screen.getByText("1 ración")).toBeTruthy();
+  expect(screen.getByText("45 min")).toBeTruthy();
+  expect(screen.getByText("Revisa siempre la etiqueta.")).toBeTruthy();
+  expect(screen.getByText("Lentejas")).toBeTruthy();
+  expect(screen.getByText("200 g")).toBeTruthy();
+  const pasos = screen.getAllByRole("listitem").filter((li) => li.closest("ol"));
+  expect(pasos.map((p) => p.textContent)).toEqual(["Sofreír la cebolla, el ajo y la zanahoria.", "Añadir el tomate, las lentejas y agua; cocer 30 minutos.", "Rectificar de sal."]);
+  expect(screen.getByRole("button", { name: "Semana" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.queryByText(/Coste por ración/)).toBeNull(); // sin precios reales no se inventa
+});
+
+test("Volver a la semana vuelve a #semana", async () => {
+  location.hash = "#receta/1-comida";
+  const u = preparar(hecho({ semana }));
+  await screen.findByRole("heading", { level: 1, name: "Merluza al horno con patatas" });
+  await u.click(screen.getByRole("button", { name: "Volver a la semana" }));
+  expect(location.hash).toBe("#semana");
+  expect(await screen.findByRole("link", { name: "Merluza al horno con patatas" })).toBeTruthy();
+});
+
+test("sin semana o con una comida que no existe: aviso y Volver a la semana", async () => {
+  location.hash = "#receta/5-cena";
+  const u = preparar(hecho({ semana }));
+  expect(await screen.findByText("No encontramos esa comida.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Semana" }).getAttribute("aria-current")).toBe("page");
+  await u.click(screen.getByRole("button", { name: "Volver a la semana" }));
+  expect(location.hash).toBe("#semana");
+  cleanup();
+  location.hash = "#receta/0-comida";
+  preparar(hecho());
+  expect(await screen.findByText("No encontramos esa comida.")).toBeTruthy();
+});
+
+test("con precios reales se muestra el coste por ración", async () => {
+  location.hash = "#receta/0-comida";
+  preparar(hecho({ semana, preciosUsuario: [{ cadena: "aldi", ingrediente: "lentejas", euros: 1, cantidad: 1000, fecha: "2026-12-01" }] }));
+  expect(await screen.findByText(/Coste por ración/)).toBeTruthy();
+});
+
+test("modo cocina: pide la pantalla encendida, la suelta al pulsar otra vez y al salir", async () => {
+  const release = vi.fn(async () => {});
+  const request = vi.fn(async (_: "screen") => ({ release, addEventListener: () => {}, removeEventListener: () => {} }));
+  ponerWakeLock({ request });
+  location.hash = "#receta/0-comida";
+  const u = preparar(hecho({ semana }));
+  await u.click(await screen.findByRole("button", { name: "Mantener la pantalla encendida" }));
+  expect(request).toHaveBeenCalledWith("screen");
+  await u.click(await screen.findByRole("button", { name: "Apagar pantalla encendida" }));
+  expect(release).toHaveBeenCalledTimes(1);
+  await u.click(await screen.findByRole("button", { name: "Mantener la pantalla encendida" }));
+  expect(request).toHaveBeenCalledTimes(2);
+  await u.click(await screen.findByRole("button", { name: "Volver a la semana" }));
+  await waitFor(() => expect(release).toHaveBeenCalledTimes(2));
+});
+
+test("si el navegador rechaza la petición, avisa y el botón sigue disponible", async () => {
+  ponerWakeLock({ request: vi.fn(async () => { throw new Error("denegado"); }) });
+  location.hash = "#receta/0-comida";
+  const u = preparar(hecho({ semana }));
+  await u.click(await screen.findByRole("button", { name: "Mantener la pantalla encendida" }));
+  expect(await screen.findByText("No se ha podido mantener la pantalla encendida.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Mantener la pantalla encendida" })).toBeTruthy();
+});
+
+test("sin navigator.wakeLock no hay botón", async () => {
+  location.hash = "#receta/0-comida";
+  preparar(hecho({ semana }));
+  await screen.findByRole("heading", { level: 1, name: "Lentejas con verduras" });
+  expect(screen.queryByRole("button", { name: /pantalla/ })).toBeNull();
+});
