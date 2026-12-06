@@ -222,3 +222,14 @@ test("la cantidad del envase explica la unidad, enlazada con aria-describedby", 
   await ayuda("Leche", "ml", "En mililitros, p. ej. 1000 para un litro.");
   await ayuda("Huevo", "ud", "En unidades, p. ej. 12 para una docena.");
 });
+
+test("la ayuda del envase va debajo del campo, no encima, y sigue enlazada", async () => {
+  const { u } = preparar(hecho());
+  await buscar(u, "Lentejas");
+  await u.click(within(fila("Aldi")).getByRole("button", { name: /Corregir/ }));
+  const campo = screen.getByRole("textbox", { name: "Cantidad del envase (g)" });
+  const ayuda = document.getElementById(campo.getAttribute("aria-describedby")!.split(" ")[0]!)!;
+  expect(campo.compareDocumentPosition(ayuda) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  // El campo de precio no tiene ayuda y no cambia.
+  expect(screen.getByRole("textbox", { name: "Precio (€)" }).getAttribute("aria-describedby")).toBeNull();
+});

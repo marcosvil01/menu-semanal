@@ -33,7 +33,7 @@ function Corregir({ ing, cadena, onCerrar }: { ing: Ingrediente; cadena: Cadena;
         onChange={(ev) => { setPrecio(ev.target.value); setErrores((x) => ({ ...x, precio: undefined })); }}
       />
       <Campo
-        etiqueta={`Cantidad del envase (${ing.unidad})`} inputMode="decimal" autoComplete="off" value={envase} ayuda={AYUDA_ENVASE[ing.unidad]} error={errores.envase}
+        etiqueta={`Cantidad del envase (${ing.unidad})`} inputMode="decimal" autoComplete="off" value={envase} ayuda={AYUDA_ENVASE[ing.unidad]} ayudaAbajo error={errores.envase}
         onChange={(ev) => { setEnvase(ev.target.value); setErrores((x) => ({ ...x, envase: undefined })); }}
       />
       <div className="flex flex-wrap gap-2">
