@@ -76,3 +76,25 @@ test("ir a otra pestaña desde una receta no roba el foco al botón pulsado", as
   await u.click(screen.getByRole("button", { name: "Compra" }));
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Compra" }));
 });
+
+test.each([["Despensa", "Despensa"], ["Precios", "Precios"], ["Tus datos", "Tus datos"]])(
+  "al volver de %s a Más el foco vuelve a su enlace",
+  async (enlace, titulo) => {
+    const u = preparar();
+    await u.click(await screen.findByRole("button", { name: "Más" }));
+    await u.click(await screen.findByRole("link", { name: enlace }));
+    await screen.findByRole("heading", { level: 1, name: titulo });
+    await u.click(screen.getByRole("button", { name: "Volver" }));
+    expect(location.hash).toBe("#mas");
+    expect(document.activeElement).toBe(await screen.findByRole("link", { name: enlace }));
+  },
+);
+
+test("al salir de una subpantalla de Más hacia otra pestaña no se roba el foco", async () => {
+  const u = preparar();
+  await u.click(await screen.findByRole("button", { name: "Más" }));
+  await u.click(await screen.findByRole("link", { name: "Despensa" }));
+  await screen.findByRole("heading", { level: 1, name: "Despensa" });
+  await u.click(screen.getByRole("button", { name: "Compra" }));
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Compra" }));
+});

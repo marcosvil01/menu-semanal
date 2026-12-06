@@ -18,6 +18,7 @@ const DESTINOS = ["Semana", "Compra", "Más"] as const;
 type Destino = (typeof DESTINOS)[number];
 const HASH: Record<Destino, string> = { Semana: "semana", Compra: "compra", "Más": "mas" };
 const PREFIJO_RECETA = "#receta/";
+const PREFIJO_MAS = "#mas/";
 const SUBRUTAS = { "#mas/despensa": "despensa", "#mas/precios": "precios", "#mas/datos": "datos" } as const;
 type Sub = (typeof SUBRUTAS)[keyof typeof SUBRUTAS] | null;
 /** `#receta/<día>-<franja>` cuelga de Semana y `#mas/despensa`, `#mas/precios` y `#mas/datos` de Más: allí se marca la navegación. */
@@ -46,7 +47,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
   const [{ destino, receta, sub }, setRuta] = useState(rutaDeHash);
   const [editando, setEditando] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
-  const recetaAbierta = useRef<string | null>(null); // la comida de la que se viene al volver a Semana
+  const origen = useRef<string | null>(null); // enlace (href) de la pantalla de la que se viene: la receta o la subpantalla de Más abierta
   const [hogarEn, setHogarEn] = useState<number | null>(null); // `copia` en la que se cambió el hogar: al cargar una copia, el aviso ya no vale
   // Un solo aviso: si la generación descartada ya lo dice (fallo), este sobra.
   const hogarCambiado = hogarEn === copia && !estado.semana && !fallo;
@@ -60,13 +61,14 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
     window.addEventListener("hashchange", alCambiar);
     return () => window.removeEventListener("hashchange", alCambiar);
   }, []);
-  // Al volver de una receta a Semana el foco va al enlace de ese plato; si ya no está, al título. Si se va a otra pestaña, se queda donde está.
+  // Al volver de una receta a Semana, o de una subpantalla a Más, el foco va al enlace de la pantalla de la que se viene; si ya no está, al título. Si se va a otra pestaña, se queda donde está.
   useEffect(() => {
-    if (receta !== null) { recetaAbierta.current = receta; return; }
-    const clave = recetaAbierta.current;
-    recetaAbierta.current = null;
-    if (clave === null || destino !== "Semana" || sub) return;
-    const enlace = [...document.querySelectorAll<HTMLElement>("a[href]")].find((a) => a.getAttribute("href") === PREFIJO_RECETA + clave);
+    const abierta = receta !== null ? PREFIJO_RECETA + receta : sub ? PREFIJO_MAS + sub : null;
+    if (abierta !== null) { origen.current = abierta; return; }
+    const href = origen.current;
+    origen.current = null;
+    if (href === null || destino !== (href.startsWith(PREFIJO_RECETA) ? "Semana" : "Más")) return;
+    const enlace = [...document.querySelectorAll<HTMLElement>("a[href]")].find((a) => a.getAttribute("href") === href);
     (enlace ?? titulo.current)?.focus();
   }, [receta, destino, sub]);
   const ir = (d: Destino) => { setRuta({ destino: d, receta: null, sub: null }); location.hash = HASH[d]; };
