@@ -29,7 +29,7 @@ describe('estado guardado', () => {
     const texto = exportarEstado(e, '2026-12-06');
     expect(JSON.parse(texto)).toMatchObject({ formato: 'menu-semanal/datos', version: 1, exportado: '2026-12-06' });
     expect(texto).toContain('\n  "estado"');
-    expect(importarEstado(texto, catalogo)).toEqual({ estado: e, errores: [] });
+    expect(importarEstado(texto, catalogo)).toEqual({ estado: e, errores: [], descartadas: [] });
   });
 
   it('el estado inicial es válido tal cual', () => {
@@ -63,12 +63,30 @@ describe('estado guardado', () => {
         persona('c', { nombre: 'Rara', dietas: ['constructor' as never] }), persona('d', { nombre: 'Gusto', noMeGusta: 'lentejas' as never }),
       ],
     }, catalogo);
-    expect(e.personas.map((p) => p.id)).toEqual(['ok']);
+    expect(e.personas.map((p) => p.id)).toEqual(['ok', 'd']); // lo que no le gusta mal escrito no descarta a la persona (se avisa)
     expect(errores).toHaveLength(6);
     expect(errores[0]).toMatch(/^Se ha descartado a Alérgica: .+\.$/);
     expect(errores[1]).toMatch(/^Se ha descartado a Cero: /);
     expect(errores[2]).toMatch(/^Se ha descartado a Repetida: /);
     expect(errores[3]).toMatch(/^Se ha descartado a una persona: /);
+  });
+
+  it.each([['lentejas'], [null], [{ 0: 'lentejas' }], [['lentejas', 3, null, 'lentejas ', 'no_existe']]])('noMeGusta %j que no es una lista de textos válida: se filtra con aviso y la persona se conserva', (malo) => {
+    const { estado: e, errores } = validarEstado({ ...estado(), semana: null, personas: [persona('ana', { nombre: 'Ana', noMeGusta: malo as never })] }, catalogo);
+    expect(e.personas.map((p) => p.id)).toEqual(['ana']);
+    expect(Array.isArray(e.personas[0]!.noMeGusta)).toBe(true);
+    expect(e.personas[0]!.noMeGusta.every((i) => i === 'lentejas')).toBe(true);
+    expect(errores.length).toBeGreaterThan(0);
+    expect(errores.some((x) => x.startsWith('Se ha descartado'))).toBe(false);
+  });
+
+  it('importarEstado dice qué personas se han descartado, con su motivo', () => {
+    const texto = exportarEstado({ ...estado(), semana: null, personas: [persona('ok'), persona('b', { nombre: 'Cero', edad: 0 })] }, '2026-12-06');
+    const r = importarEstado(texto, catalogo);
+    expect(r.estado!.personas.map((p) => p.id)).toEqual(['ok']);
+    expect(r.descartadas).toHaveLength(1);
+    expect(r.descartadas[0]).toMatch(/^Se ha descartado a Cero: /);
+    expect(importarEstado(exportarEstado(estado(), '2026-12-06'), catalogo).descartadas).toEqual([]);
   });
 
   it('un ingrediente desconocido en noMeGusta se quita con aviso y no descarta a la persona', () => {
@@ -192,7 +210,7 @@ describe('estado guardado', () => {
 
   it('importar basura dentro de un archivo con formato válido da estado null, no el inicial', () => {
     const r = importarEstado('{"formato":"menu-semanal/datos","version":1,"estado":{"version":2}}', catalogo);
-    expect(r).toEqual({ estado: null, errores: [ILEGIBLE] });
+    expect(r).toEqual({ estado: null, errores: [ILEGIBLE], descartadas: [] });
   });
 
   it('no contamina prototipos con __proto__ / constructor en despensa y fijadas', () => {

@@ -59,11 +59,10 @@ function motivoPersona(p: unknown): string | null {
   if (!esLista(p.alergias, esAlergeno)) return 'tiene una alergia que no existe';
   if (!esLista(p.evitar, esAlergeno)) return 'tiene un alérgeno a evitar que no existe';
   if (!esLista(p.dietas, esDieta)) return 'tiene una dieta que no existe';
-  if (!esLista(p.noMeGusta, (v) => typeof v === 'string')) return 'lo que no le gusta no es una lista de ingredientes';
   return null;
 }
 
-function leerPersonas(x: unknown, ingredientes: Set<string>, errores: string[]): Persona[] {
+function leerPersonas(x: unknown, ingredientes: Set<string>, errores: string[], descartadas: string[]): Persona[] {
   const personas: Persona[] = [];
   const ids = new Set<string>();
   for (const p of Array.isArray(x) ? x : []) {
@@ -73,12 +72,15 @@ function leerPersonas(x: unknown, ingredientes: Set<string>, errores: string[]):
         : !esTexto(p.nombre) ? 'le falta el nombre'
           : ids.has(p.id) ? 'su identificador está repetido'
             : motivoPersona(p);
-    if (motivo !== null) { errores.push(`Se ha descartado a ${quien}: ${motivo}.`); continue; }
+    if (motivo !== null) { const m = `Se ha descartado a ${quien}: ${motivo}.`; errores.push(m); descartadas.push(m); continue; }
     const o = p as unknown as Persona;
     ids.add(o.id);
-    // Un ingrediente que ya no está en el catálogo no invalida a la persona: se quita de lo que no le gusta y se avisa.
-    const noMeGusta = o.noMeGusta.filter((i) => ingredientes.has(i));
-    const quitados = o.noMeGusta.length - noMeGusta.length;
+    // Ni un ingrediente que ya no está en el catálogo ni un valor que no es un texto invalidan a la persona: se quitan de lo que no le gusta y se avisa.
+    const crudo: unknown = (o as { noMeGusta?: unknown }).noMeGusta;
+    const lista: unknown[] = Array.isArray(crudo) ? crudo : [];
+    if (!Array.isArray(crudo)) errores.push(`Lo que no le gusta a ${o.nombre} no era una lista de ingredientes: se ha vaciado.`);
+    const noMeGusta = lista.filter((i): i is string => typeof i === 'string' && ingredientes.has(i));
+    const quitados = lista.length - noMeGusta.length;
     if (quitados > 0) errores.push(quitados === 1 ? `Se ha quitado de lo que no le gusta a ${o.nombre} 1 ingrediente que ya no existe.` : `Se han quitado de lo que no le gusta a ${o.nombre} ${quitados} ingredientes que ya no existen.`);
     personas.push({ id: o.id, nombre: o.nombre, edad: o.edad, racion: o.racion, alergias: [...o.alergias], evitar: [...o.evitar], dietas: [...o.dietas], noMeGusta });
   }
@@ -207,12 +209,12 @@ function leerPreciosUsuario(x: unknown, ingredientes: Set<string>, errores: stri
   return validos.map((p) => ({ cadena: p.cadena, ingrediente: p.ingrediente, euros: p.euros, cantidad: p.cantidad, fecha: p.fecha }));
 }
 
-/** Frontera de confianza: lo que viene de IndexedDB o de un archivo puede estar corrupto o manipulado. Nunca lanza. */
-export function validarEstado(datos: unknown, cat: Catalogo): { estado: EstadoApp; errores: string[] } {
-  if (!esObjeto(datos) || datos.version !== 1) return { estado: structuredClone(ESTADO_INICIAL), errores: [MSG_ILEGIBLE] };
+function validar(datos: unknown, cat: Catalogo): { estado: EstadoApp; errores: string[]; descartadas: string[] } {
+  if (!esObjeto(datos) || datos.version !== 1) return { estado: structuredClone(ESTADO_INICIAL), errores: [MSG_ILEGIBLE], descartadas: [] };
   const errores: string[] = [];
+  const descartadas: string[] = [];
   const ingredientes = new Set(cat.ingredientes.map((i) => i.id));
-  const personas = leerPersonas(datos.personas, ingredientes, errores);
+  const personas = leerPersonas(datos.personas, ingredientes, errores, descartadas);
   const ajustes = leerAjustes(datos.ajustes, errores);
 
   let semana: SemanaGuardada | null = null;
@@ -234,8 +236,14 @@ export function validarEstado(datos: unknown, cat: Catalogo): { estado: EstadoAp
       version: 1, personas, ajustes, semana, despensa, caducaPronto, preciosUsuario: leerPreciosUsuario(datos.preciosUsuario, ingredientes, errores),
       preciosPersonales: precios.precios, asistenteHecho: datos.asistenteHecho === true && personas.length > 0,
     },
-    errores,
+    errores, descartadas,
   };
+}
+
+/** Frontera de confianza: lo que viene de IndexedDB o de un archivo puede estar corrupto o manipulado. Nunca lanza. */
+export function validarEstado(datos: unknown, cat: Catalogo): { estado: EstadoApp; errores: string[] } {
+  const { estado, errores } = validar(datos, cat);
+  return { estado, errores };
 }
 
 /** Cualquier cambio en una persona invalida la semana hecha (las reglas de edad y ración del núcleo afectan a la seguridad). */
@@ -245,13 +253,14 @@ export function exportarEstado(e: EstadoApp, hoy: string): string {
   return JSON.stringify({ formato: 'menu-semanal/datos', version: 1, exportado: hoy, estado: e }, null, 2);
 }
 
-export function importarEstado(texto: string, cat: Catalogo): { estado: EstadoApp | null; errores: string[] } {
+/** `descartadas`: el motivo de cada persona que no se ha podido leer (también está en `errores`). */
+export function importarEstado(texto: string, cat: Catalogo): { estado: EstadoApp | null; errores: string[]; descartadas: string[] } {
   let datos: unknown;
-  try { datos = JSON.parse(texto); } catch { return { estado: null, errores: ['El archivo no es un JSON válido.'] }; }
+  try { datos = JSON.parse(texto); } catch { return { estado: null, errores: ['El archivo no es un JSON válido.'], descartadas: [] }; }
   if (!esObjeto(datos) || datos.formato !== 'menu-semanal/datos' || datos.version !== 1 || !esObjeto(datos.estado)) {
-    return { estado: null, errores: ['El archivo no es de datos de menu-semanal (o es de otra versión).'] };
+    return { estado: null, errores: ['El archivo no es de datos de menu-semanal (o es de otra versión).'], descartadas: [] };
   }
-  const r = validarEstado(datos.estado, cat);
-  // Si lo de dentro es ilegible, validarEstado devuelve el estado inicial: la UI no debe pisar los datos del usuario con él.
-  return r.errores[0] === MSG_ILEGIBLE ? { estado: null, errores: r.errores } : r;
+  const r = validar(datos.estado, cat);
+  // Si lo de dentro es ilegible, validar devuelve el estado inicial: la UI no debe pisar los datos del usuario con él.
+  return r.errores[0] === MSG_ILEGIBLE ? { estado: null, errores: r.errores, descartadas: [] } : r;
 }

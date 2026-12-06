@@ -42,7 +42,9 @@ function Copia() {
       if (texto === null) { setFallos([MSG_ARCHIVO_ILEGIBLE]); return; }
       const r = importarEstado(texto, cat);
       if (r.estado === null) setFallos(r.errores);
-      else if (r.estado.personas.length === 0 || !r.estado.asistenteHecho) setFallos(['Esta copia no tiene personas: no se carga.']); // dejaría la app en el asistente y borraría lo que hay
+      // Una persona perdida cambiaría en silencio a quién se cocina (y qué alergias se respetan): mejor no cargar nada.
+      else if (r.descartadas.length > 0) setFallos(['Esta copia tiene personas que no se pueden leer: no se carga.', ...r.descartadas]);
+      else if (r.estado.personas.length === 0 || !r.estado.asistenteHecho) setFallos(['Esta copia no tiene personas: no se carga.', ...r.errores]); // dejaría la app en el asistente y borraría lo que hay
       else setPendiente({ estado: r.estado, errores: r.errores });
     } finally {
       entrada.value = ''; // permite elegir el mismo archivo otra vez
@@ -79,6 +81,7 @@ function Copia() {
       {pendiente && (
         <Dialogo titulo="¿Cargar esta copia?" onCerrar={() => setPendiente(null)}>
           <p className="text-tenue">Esto sustituye todo lo que tienes en este navegador.</p>
+          {pendiente.errores.length > 0 && <ul className="flex flex-col gap-1 text-sm text-aviso">{pendiente.errores.map((e) => <li key={e}>{e}</li>)}</ul>}
           <Boton onClick={confirmar}>Cargar copia</Boton>
           <Boton variante="secundario" onClick={() => setPendiente(null)}>Cancelar</Boton>
         </Dialogo>

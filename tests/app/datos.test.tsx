@@ -172,3 +172,43 @@ test("en la app: una copia sin asistente hecho se rechaza y no saca de Tus datos
   expect(screen.getByRole("heading", { level: 1, name: "Tus datos" })).toBeTruthy();
   expect(screen.getByRole("navigation", { name: "Navegación principal" })).toBeTruthy();
 });
+
+test("Arreglo 1: una copia con alguna persona ilegible se rechaza entera, con los motivos, y no toca nada", async () => {
+  const { u, escribir } = preparar(hecho());
+  const copia = hecho({ personas: [persona("ana"), persona("luis", { nombre: "Luis", edad: 0 })] });
+  await subir(u, archivo(exportarEstado(copia, "2026-12-01")));
+  const alerta = (await screen.findByRole("alert")).textContent!;
+  expect(alerta).toContain("Esta copia tiene personas que no se pueden leer: no se carga.");
+  expect(alerta).toContain("Se ha descartado a Luis: la edad debe ser un número entero de 1 a 120.");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(escribir).not.toHaveBeenCalled();
+});
+
+test("Arreglo 1: lo que no le gusta mal escrito no tumba a la persona: se carga con aviso", async () => {
+  const { u, ultimo } = preparar(hecho());
+  const copia = hecho({ personas: [persona("ana", { nombre: "Ana", noMeGusta: "lentejas" })] });
+  await subir(u, archivo(exportarEstado(copia, "2026-12-01")));
+  await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cargar copia" }));
+  expect(ultimo().personas.map((p) => p.id)).toEqual(["ana"]);
+  expect(ultimo().personas[0]!.noMeGusta).toEqual([]);
+});
+
+test("Arreglo 1: el rechazo por falta de personas también enseña los errores del archivo", async () => {
+  const { u, escribir } = preparar(hecho());
+  const copia = { ...hecho({ personas: [] }), despensa: { lentejas: 1 }, ajustes: { ...hecho().ajustes, presupuesto: -5 } };
+  await subir(u, archivo(exportarEstado(copia, "2026-12-01")));
+  const alerta = (await screen.findByRole("alert")).textContent!;
+  expect(alerta).toContain("Esta copia no tiene personas: no se carga.");
+  expect(alerta).toContain("Se ha ignorado el presupuesto guardado porque era negativo.");
+  expect(escribir).not.toHaveBeenCalled();
+});
+
+test("Arreglo 1: los avisos no fatales salen dentro del diálogo, antes del botón Cargar copia", async () => {
+  const { u } = preparar(hecho());
+  const copia = hecho({ semana: semana(), personas: [persona("ana", { alergias: ["leche"] })] }); // la semana lleva leche: se descarta con aviso
+  await subir(u, archivo(exportarEstado(copia, "2026-12-01")));
+  const d = await screen.findByRole("dialog");
+  const aviso = within(d).getByText(/Se ha descartado la semana guardada/);
+  const boton = within(d).getByRole("button", { name: "Cargar copia" });
+  expect(aviso.compareDocumentPosition(boton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
