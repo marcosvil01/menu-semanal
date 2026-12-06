@@ -91,7 +91,7 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, pausado, child
       if (huellaHogar(actual.current) !== huellaHogar(e)) { setFallo({ texto: 'Has cambiado el hogar mientras se preparaba la semana: créala de nuevo.', reintentar: true, hogar: true }); return; }
       // Se marcó la compra como hecha (o se deshizo) mientras tanto: la despensa ya se ajustó a la semana de antes.
       if (actual.current.semana?.comprada !== e.semana?.comprada) { setFallo({ texto: 'Has marcado la compra como hecha mientras se preparaba la semana: créala de nuevo.', reintentar: true }); return; }
-      if (r.ok) cambiar((x) => ({ ...x, semana: { creada: hoy, lunes: lunesDe(hoy), cadenas, resultado: r, fijadas: guardar, fuera, tachados: [], comprada: false } }));
+      if (r.ok) cambiar((x) => ({ ...x, semana: { creada: hoy, lunes: lunesDe(hoy), cadenas, resultado: r, fijadas: guardar, fuera, tachados: [], comprada: false, despensaAlGenerar: { ...e.despensa } } }));
       else setFallo({ texto: mensajeFallo(r, e.ajustes.presupuesto), reintentar: false });
     } catch (err) {
       if (!vivo.current || epoca.current !== mia) return;

@@ -14,6 +14,8 @@ export interface SemanaGuardada {
   fijadas: Partial<Record<Clave, string>>; tachados: string[]; comprada: boolean;
   /** Huecos que se comen fuera de casa: no se planifican. */
   fuera: Clave[];
+  /** La despensa con la que se generó la semana (una copia): «Aprovecha de tu despensa» habla de esa, no de la de hoy. Ausente en las semanas de antes. */
+  despensaAlGenerar?: Record<string, number>;
 }
 export interface EstadoApp {
   version: 1; personas: Persona[]; ajustes: Ajustes; semana: SemanaGuardada | null; despensa: Record<string, number>;
@@ -85,6 +87,14 @@ function leerPersonas(x: unknown, ingredientes: Set<string>, errores: string[], 
     personas.push({ id: o.id, nombre: o.nombre, edad: o.edad, racion: o.racion, alergias: [...o.alergias], evitar: [...o.evitar], dietas: [...o.dietas], noMeGusta });
   }
   return personas;
+}
+
+/** Ingredientes del catálogo con cantidad de 0 o más; undefined si no es un objeto. */
+function leerDespensa(x: unknown, ingredientes: Set<string>): Record<string, number> | undefined {
+  if (!esObjeto(x)) return undefined;
+  const despensa: Record<string, number> = {};
+  for (const [id, n] of Object.entries(x)) if (ingredientes.has(id) && esNum(n) && n >= 0) despensa[id] = n;
+  return despensa;
 }
 
 function leerAjustes(x: unknown, errores: string[]): Ajustes {
@@ -187,6 +197,7 @@ function leerSemana(x: unknown, personas: Persona[], cat: Catalogo): SemanaGuard
   }
   // `fuera` ausente o inválido (clave desconocida o repetida) vale como vacío, sin error.
   const fuera = leerFuera(x.fuera);
+  const despensaAlGenerar = leerDespensa(x.despensaAlGenerar, ingredientes); // ausente o inválida: sin definir, sin error
   if (comidas.some((c) => fuera.includes(`${c.dia}-${c.franja}` as Clave))) return null; // un hueco fuera de casa no puede tener comida
   // Una persona añadida después de generar no puede comer una semana que nadie validó para ella.
   if (personas.some((p) => comidas.some((c) => !c.comensales.some((m) => m.persona === p.id)))) return null;
@@ -195,6 +206,7 @@ function leerSemana(x: unknown, personas: Persona[], cat: Catalogo): SemanaGuard
   } catch { return null; } // validarPlan no lanza, pero esto es la frontera de confianza
   return {
     creada: x.creada, lunes: x.lunes, cadenas: [...x.cadenas], fijadas, fuera, tachados: [...(x.tachados as string[])], comprada: x.comprada,
+    ...(despensaAlGenerar ? { despensaAlGenerar } : {}),
     resultado: { ok: true, comidas, compra, euros: r.euros, costeIncompleto: r.costeIncompleto, avisos: [...(r.avisos as string[])] },
   };
 }
@@ -222,10 +234,7 @@ function validar(datos: unknown, cat: Catalogo): { estado: EstadoApp; errores: s
     semana = leerSemana(datos.semana, personas, cat);
     if (!semana) errores.push(MSG_SEMANA);
   }
-  const despensa: Record<string, number> = {};
-  if (esObjeto(datos.despensa)) {
-    for (const [id, n] of Object.entries(datos.despensa)) if (ingredientes.has(id) && esNum(n) && n >= 0) despensa[id] = n;
-  }
+  const despensa = leerDespensa(datos.despensa, ingredientes) ?? {};
   // Solo ids del catálogo, sin repetir y que sigan en la despensa con algo; si no, vacío sin error.
   const caducaPronto = Array.isArray(datos.caducaPronto) ? [...new Set(datos.caducaPronto.filter((id): id is string => typeof id === 'string' && Object.hasOwn(despensa, id) && despensa[id]! > 0))] : [];
   const precios = leerPreciosPersonales({ formato: 'menu-semanal/precios', version: 1, generado: '', precios: datos.preciosPersonales ?? [] }, cat);

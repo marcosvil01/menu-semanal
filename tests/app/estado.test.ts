@@ -167,6 +167,31 @@ describe('estado guardado', () => {
     expect(validarEstado(estado({ semana: { ...semana(), cadenas: ['aldi', 'dia'] } }), catalogo).estado.semana).not.toBeNull();
   });
 
+  describe('despensaAlGenerar', () => {
+    const lee = (despensaAlGenerar: unknown) => validarEstado(estado({ semana: { ...semana(), despensaAlGenerar } as SemanaGuardada }), catalogo);
+
+    it('se conserva validada como la despensa: solo ingredientes del catálogo con cantidades de 0 o más', () => {
+      const r = lee({ lentejas: 300, basico_raro: 5, garbanzos: -1, arroz: 'mucho', sal: 0 });
+      expect(r.estado.semana!.despensaAlGenerar).toEqual({ lentejas: 300, sal: 0 });
+      expect(r.errores).toEqual([]);
+    });
+
+    it('ausente o inválida se queda sin definir y sin error', () => {
+      for (const mala of [undefined, null, 'no', 3, ['lentejas'], true]) {
+        const r = lee(mala);
+        expect(r.errores, JSON.stringify(mala)).toEqual([]);
+        expect(r.estado.semana, JSON.stringify(mala)).not.toBeNull();
+        expect(r.estado.semana!.despensaAlGenerar, JSON.stringify(mala)).toBeUndefined();
+        expect(r.estado.semana, JSON.stringify(mala)).not.toHaveProperty('despensaAlGenerar');
+      }
+    });
+
+    it('ida y vuelta por exportar e importar', () => {
+      const e = estado({ semana: { ...semana(), despensaAlGenerar: { lentejas: 300 } } });
+      expect(importarEstado(exportarEstado(e, '2026-12-06'), catalogo)).toEqual({ estado: e, errores: [], descartadas: [] });
+    });
+  });
+
   describe('resultado de la semana, campo a campo', () => {
     const oferta = { producto: catalogo.productos[0]!.id, cadena: 'aldi', cantidad: 500, euros: 1.2, fuente: 'lector', fecha: '2026-12-01', antiguo: false };
     const compra = { ingrediente: 'lentejas', necesidad: 300, envases: [{ oferta, unidades: 1 }], euros: 1.2, sobrante: 200, sinPrecio: false };

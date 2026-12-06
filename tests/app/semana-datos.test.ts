@@ -38,6 +38,18 @@ describe('porQue', () => {
     expect(frases[2]).toBe('Aprovecha de tu despensa: Garbanzos'); // sal con 0 no cuenta
   });
 
+  it('«Aprovecha de tu despensa» usa la despensa con la que se generó la semana, no la actual', () => {
+    const comida = com(2, 'comida', 'garbanzos_espinacas');
+    const conSemana = (despensa: Record<string, number>, alGenerar?: Record<string, number>) =>
+      estado({ despensa, semana: semanaCon([comida], alGenerar ? { despensaAlGenerar: alGenerar } : {}) });
+    // Hoy ya no queda nada, pero al generar había garbanzos.
+    expect(porQue(comida, conSemana({}, { garbanzos: 300 }), catalogo, HOY)).toContain('Aprovecha de tu despensa: Garbanzos');
+    // Hoy hay garbanzos (comprados después), pero al generar no.
+    expect(porQue(comida, conSemana({ garbanzos: 300 }, {}), catalogo, HOY).some((f) => f.startsWith('Aprovecha'))).toBe(false);
+    // Una semana de antes, sin la despensa guardada: la actual, como hasta ahora.
+    expect(porQue(comida, conSemana({ garbanzos: 300 }), catalogo, HOY)).toContain('Aprovecha de tu despensa: Garbanzos');
+  });
+
   it('sin precios no dice cuánto cuesta (nunca con las penalizaciones del optimizador)', () => {
     const frases = porQue(com(2, 'comida', 'garbanzos_espinacas'), estado(), catalogo, HOY);
     expect(frases.some((f) => f.startsWith('Cuesta'))).toBe(false);

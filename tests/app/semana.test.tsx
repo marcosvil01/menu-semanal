@@ -45,6 +45,15 @@ function preparar(resultados: (Resultado | Error)[], inicial = estadoInicial(), 
   return { generar, escribir, u: userEvent.setup() };
 }
 
+test("al generar se guarda la despensa con la que se generó, para «Aprovecha de tu despensa»", async () => {
+  const { escribir, u } = preparar([buena], estadoInicial({ despensa: { lentejas: 300, sal: 0 } }));
+  await u.click(screen.getByRole("button", { name: "Crear la semana" }));
+  await dias();
+  const guardada = (escribir.mock.calls.at(-1) as unknown as [EstadoApp])[0];
+  expect(guardada.semana!.despensaAlGenerar).toEqual({ lentejas: 300, sal: 0 });
+  expect(guardada.semana!.despensaAlGenerar).not.toBe(guardada.despensa); // una copia: cambiar la despensa después no la toca
+});
+
 test("sin semana: Crear la semana llama a generar, muestra los 7 días y guarda", async () => {
   const { generar, escribir, u } = preparar([buena]);
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));

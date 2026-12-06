@@ -34,7 +34,8 @@ export function porQue(comida: ComidaPlan, e: EstadoApp, cat: Catalogo, hoy: str
     const nombres = (ok: (id: string) => boolean) => [...new Set(receta.ingredientes.map((l) => l.ingrediente).filter(ok))].map((id) => ingredientes.get(id)?.nombre ?? id);
     const deTemporada = nombres((id) => ingredientes.get(id)?.temporada?.includes(mes) === true);
     if (deTemporada.length > 0) frases.push(`De temporada: ${deTemporada.join(', ')}`);
-    const deDespensa = nombres((id) => (e.despensa[id] ?? 0) > 0);
+    const despensa = e.semana?.despensaAlGenerar ?? e.despensa; // la de cuando se generó; las semanas de antes no la guardaron
+    const deDespensa = nombres((id) => (despensa[id] ?? 0) > 0);
     if (deDespensa.length > 0) frases.push(`Aprovecha de tu despensa: ${deDespensa.join(', ')}`);
   }
   if (comida.sobrasDe) frases.push(`Sobras del ${minuscula(DIAS[comida.sobrasDe.dia] ?? '')}`);
