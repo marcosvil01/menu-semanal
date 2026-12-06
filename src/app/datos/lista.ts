@@ -1,4 +1,4 @@
-import type { Catalogo, Compra, Oferta } from '../../core';
+import { necesidades, type Catalogo, type Compra, type Oferta } from '../../core';
 import type { EstadoApp } from './estado';
 
 export interface LineaCompra { id: string; texto: string; detalle: string; euros: number | null }
@@ -53,13 +53,22 @@ export function textoLista(compra: Compra[], cat: Catalogo): string {
   return ['Lista de la compra', ...cuerpo].join('\n\n');
 }
 
-/** Suma el sobrante de cada línea a la despensa y marca la semana como comprada. Hacerlo dos veces es lo mismo que una. */
-export function despensaTrasCompra(e: EstadoApp): EstadoApp {
+/**
+ * Despensa tras comprar: lo que la semana gasta de ella se resta y lo que sobra de cada envase se suma
+ * (`max(0, despensa − consumo) + sobrante`); la semana queda como comprada. Hacerlo dos veces es lo mismo que una.
+ * Los básicos solo cuentan si la despensa dice 0 explícitamente, igual que en el núcleo. Lo que queda en 0 se quita, salvo ese 0 explícito.
+ */
+export function despensaTrasCompra(e: EstadoApp, cat: Catalogo): EstadoApp {
   if (!e.semana || e.semana.comprada) return e;
+  const ceros = Object.fromEntries(Object.entries(e.despensa).filter(([, n]) => n === 0));
+  const consumo = necesidades(e.semana.resultado.comidas, cat, ceros); // con la despensa a 0, "falta" es el consumo bruto
+  const sobrante: Record<string, number> = {};
+  for (const c of e.semana.resultado.compra) sobrante[c.ingrediente] = Math.max(0, Math.round(c.sobrante));
   const despensa = { ...e.despensa };
-  for (const c of e.semana.resultado.compra) {
-    const extra = Math.round(c.sobrante);
-    if (extra > 0) despensa[c.ingrediente] = (despensa[c.ingrediente] ?? 0) + extra;
+  for (const id of new Set([...Object.keys(consumo), ...Object.keys(sobrante)])) {
+    const n = Math.max(0, (e.despensa[id] ?? 0) - (consumo[id] ?? 0)) + (sobrante[id] ?? 0);
+    if (n > 0 || e.despensa[id] === 0) despensa[id] = n;
+    else delete despensa[id];
   }
   return { ...e, despensa, semana: { ...e.semana, comprada: true } };
 }

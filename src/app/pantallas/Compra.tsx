@@ -119,7 +119,7 @@ export function Compra() {
         </section>
       </div>
 
-      {confirmando && <Confirmar onNo={() => setConfirmando(false)} onSi={() => { setConfirmando(false); enfocarHecha.current = true; cambiar(despensaTrasCompra); }} />}
+      {confirmando && <Confirmar onNo={() => setConfirmando(false)} onSi={() => { setConfirmando(false); enfocarHecha.current = true; cambiar((e) => despensaTrasCompra(e, cat)); }} />}
     </div>
   );
 }
