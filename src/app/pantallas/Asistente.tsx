@@ -185,7 +185,7 @@ export function Asistente({ inicial, onTerminar }: { inicial: EstadoApp; onTermi
           <fieldset className={grupo}>
             <legend className="font-medium">¿Cómo quieres comprar?</legend>
             <Opcion type="radio" name="modo-supers" etiqueta="Todo en un súper" checked={ajustes.modoSupers === 'uno'} onChange={() => ajustar({ modoSupers: 'uno' })} />
-            <Opcion type="radio" name="modo-supers" etiqueta="Repartir entre dos si sale más barato" checked={ajustes.modoSupers === 'hasta2'} onChange={() => ajustar({ modoSupers: 'hasta2' })} />
+            <Opcion type="radio" name="modo-supers" etiqueta="Repartir entre los dos primeros si sale más barato" checked={ajustes.modoSupers === 'hasta2'} onChange={() => ajustar({ modoSupers: 'hasta2' })} />
           </fieldset>
         )}
         <Campo

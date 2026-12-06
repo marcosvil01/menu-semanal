@@ -110,7 +110,7 @@ test("con dos súpers aparece el modo de compra; con uno no", async () => {
   await u.click(screen.getByRole("checkbox", { name: "Carrefour" }));
   const modo = screen.getByRole("group", { name: "¿Cómo quieres comprar?" });
   expect((within(modo).getByRole("radio", { name: "Todo en un súper" }) as HTMLInputElement).checked).toBe(true);
-  await u.click(within(modo).getByRole("radio", { name: "Repartir entre dos si sale más barato" }));
+  await u.click(within(modo).getByRole("radio", { name: "Repartir entre los dos primeros si sale más barato" }));
   await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
   expect(onTerminar.mock.calls[0][0].ajustes).toMatchObject({ modoSupers: "hasta2", cadenas: ["aldi", "carrefour"] });
 });
