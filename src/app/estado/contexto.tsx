@@ -10,8 +10,8 @@ export type Fijadas = Partial<Record<Clave, string>>;
 export interface FalloGenerar { texto: string; reintentar: boolean }
 export interface ContextoApp {
   estado: EstadoApp; cat: Catalogo; motor: Motor; hoy: string; cambiar(f: (e: EstadoApp) => EstadoApp): void;
-  /** Genera la semana con esas fijadas y la guarda. Solo una generación a la vez: si ya hay una en marcha, no hace nada. */
-  generar(fijadas: Fijadas): Promise<void>;
+  /** Genera la semana con `fijadas` y la guarda con `guardar` (por defecto las mismas: las del usuario). Solo una generación a la vez: si ya hay una en marcha, no hace nada. */
+  generar(fijadas: Fijadas, guardar?: Fijadas): Promise<void>;
   /** Repite la última generación (mismas fijadas). */
   reintentar(): Promise<void>;
   generando: boolean; fallo: FalloGenerar | null;
@@ -39,7 +39,7 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, children }: { 
   const [fallo, setFallo] = useState<FalloGenerar | null>(null);
   const actual = useRef(inicial); // varios cambios seguidos parten del último, no del render anterior
   const ocupado = useRef(false);
-  const ultima = useRef<Fijadas>({});
+  const ultima = useRef<[Fijadas, Fijadas]>([{}, {}]);
   const cambiar = useCallback((f: (e: EstadoApp) => EstadoApp) => {
     const nuevo = f(actual.current);
     actual.current = nuevo;
@@ -47,10 +47,10 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, children }: { 
     (async () => { await almacen.escribir(nuevo); setFalloGuardar(false); })().catch(() => setFalloGuardar(true));
   }, [almacen]);
 
-  const generar = useCallback(async (fijadas: Fijadas) => {
+  const generar = useCallback(async (fijadas: Fijadas, guardar: Fijadas = fijadas) => {
     if (ocupado.current) return;
     ocupado.current = true;
-    ultima.current = fijadas;
+    ultima.current = [fijadas, guardar];
     setGenerando(true);
     setFallo(null);
     try {
@@ -58,7 +58,7 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, children }: { 
       const cadenas = cadenasDe(e.ajustes);
       const entrada = { ...entradaDesdeEstado(e, cat, hoy, cadenas), huecos: huecosDeAjustes(e.ajustes, e.personas, fijadas) };
       const r = await motor.generar(entrada);
-      if (r.ok) cambiar((x) => ({ ...x, semana: { creada: hoy, lunes: lunesDe(hoy), cadenas, resultado: r, fijadas, tachados: [], comprada: false } }));
+      if (r.ok) cambiar((x) => ({ ...x, semana: { creada: hoy, lunes: lunesDe(hoy), cadenas, resultado: r, fijadas: guardar, tachados: [], comprada: false } }));
       else setFallo({ texto: mensajeFallo(r, e.ajustes.presupuesto), reintentar: false });
     } catch (err) {
       setFallo({ texto: `No hemos podido preparar la semana. ${err instanceof Error ? err.message : ''}`.trim(), reintentar: true });
@@ -68,7 +68,7 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, children }: { 
     }
   }, [motor, cat, hoy, cambiar]);
 
-  const reintentar = useCallback(() => generar(ultima.current), [generar]);
+  const reintentar = useCallback(() => generar(...ultima.current), [generar]);
   const valor = useMemo(() => ({ estado, cat, motor, hoy, cambiar, generar, reintentar, generando, fallo }), [estado, cat, motor, hoy, cambiar, generar, reintentar, generando, fallo]);
   return (
     <Contexto value={valor}>

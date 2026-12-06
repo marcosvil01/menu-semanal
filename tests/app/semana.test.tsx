@@ -12,6 +12,8 @@ import type { EntradaGenerador, Resultado } from "../../src/core";
 import { catalogo } from "../fixtures/catalogo";
 import { precios } from "../fixtures/precios";
 
+// Los encabezados de día (el h2 "Tu semana" es para el foco).
+const dias = async () => (await screen.findAllByRole("heading", { level: 2 })).filter((h) => h.textContent !== "Tu semana");
 const RECETAS = ["lentejas_verduras", "merluza_horno", "macarrones_tomate", "pollo_horno", "ensalada_mixta", "gazpacho", "lentejas_verduras"];
 const comensales = [{ persona: "ana", variante: "base", racion: 1 }];
 const buena: Extract<Resultado, { ok: true }> = {
@@ -47,7 +49,7 @@ test("sin semana: Crear la semana llama a generar, muestra los 7 días y guarda"
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));
   expect(generar).toHaveBeenCalledOnce();
   expect(generar.mock.calls[0]![0]).toMatchObject({ cadenas: ["aldi"], hoy: "2026-12-06" });
-  expect(await screen.findAllByRole("heading", { level: 2 })).toHaveLength(7);
+  expect(await dias()).toHaveLength(7);
   expect(screen.getByRole("heading", { level: 2, name: "Lunes" })).toBeTruthy();
   const guardado = (escribir.mock.calls[0] as unknown as [EstadoApp])[0].semana!;
   expect(guardado).toMatchObject({ creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], comprada: false });
@@ -78,14 +80,14 @@ test("un motor que rechaza muestra el mensaje y Reintentar vuelve a llamar", asy
   expect(await screen.findByText("No hemos podido preparar la semana. Se rompió el worker.")).toBeTruthy();
   await u.click(screen.getByRole("button", { name: "Reintentar" }));
   expect(generar).toHaveBeenCalledTimes(2);
-  expect(await screen.findAllByRole("heading", { level: 2 })).toHaveLength(7);
+  expect(await dias()).toHaveLength(7);
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
 test("Fijar pasa a Soltar y Rehacer lo no fijado envía esa fijada", async () => {
   const { generar, u } = preparar([buena, buena]);
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));
-  await screen.findAllByRole("heading", { level: 2 });
+  await dias();
   const fijar = screen.getAllByRole("button", { name: "Fijar" })[0]!; // el lunes y el domingo son una tanda: no se fijan
   await u.click(fijar);
   expect(fijar.textContent).toBe("Soltar");
@@ -100,7 +102,7 @@ test("Fijar pasa a Soltar y Rehacer lo no fijado envía esa fijada", async () =>
 test("Cambiar abre una hoja con alternativas; elegir una la fija junto con las demás y regenera", async () => {
   const { generar, u } = preparar([buena, buena]);
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));
-  await screen.findAllByRole("heading", { level: 2 });
+  await dias();
   await u.click(screen.getAllByRole("button", { name: "Cambiar" })[0]!);
   const hoja = screen.getByRole("dialog");
   const opciones = within(hoja).getAllByRole("button").filter((b) => b.textContent !== "Cerrar");
@@ -118,7 +120,7 @@ test("Cambiar abre una hoja con alternativas; elegir una la fija junto con las d
 test("alérgenos de cada comida con su rótulo", async () => {
   const { u } = preparar([buena]);
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));
-  await screen.findAllByRole("heading", { level: 2 });
+  await dias();
   expect(screen.getAllByText(/^Contiene: .*gluten/).length).toBeGreaterThan(0);
 });
 
@@ -136,13 +138,13 @@ test("si guardar falla, la app sigue y avisa", async () => {
   const { u } = preparar([buena], estadoInicial(), { escribir: async () => { throw new Error("cuota"); } });
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));
   expect(await screen.findByText("No se han podido guardar los cambios en este navegador.")).toBeTruthy();
-  expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(7);
+  expect(await dias()).toHaveLength(7);
 });
 
 test("las tandas no se pueden fijar y lo dicen", async () => {
   const { u } = preparar([buena]);
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));
-  await screen.findAllByRole("heading", { level: 2 });
+  await dias();
   expect(screen.getAllByText("Se cocina una vez para dos comidas.")).toHaveLength(2);
   expect(screen.getAllByRole("button", { name: "Cambiar" })).toHaveLength(7);
 });
@@ -170,7 +172,7 @@ test("mientras se genera, los botones están deshabilitados y cambiar de pestañ
   expect((crear as HTMLButtonElement).disabled).toBe(true);
   await u.click(crear);
   abrir();
-  await screen.findAllByRole("heading", { level: 2 });
+  await dias();
   expect(generar).toHaveBeenCalledOnce();
   expect(screen.queryByRole("status")).toBeNull();
 });
@@ -212,6 +214,23 @@ test("la hoja atrapa el foco; al elegir, el foco va al mensaje de estado", async
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(screen.getByRole("status"));
   abrir();
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Tu semana" })); // el estado desaparece: el foco no cae en body
+});
+
+test("tras Cambiar solo queda fijada la elegida, no todas las comidas", async () => {
+  const e = estadoInicial();
+  e.semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, tachados: [], comprada: false };
+  const { generar, escribir, u } = preparar([buena], e);
+  await u.click(screen.getAllByRole("button", { name: "Cambiar" })[1]!); // martes
+  const hoja = screen.getByRole("dialog");
+  const elegida = within(hoja).getAllByRole("button")[0]!;
+  await u.click(elegida);
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  expect(generar.mock.calls[0]![0].huecos.filter((h) => h.fijada)).toHaveLength(5); // al generador, las comidas sueltas y la elegida
+  expect(screen.getAllByRole("button", { name: "Soltar" })).toHaveLength(1);
+  const guardado = (escribir.mock.calls.at(-1) as unknown as [EstadoApp])[0].semana!.fijadas;
+  expect(Object.keys(guardado)).toEqual(["1-comida"]);
 });
 
 test("con precios reales se quitan los avisos de precios orientativos del núcleo; sin ellos se dejan", () => {

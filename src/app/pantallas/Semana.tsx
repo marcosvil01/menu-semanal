@@ -82,12 +82,15 @@ export function Semana() {
   const { estado, cat, hoy, cambiar, generar, reintentar, generando, fallo } = useApp();
   const [cambiando, setCambiando] = useState<Clave | null>(null);
   const aviso = useRef<HTMLParagraphElement>(null);
+  const encabezado = useRef<HTMLHeadingElement>(null);
   const enfocarAviso = useRef(false);
+  const enfocarEncabezado = useRef(false);
   const { semana } = estado;
 
-  // Tras elegir en la hoja, el foco va al mensaje de estado (los botones quedan deshabilitados mientras se genera).
+  // Tras elegir en la hoja, el foco va al mensaje de estado (los botones quedan deshabilitados mientras se genera) y, al terminar, al encabezado: nunca cae en body.
   useEffect(() => {
-    if (generando && enfocarAviso.current) { enfocarAviso.current = false; aviso.current?.focus(); }
+    if (generando && enfocarAviso.current) { enfocarAviso.current = false; enfocarEncabezado.current = true; aviso.current?.focus(); }
+    else if (!generando && enfocarEncabezado.current) { enfocarEncabezado.current = false; encabezado.current?.focus(); }
   }, [generando]);
 
   const alternar = (c: ComidaPlan) => cambiar((e) => {
@@ -101,7 +104,8 @@ export function Semana() {
     if (!semana) return;
     setCambiando(null);
     enfocarAviso.current = true;
-    void generar(fijadasParaCambio(semana, clave, r.id));
+    // Al generador van las fijadas del cambio; lo que se guarda son las del usuario más la elegida.
+    void generar(fijadasParaCambio(semana, clave, r.id), { ...semana.fijadas, [clave]: r.id });
   };
 
   const resultado = semana?.resultado;
@@ -125,6 +129,7 @@ export function Semana() {
       {resultado && semana && (
         <>
           <div className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
+            <h2 ref={encabezado} tabIndex={-1} className="sr-only">Tu semana</h2>
             <p className="font-medium">Compra: {euros(resultado.euros)}{estado.ajustes.presupuesto !== null && ` de ${sinCentimos(estado.ajustes.presupuesto)}`}</p>
             {resultado.costeIncompleto && <p className="text-sm text-aviso">Coste incompleto: faltan precios de algunos ingredientes.</p>}
             <p className="text-sm text-tenue">{CATEGORIA_NOMBRE.legumbre} {contar('legumbre')} · {CATEGORIA_NOMBRE.pescado} {contar('pescado')}</p>
