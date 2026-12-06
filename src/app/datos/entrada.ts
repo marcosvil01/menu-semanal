@@ -1,0 +1,32 @@
+import type { Cadena, Catalogo, EntradaGenerador, Franja, Hueco, Persona } from '../../core';
+import type { Ajustes, Clave, EstadoApp } from './estado';
+
+const DIA_MS = 86_400_000;
+const FRANJAS: readonly Franja[] = ['desayuno', 'comida', 'cena'];
+const DIAS = [0, 1, 2, 3, 4, 5, 6] as const;
+
+/** Lunes de la semana de `hoy` (yyyy-mm-dd), en UTC como el núcleo. */
+export function lunesDe(hoy: string): string {
+  const t = Date.parse(hoy);
+  return new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * DIA_MS).toISOString().slice(0, 10);
+}
+
+export function huecosDeAjustes(a: Ajustes, personas: Persona[], fijadas: Partial<Record<Clave, string>>): Hueco[] {
+  const ids = personas.map((p) => p.id);
+  return DIAS.flatMap((dia) => FRANJAS.filter((franja) => a.comidas[franja][dia]).map((franja): Hueco => {
+    const hueco: Hueco = { dia, franja, comensales: [...ids], tiempoMax: dia < 5 ? a.tiempoEntreSemana : a.tiempoFinde };
+    const fijada = fijadas[`${dia}-${franja}`];
+    if (fijada !== undefined) hueco.fijada = fijada;
+    return hueco;
+  }));
+}
+
+export function entradaDesdeEstado(e: EstadoApp, cat: Catalogo, hoy: string, cadenas: Cadena[]): EntradaGenerador {
+  return {
+    cat, personas: e.personas, huecos: huecosDeAjustes(e.ajustes, e.personas, e.semana?.fijadas ?? {}), cadenas,
+    presupuesto: e.ajustes.presupuesto, despensa: e.despensa, caducaPronto: [], mes: Number(hoy.slice(5, 7)),
+    lector: e.preciosPersonales, usuario: e.preciosUsuario, hoy,
+  };
+}
+
+export const hayPreciosReales = (e: EstadoApp): boolean => e.preciosPersonales.length > 0 || e.preciosUsuario.length > 0;
