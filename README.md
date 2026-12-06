@@ -51,22 +51,28 @@ sustituye lo que hubiera. Si borras los datos del navegador sin copia, se pierde
 
 La web se publica gratis en GitHub Pages, en `https://menu.marcosvil.com`. Todo está preparado
 en el repositorio (`.github/workflows/ci.yml`, `.github/workflows/pages.yml` y `public/CNAME`);
-solo faltan estos pasos tuyos:
+solo faltan estos pasos tuyos, en este orden:
 
+0. Fusiona el trabajo en `main`: la web se publica desde `main` (la rama de trabajo ya está
+   fusionada; comprueba que `main` tiene todo antes de subirlo).
 1. En GitHub, crea el repositorio **público** `marcosvil01/menu-semanal`. No marques "Add a README"
    ni ningún otro archivo: tiene que estar vacío.
-2. En la carpeta del proyecto, conéctalo y sube la rama principal:
+2. Verifica el dominio **antes de tocar el DNS del subdominio**. Es obligatorio: evita que otra
+   cuenta de GitHub reclame `menu.marcosvil.com`. En GitHub, Settings de tu cuenta → Pages →
+   Add a verified domain → `marcosvil.com`. GitHub te muestra un registro TXT llamado
+   `_github-pages-challenge-marcosvil01` con un valor. Créalo en OVH (zona DNS de `marcosvil.com`,
+   tipo TXT, subdominio `_github-pages-challenge-marcosvil01`, y como valor el que te dio GitHub) y
+   pulsa Verify. Puede tardar en propagarse; si falla, espera un rato y vuelve a pulsar.
+3. En la carpeta del proyecto, conéctalo y sube `main`:
    ```
    git remote add origin https://github.com/marcosvil01/menu-semanal.git
    git push -u origin main
    ```
-3. En el repositorio, ve a Settings → Pages → Source y elige **GitHub Actions**.
-4. En OVH, en la zona DNS de `marcosvil.com`, añade un registro `CNAME`: subdominio `menu`,
+4. En el repositorio, ve a Settings → Pages → Source y elige **GitHub Actions**.
+5. En OVH, en la zona DNS de `marcosvil.com`, añade un registro `CNAME`: subdominio `menu`,
    destino `marcosvil01.github.io.` (con el punto final).
-5. En Settings → Pages → Custom domain escribe `menu.marcosvil.com` y guarda. Cuando GitHub
+6. En Settings → Pages → Custom domain escribe `menu.marcosvil.com` y guarda. Cuando GitHub
    termine de comprobar el DNS, marca **Enforce HTTPS**.
-6. Recomendado: verifica el dominio en tu cuenta de GitHub (Settings de tu perfil → Pages →
-   Verified domains → Add a domain). Así nadie más puede reclamar `menu.marcosvil.com` desde otra cuenta.
 
 Notas:
 
@@ -74,6 +80,7 @@ Notas:
 - El certificado HTTPS puede tardar hasta 24 horas en estar listo. Hasta entonces "Enforce HTTPS"
   aparece desactivado.
 - Cada `git push` a `main` vuelve a publicar la web, pero antes pasa el tipado y los tests: si fallan, no se despliega.
+- El archivo `public/CNAME` es solo informativo: con despliegue por Actions manda el dominio que configures en Settings → Pages.
 - Las pruebas completas (con navegador) corren en cada push y en cada pull request (`ci.yml`).
 
 ## Licencia
