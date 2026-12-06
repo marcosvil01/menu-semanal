@@ -73,7 +73,9 @@ test("pocas recetas y error del núcleo", async () => {
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));
   expect(await screen.findByText("Solo hay 3 recetas posibles para cenas con vuestras restricciones; hacen falta 5.")).toBeTruthy();
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));
-  expect(await screen.findByText("No hemos podido generar la semana. Vuelve a intentarlo.")).toBeTruthy();
+  // Un fallo del núcleo no se arregla repitiendo la misma petición: ni «Vuelve a intentarlo» ni Reintentar.
+  expect(await screen.findByText("No hemos podido generar la semana.")).toBeTruthy();
+  expect(screen.queryByText(/Vuelve a intentarlo/)).toBeNull();
   expect(screen.queryByText(/TypeError/)).toBeNull();
   expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
 });

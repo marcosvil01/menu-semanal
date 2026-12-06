@@ -229,6 +229,42 @@ test("una generación hecha para el hogar anterior se descarta si el hogar cambi
   expect(escribir.mock.lastCall?.[0].personas[0].alergias).toEqual(["cacahuete"]);
 });
 
+const cambiarAlergia = async (u: ReturnType<typeof userEvent.setup>) => {
+  await pulsar(u, "Más");
+  await pulsar(u, "Editar hogar y comidas");
+  await pulsar(u, "Siguiente");
+  await u.click(within(screen.getByRole("group", { name: "Cacahuetes" })).getByRole("radio", { name: "Alergia: nunca" }));
+  for (let i = 0; i < 2; i++) await pulsar(u, "Siguiente");
+  await pulsar(u, "Crear mi semana");
+};
+
+test("cambiar el hogar limpia el fallo de la generación anterior y el aviso del hogar sí sale", async () => {
+  const { u } = preparar(hecho());
+  await screen.findByRole("navigation");
+  await pulsar(u, "Crear la semana");
+  await screen.findByText("No hemos podido generar la semana.");
+  await cambiarAlergia(u);
+  await screen.findByText("Has cambiado el hogar: crea la semana de nuevo.");
+  await pulsar(u, "Semana");
+  expect(screen.queryByText("No hemos podido generar la semana.")).toBeNull();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByText("Has cambiado el hogar: crea la semana de nuevo.")).toBeTruthy();
+});
+
+test("el aviso del hogar solo se oculta con el fallo de «mientras se preparaba»: otro fallo no lo tapa", async () => {
+  let rechazar: (e: Error) => void = () => {};
+  const lento: Motor = { ...motor, generar: () => new Promise((_, no) => { rechazar = no; }) };
+  const { u } = preparar(hecho(), lento);
+  await screen.findByRole("navigation");
+  await pulsar(u, "Crear la semana");
+  await cambiarAlergia(u);
+  await screen.findByText("Has cambiado el hogar: crea la semana de nuevo.");
+  rechazar(new Error("se rompió"));
+  await pulsar(u, "Semana");
+  expect(await screen.findByText("No hemos podido generar la semana. Vuelve a intentarlo.")).toBeTruthy();
+  expect(screen.getByText("Has cambiado el hogar: crea la semana de nuevo.")).toBeTruthy();
+});
+
 test("una generación que termina mientras el borrado está en curso no vuelve a escribir los datos", async () => {
   let resolver: (r: Awaited<ReturnType<Motor["generar"]>>) => void = () => {};
   const lento: Motor = { ...motor, generar: () => new Promise((res) => { resolver = res; }) };

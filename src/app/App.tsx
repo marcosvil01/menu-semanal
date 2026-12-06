@@ -49,8 +49,8 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
   const titulo = useRef<HTMLHeadingElement>(null);
   const origen = useRef<string | null>(null); // enlace (href) de la pantalla de la que se viene: la receta o la subpantalla de Más abierta
   const [hogarEn, setHogarEn] = useState<number | null>(null); // `copia` en la que se cambió el hogar: al cargar una copia, el aviso ya no vale
-  // Un solo aviso: si la generación descartada ya lo dice (fallo), este sobra.
-  const hogarCambiado = hogarEn === copia && !estado.semana && !fallo;
+  // Un solo aviso: si la generación descartada ya lo dice (fallo del hogar), este sobra; otro fallo no lo tapa.
+  const hogarCambiado = hogarEn === copia && !estado.semana && !fallo?.hogar;
   const tema = estado.ajustes.tema;
   useEffect(() => {
     if (tema === "sistema") delete document.documentElement.dataset.tema;

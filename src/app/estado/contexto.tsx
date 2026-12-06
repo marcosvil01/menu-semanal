@@ -7,7 +7,8 @@ import { textoFalloMotor, type Motor } from '../motor/motor';
 import { euros, FRANJA_PLURAL, sinCentimos } from '../textos';
 
 export type Fijadas = Partial<Record<Clave, string>>;
-export interface FalloGenerar { texto: string; reintentar: boolean }
+/** `hogar`: la semana se descartó porque el hogar cambió mientras se preparaba (el aviso de «Has cambiado el hogar» ya lo dice). */
+export interface FalloGenerar { texto: string; reintentar: boolean; hogar?: true }
 export interface ContextoApp {
   estado: EstadoApp; cat: Catalogo; motor: Motor; hoy: string; cambiar(f: (e: EstadoApp) => EstadoApp): void;
   /** Sustituye todo el estado (copia de datos cargada) y descarta la generación en curso, que se hizo para el estado anterior. */
@@ -35,7 +36,7 @@ export function useApp(): ContextoApp {
 function mensajeFallo(r: Exclude<Resultado, { ok: true }>, presupuesto: number | null): string {
   if (r.motivo === 'presupuesto') return `Con ${sinCentimos(presupuesto ?? 0)} no llega: lo más barato que encontramos es ${euros(r.minimo)}.`;
   if (r.motivo === 'pocas_recetas') return `Solo hay ${r.disponibles} recetas posibles para ${FRANJA_PLURAL[r.franja]} con vuestras restricciones; hacen falta ${r.necesarias}.`;
-  return textoFalloMotor(null); // el detalle del núcleo es técnico: no se enseña
+  return 'No hemos podido generar la semana.'; // el detalle del núcleo es técnico: no se enseña; repetir la misma petición no lo arregla
 }
 
 /** Guarda en el almacén tras cada cambio; si guardar falla, la app sigue y avisa. */
@@ -57,6 +58,7 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, pausado, child
   const cambiar = useCallback((f: (e: EstadoApp) => EstadoApp) => {
     if (!vivo.current || pausado?.current) return;
     const nuevo = f(actual.current);
+    if (huellaHogar(nuevo) !== huellaHogar(actual.current)) setFallo(null); // un fallo anterior era de otro hogar
     actual.current = nuevo;
     setEstado(nuevo);
     (async () => { await almacen.escribir(nuevo); setFalloGuardar(false); })().catch(() => setFalloGuardar(true));
@@ -86,7 +88,7 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, pausado, child
       const r = await motor.generar(entrada);
       if (!vivo.current || epoca.current !== mia) return;
       // El hogar cambió mientras se calculaba: esta semana se hizo para otras personas (o con otras alergias).
-      if (huellaHogar(actual.current) !== huellaHogar(e)) { setFallo({ texto: 'Has cambiado el hogar mientras se preparaba la semana: créala de nuevo.', reintentar: true }); return; }
+      if (huellaHogar(actual.current) !== huellaHogar(e)) { setFallo({ texto: 'Has cambiado el hogar mientras se preparaba la semana: créala de nuevo.', reintentar: true, hogar: true }); return; }
       // Se marcó la compra como hecha (o se deshizo) mientras tanto: la despensa ya se ajustó a la semana de antes.
       if (actual.current.semana?.comprada !== e.semana?.comprada) { setFallo({ texto: 'Has marcado la compra como hecha mientras se preparaba la semana: créala de nuevo.', reintentar: true }); return; }
       if (r.ok) cambiar((x) => ({ ...x, semana: { creada: hoy, lunes: lunesDe(hoy), cadenas, resultado: r, fijadas: guardar, fuera, tachados: [], comprada: false } }));
