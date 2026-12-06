@@ -164,7 +164,7 @@ test("Editar hogar: cambiar una alergia descarta la semana y avisa", async () =>
   await pulsar(u, "Editar hogar y comidas");
   expect(screen.getByText("Paso 1 de 4")).toBeTruthy();
   await pulsar(u, "Siguiente");
-  await u.click(within(screen.getByRole("group", { name: "Cacahuetes" })).getByRole("radio", { name: "Alergia: nunca" }));
+  await u.click(within(screen.getByRole("radiogroup", { name: "Cacahuetes para Ana" })).getByRole("radio", { name: "Alergia" }));
   for (let i = 0; i < 2; i++) await pulsar(u, "Siguiente");
   await pulsar(u, "Crear mi semana");
   expect(await screen.findByText("Has cambiado el hogar: crea la semana de nuevo.")).toBeTruthy();
@@ -216,7 +216,7 @@ test("una generación hecha para el hogar anterior se descarta si el hogar cambi
   await pulsar(u, "Más");
   await pulsar(u, "Editar hogar y comidas");
   await pulsar(u, "Siguiente");
-  await u.click(within(screen.getByRole("group", { name: "Cacahuetes" })).getByRole("radio", { name: "Alergia: nunca" }));
+  await u.click(within(screen.getByRole("radiogroup", { name: "Cacahuetes para Ana" })).getByRole("radio", { name: "Alergia" }));
   for (let i = 0; i < 2; i++) await pulsar(u, "Siguiente");
   await pulsar(u, "Crear mi semana");
   await screen.findByText("Has cambiado el hogar: crea la semana de nuevo.");
@@ -233,7 +233,7 @@ const cambiarAlergia = async (u: ReturnType<typeof userEvent.setup>) => {
   await pulsar(u, "Más");
   await pulsar(u, "Editar hogar y comidas");
   await pulsar(u, "Siguiente");
-  await u.click(within(screen.getByRole("group", { name: "Cacahuetes" })).getByRole("radio", { name: "Alergia: nunca" }));
+  await u.click(within(screen.getByRole("radiogroup", { name: "Cacahuetes para Ana" })).getByRole("radio", { name: "Alergia" }));
   for (let i = 0; i < 2; i++) await pulsar(u, "Siguiente");
   await pulsar(u, "Crear mi semana");
 };
@@ -355,7 +355,7 @@ test("cargar una copia reinicia el aviso de «Has cambiado el hogar»", async ()
   await pulsar(u, "Más");
   await pulsar(u, "Editar hogar y comidas");
   await pulsar(u, "Siguiente");
-  await u.click(within(screen.getByRole("group", { name: "Cacahuetes" })).getByRole("radio", { name: "Alergia: nunca" }));
+  await u.click(within(screen.getByRole("radiogroup", { name: "Cacahuetes para Ana" })).getByRole("radio", { name: "Alergia" }));
   for (let i = 0; i < 2; i++) await pulsar(u, "Siguiente");
   await pulsar(u, "Crear mi semana");
   expect(await screen.findByText("Has cambiado el hogar: crea la semana de nuevo.")).toBeTruthy();
