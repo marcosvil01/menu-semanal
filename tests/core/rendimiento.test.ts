@@ -75,11 +75,13 @@ describe('rendimiento', () => {
 
   it('150 recetas, 21 huecos, 4 personas, 1 cadena: menos de 2 s', { timeout: 30_000 }, async () => {
     // Mínimo de 3 ejecuciones: un tirón puntual de la máquina no debe tumbar el test.
+    // Se mide tiempo de CPU del proceso, no de reloj: si otra tarea ocupa los núcleos, el reloj cuenta la espera y la CPU no (el generador es de un solo hilo).
     const tiempos: number[] = [];
     for (let i = 0; i < 3; i++) {
-      const t0 = performance.now();
+      const c0 = process.cpuUsage();
       const r = await generarSemana(entrada);
-      tiempos.push(performance.now() - t0);
+      const c = process.cpuUsage(c0);
+      tiempos.push((c.user + c.system) / 1000);
       expect(r.ok && r.comidas.length).toBe(21);
     }
     expect(Math.min(...tiempos)).toBeLessThan(2000);
