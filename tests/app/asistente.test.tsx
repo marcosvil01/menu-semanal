@@ -35,7 +35,7 @@ test("flujo completo: Ana, alergia a cacahuetes, vegetariana, desayunos del lune
   await siguiente(u);
 
   expect(screen.getByText("Paso 4 de 4")).toBeTruthy();
-  await u.type(screen.getByRole("spinbutton", { name: "Presupuesto semanal (€)" }), "60");
+  await u.type(screen.getByRole("textbox", { name: "Presupuesto semanal (€)" }), "60");
   expect((screen.getByRole("checkbox", { name: "Aldi" }) as HTMLInputElement).checked).toBe(true);
   await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
 
@@ -181,4 +181,25 @@ test("el foco no se mueve al título al montar, solo al cambiar de paso", async 
   await u.type(screen.getByRole("spinbutton", { name: "Edad" }), "34");
   await siguiente(u);
   expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Alergias y dietas" }));
+});
+
+test("un presupuesto que no es un número da error bajo el campo y no deja terminar; vacío es sin límite; la coma vale", async () => {
+  const { onTerminar, u } = preparar();
+  await u.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana");
+  await u.type(screen.getByRole("spinbutton", { name: "Edad" }), "34");
+  await siguiente(u); await siguiente(u); await siguiente(u);
+  const campo = screen.getByRole("textbox", { name: "Presupuesto semanal (€)" });
+  for (const malo of ["abc", "-5", "1e3", "12 euros"]) {
+    await u.clear(campo);
+    await u.type(campo, malo);
+    await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
+    const error = await screen.findByText("Escribe una cantidad en euros, o déjalo vacío para no poner límite.");
+    expect(campo.getAttribute("aria-describedby")).toContain(error.id);
+    expect(onTerminar, malo).not.toHaveBeenCalled();
+  }
+  await u.clear(campo);
+  await u.type(campo, "72,50");
+  expect(screen.queryByText("Escribe una cantidad en euros, o déjalo vacío para no poner límite.")).toBeNull();
+  await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
+  expect(onTerminar.mock.calls[0][0].ajustes.presupuesto).toBe(72.5);
 });

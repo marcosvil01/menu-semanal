@@ -15,6 +15,13 @@ type Nivel = 'no' | 'evitar' | 'nunca';
 const NIVELES: [Nivel, string][] = [['no', 'No'], ['evitar', 'Evitar si se puede'], ['nunca', 'Alergia: nunca']];
 const grupo = 'flex flex-col gap-1 border-0 p-0 min-w-0';
 
+/** Euros escritos a mano ("60", "72,50"): null si está vacío (sin límite), undefined si no es un número de 0 o más. */
+function leerPresupuesto(texto: string): number | null | undefined {
+  const t = texto.trim();
+  if (t === '') return null;
+  return /^\d+([.,]\d+)?$/.test(t) ? Number(t.replace(',', '.')) : undefined;
+}
+
 const alternar = <T,>(lista: T[], v: T, on: boolean) => (on ? [...lista.filter((x) => x !== v), v] : lista.filter((x) => x !== v));
 const nivelDe = (p: Persona, a: AlergenoId): Nivel => (p.alergias.includes(a) ? 'nunca' : p.evitar.includes(a) ? 'evitar' : 'no');
 
@@ -35,7 +42,7 @@ export function Asistente({ inicial, onTerminar, onCancelar, enfocarAlMontar }: 
   const [ajustes, setAjustes] = useState(() => structuredClone(inicial.ajustes));
   const [nombre, setNombre] = useState('');
   const [edad, setEdad] = useState('');
-  const [presupuesto, setPresupuesto] = useState(inicial.ajustes.presupuesto === null ? '' : String(inicial.ajustes.presupuesto));
+  const [presupuesto, setPresupuesto] = useState(inicial.ajustes.presupuesto === null ? '' : String(inicial.ajustes.presupuesto).replace('.', ','));
   const [errores, setErrores] = useState<Record<string, string>>({});
   const titulo = useRef<HTMLHeadingElement>(null);
   const pasoPrevio = useRef(enfocarAlMontar ? -1 : paso); // al cargar la página no se roba el foco; tras borrar o editar sí, para no perderlo en body
@@ -64,7 +71,7 @@ export function Asistente({ inicial, onTerminar, onCancelar, enfocarAlMontar }: 
     if (paso === 2 && !FRANJAS.some((f) => ajustes.comidas[f].some(Boolean))) return { comidas: 'Activa al menos una comida.' };
     if (paso === 3) {
       const e: Record<string, string> = {};
-      if (presupuesto.trim() !== '' && !(Number(presupuesto) >= 0)) e.presupuesto = 'Escribe un importe en euros, o déjalo vacío.';
+      if (leerPresupuesto(presupuesto) === undefined) e.presupuesto = 'Escribe una cantidad en euros, o déjalo vacío para no poner límite.';
       if (ajustes.cadenas.length === 0) e.cadenas = 'Elige al menos un súper.';
       if (!/^(\d{5})?$/.test(ajustes.codigoPostal)) e.codigoPostal = 'El código postal tiene 5 cifras.';
       return e;
@@ -81,7 +88,7 @@ export function Asistente({ inicial, onTerminar, onCancelar, enfocarAlMontar }: 
     if (paso < PASOS.length - 1) { setPaso(paso + 1); return; }
     onTerminar({
       ...inicial, personas, asistenteHecho: true,
-      ajustes: { ...ajustes, presupuesto: presupuesto.trim() === '' ? null : Number(presupuesto), modoSupers: ajustes.cadenas.length > 1 ? ajustes.modoSupers : 'uno' },
+      ajustes: { ...ajustes, presupuesto: leerPresupuesto(presupuesto) ?? null, modoSupers: ajustes.cadenas.length > 1 ? ajustes.modoSupers : 'uno' },
     });
   }
 
@@ -170,8 +177,8 @@ export function Asistente({ inicial, onTerminar, onCancelar, enfocarAlMontar }: 
     cuerpo = (
       <>
         <Campo
-          etiqueta="Presupuesto semanal (€)" type="number" inputMode="decimal" min={0} step="any" value={presupuesto}
-          ayuda="Déjalo vacío si no quieres poner límite." error={errores.presupuesto} onChange={(e) => setPresupuesto(e.target.value)}
+          etiqueta="Presupuesto semanal (€)" inputMode="decimal" autoComplete="off" value={presupuesto}
+          ayuda="Déjalo vacío si no quieres poner límite." error={errores.presupuesto} onChange={(e) => { setPresupuesto(e.target.value); setErrores((x) => ({ ...x, presupuesto: '' })); }}
         />
         <fieldset className={grupo} aria-describedby={errores.cadenas ? 'ayuda-cadenas error-cadenas' : 'ayuda-cadenas'}>
           <legend className="font-medium">Súpers que tienes cerca</legend>
