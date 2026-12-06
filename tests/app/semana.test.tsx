@@ -613,3 +613,11 @@ test("el tope de tiempo del motor sale como «Ha tardado demasiado», sin el tex
   expect(screen.queryByText(/optimizador/)).toBeNull();
   expect(screen.getByRole("button", { name: "Reintentar" })).toBeTruthy();
 });
+
+test("la hoja Cambiar muestra los alérgenos de cada alternativa", async () => {
+  const { u } = preparar([], conSemana());
+  await u.click(within(tarjeta("1-comida")).getByRole("button", { name: "Cambiar" }));
+  const hoja = screen.getByRole("dialog", { name: "Cambiar por otra receta" });
+  const revuelto = within(hoja).getAllByRole("button").find((b) => b.textContent!.includes("Revuelto de espinacas"))!;
+  expect(within(revuelto).getByText("Contiene: huevo")).toBeTruthy();
+});

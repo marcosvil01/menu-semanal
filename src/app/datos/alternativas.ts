@@ -1,5 +1,7 @@
-import type { Catalogo, ComidaPlan, Receta } from '../../core';
+import type { Catalogo, ComidaPlan, Persona, Receta } from '../../core';
+import { varianteParaPersona } from '../../core/dietas';
 import { costeRacionDe, recetasCandidatas } from '../../core/modelo';
+import { frasesAlergenos } from './alergenos';
 import { cadenasDe, entradaDesdeEstado, huecosDeAjustes } from './entrada';
 import type { Clave, EstadoApp, SemanaGuardada } from './estado';
 
@@ -50,4 +52,13 @@ export function fijadasParaFuera(semana: SemanaGuardada, clave: Clave): Partial<
     if (k !== clave && !tandas.has(k)) fijadas[k] = c.receta;
   }
   return fijadas;
+}
+
+/** Alérgenos de una receta que aún no está en la semana: la comerían todas las personas, cada una con la variante que le vale (la base si no hay ninguna). */
+export function frasesDeAlternativa(personas: Persona[], receta: Receta, cat: Catalogo): string[] {
+  const comensales = personas.map((p) => {
+    const v = varianteParaPersona(receta, p, cat);
+    return { persona: p.id, variante: v === null || v === 'base' ? 'base' : v.id, racion: p.racion };
+  });
+  return frasesAlergenos({ dia: 0, franja: 'comida', receta: receta.id, comensales }, receta, cat);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alternativas } from '../../src/app/datos/alternativas';
+import { alternativas, frasesDeAlternativa } from '../../src/app/datos/alternativas';
 import { ESTADO_INICIAL, type EstadoApp } from '../../src/app/datos/estado';
 import { alergenosDeReceta, type Persona } from '../../src/core';
 import { catalogo } from '../fixtures/catalogo';
@@ -47,5 +47,15 @@ describe('alternativas', () => {
   it('un hueco que no existe no da alternativas', () => {
     const e = estado([persona('ana')]);
     expect(alternativas(e, catalogo, '2026-12-06', '0-desayuno')).toEqual([]);
+  });
+});
+
+describe('frasesDeAlternativa', () => {
+  const macarrones = catalogo.recetas.find((r) => r.id === 'macarrones_tomate')!;
+  it('con la variante que comería cada persona y la unión con el peor nivel', () => {
+    expect(frasesDeAlternativa([persona('ana', { dietas: ['sin_gluten'] })], macarrones, catalogo).join(' ')).not.toMatch(/gluten/);
+    expect(frasesDeAlternativa([persona('ana')], macarrones, catalogo).join(' ')).toMatch(/Contiene: gluten/);
+    // Ana come la variante sin gluten, Luis la base: la receta contiene gluten para el hogar.
+    expect(frasesDeAlternativa([persona('ana', { dietas: ['sin_gluten'] }), persona('luis')], macarrones, catalogo).join(' ')).toMatch(/Contiene: gluten/);
   });
 });

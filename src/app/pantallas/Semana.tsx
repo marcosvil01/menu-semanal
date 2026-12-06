@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComidaPlan, Franja, Receta } from '../../core';
 import { frasesAlergenos } from '../datos/alergenos';
-import { alternativas, clavesDeTandas, fijadasParaCambio, fijadasParaFuera } from '../datos/alternativas';
+import { alternativas, clavesDeTandas, fijadasParaCambio, fijadasParaFuera, frasesDeAlternativa } from '../datos/alternativas';
 import { hayPreciosReales } from '../datos/entrada';
 import { claveDe } from '../datos/receta';
 import { sinPrecios } from '../datos/lista';
@@ -31,7 +31,7 @@ function avisosDeSemana(avisos: string[]): string[] {
 
 const ENFOCABLES = 'button:not(:disabled)';
 
-function Hoja({ titulo, opciones, onElegir, onCerrar }: { titulo: string; opciones: Receta[]; onElegir: (r: Receta) => void; onCerrar: () => void }) {
+function Hoja({ titulo, opciones, alergenos, onElegir, onCerrar }: { titulo: string; opciones: Receta[]; alergenos: (r: Receta) => string[]; onElegir: (r: Receta) => void; onCerrar: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null;
@@ -63,6 +63,7 @@ function Hoja({ titulo, opciones, onElegir, onCerrar }: { titulo: string; opcion
               <button type="button" onClick={() => onElegir(r)} className="flex min-h-11 w-full flex-col items-start rounded-2xl bg-superficie px-4 py-2 text-left focus-visible:outline-2 focus-visible:outline-acento">
                 <span className="font-medium">{r.nombre}</span>
                 <span className="text-sm text-tenue">{r.tiempoMin} min</span>
+                {alergenos(r).map((f) => <span key={f} className="text-sm">{f}</span>)}
               </button>
             </li>
           ))}
@@ -266,6 +267,7 @@ export function Semana() {
         <Hoja
           titulo="Cambiar por otra receta"
           opciones={alternativas(estado, cat, hoy, cambiando)}
+          alergenos={(r) => frasesDeAlternativa(estado.personas, r, cat)}
           onElegir={(r) => elegir(cambiando, r)}
           onCerrar={() => setCambiando(null)}
         />
