@@ -112,6 +112,7 @@ export function Semana() {
   const ocupado = generando || comparando; // el motor hace una sola cosa a la vez
   const [cambiando, setCambiando] = useState<Clave | null>(null);
   const [moviendo, setMoviendo] = useState<Clave | null>(null);
+  const [pendiente, setPendiente] = useState<(() => void) | null>(null); // lo que se hará si, con la compra ya hecha, el usuario sigue adelante
   const enfocarTrasMover = useRef(false);
   const costeRacion = useMemo(() => costeRacionDeSemana(estado, cat, hoy), [estado, cat, hoy]);
   const aviso = useRef<HTMLParagraphElement>(null);
@@ -129,6 +130,9 @@ export function Semana() {
   useEffect(() => {
     if (!moviendo && enfocarTrasMover.current) { enfocarTrasMover.current = false; encabezado.current?.focus(); }
   }, [moviendo]);
+
+  /** Rehacer la semana tras comprar deja la despensa y la lista desfasadas: antes de hacerlo se avisa. */
+  const conConfirmacion = (accion: () => void) => (semana?.comprada ? setPendiente(() => accion) : accion());
 
   const alternar = (c: ComidaPlan) => cambiar((e) => {
     if (!e.semana) return e;
@@ -194,7 +198,7 @@ export function Semana() {
             <p className="text-sm text-tenue">{CATEGORIA_NOMBRE.legumbre} {contar('legumbre')} · {CATEGORIA_NOMBRE.pescado} {contar('pescado')}</p>
             {avisos.length > 0 && <ul className="list-disc pl-5 text-sm text-aviso">{avisos.map((a) => <li key={a}>{a}</li>)}</ul>}
           </div>
-          <Boton variante="secundario" disabled={ocupado} onClick={() => void generar(semana.fijadas)} className="self-start">Rehacer lo no fijado</Boton>
+          <Boton variante="secundario" disabled={ocupado} onClick={() => conConfirmacion(() => void generar(semana.fijadas))} className="self-start">Rehacer lo no fijado</Boton>
 
           {DIAS.map((dia, i) => {
             // Comidas del día y huecos que se comen fuera, por franja.
@@ -215,7 +219,7 @@ export function Semana() {
                           <p className="text-sm text-tenue">{FRANJA_NOMBRE[franja]}</p>
                           <p id={`nombre-${clave}`} className="font-medium">Fuera de casa</p>
                           <div className="flex gap-2 pt-1">
-                            <Boton variante="secundario" disabled={ocupado} aria-describedby={`nombre-${clave}`} onClick={() => volverAPlanificar(clave)}>Volver a planificar</Boton>
+                            <Boton variante="secundario" disabled={ocupado} aria-describedby={`nombre-${clave}`} onClick={() => conConfirmacion(() => volverAPlanificar(clave))}>Volver a planificar</Boton>
                           </div>
                         </li>
                       );
@@ -244,9 +248,9 @@ export function Semana() {
                           {!tandas.has(clave) && (
                             <Boton variante="secundario" disabled={generando} aria-pressed={fijada} aria-describedby={`nombre-${clave}`} onClick={() => alternar(c)}>{fijada ? 'Soltar' : 'Fijar'}</Boton>
                           )}
-                          <Boton variante="secundario" disabled={ocupado} aria-describedby={`nombre-${clave}`} onClick={() => setCambiando(clave)}>Cambiar</Boton>
+                          <Boton variante="secundario" disabled={ocupado} aria-describedby={`nombre-${clave}`} onClick={() => conConfirmacion(() => setCambiando(clave))}>Cambiar</Boton>
                           {!tandas.has(clave) && <Boton variante="secundario" disabled={ocupado} aria-describedby={`nombre-${clave}`} onClick={() => setMoviendo(clave)}>Mover</Boton>}
-                          <Boton variante="secundario" disabled={ocupado} aria-describedby={`nombre-${clave}`} onClick={() => comoFuera(clave)}>Como fuera</Boton>
+                          <Boton variante="secundario" disabled={ocupado} aria-describedby={`nombre-${clave}`} onClick={() => conConfirmacion(() => comoFuera(clave))}>Como fuera</Boton>
                         </div>
                       </li>
                     );
@@ -265,6 +269,14 @@ export function Semana() {
           onElegir={(r) => elegir(cambiando, r)}
           onCerrar={() => setCambiando(null)}
         />
+      )}
+
+      {pendiente && (
+        <Dialogo titulo="¿Seguir?" onCerrar={() => setPendiente(null)}>
+          <p className="text-tenue">Ya compraste esta semana: la lista nueva no tendrá en cuenta lo que compraste.</p>
+          <Boton onClick={() => { const seguir = pendiente; setPendiente(null); seguir(); }}>Seguir</Boton>
+          <Boton variante="secundario" onClick={() => setPendiente(null)}>Cancelar</Boton>
+        </Dialogo>
       )}
 
       {moviendo && semana && <HojaMover desde={moviendo} semana={semana} onElegir={(hasta) => hacerMover(moviendo, hasta)} onCerrar={() => setMoviendo(null)} />}

@@ -552,3 +552,55 @@ test("mientras se compara, Rehacer, Cambiar, Como fuera, Mover y Volver a planif
   expect((screen.getByRole("button", { name: "Rehacer lo no fijado" }) as HTMLButtonElement).disabled).toBe(false);
   expect(generar).not.toHaveBeenCalled();
 });
+
+const AVISO_COMPRADA = "Ya compraste esta semana: la lista nueva no tendrá en cuenta lo que compraste.";
+const compradaCon = (extra: Partial<SemanaGuardada> = {}): EstadoApp => {
+  const e = conSemana();
+  e.ajustes.comidas.cena[3] = true;
+  e.semana = { ...e.semana!, comprada: true, ...extra };
+  return e;
+};
+
+test("con la compra hecha, Rehacer pide confirmar: Cancelar no genera, Seguir sí", async () => {
+  const { generar, u } = preparar([buena], compradaCon());
+  await u.click(screen.getByRole("button", { name: "Rehacer lo no fijado" }));
+  const dialogo = screen.getByRole("dialog");
+  expect(within(dialogo).getByText(AVISO_COMPRADA)).toBeTruthy();
+  await u.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(generar).not.toHaveBeenCalled();
+  await u.click(screen.getByRole("button", { name: "Rehacer lo no fijado" }));
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Seguir" }));
+  await waitFor(() => expect(generar).toHaveBeenCalledOnce());
+});
+
+test("con la compra hecha, Cambiar, Como fuera y Volver a planificar también piden confirmar", async () => {
+  const { generar, u } = preparar([buena, buena], compradaCon({ fuera: ["3-cena"], resultado: buena }));
+  // Cambiar: la hoja de alternativas solo se abre tras confirmar.
+  await u.click(within(tarjeta("1-comida")).getByRole("button", { name: "Cambiar" }));
+  expect(screen.getByText(AVISO_COMPRADA)).toBeTruthy();
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await u.click(within(tarjeta("1-comida")).getByRole("button", { name: "Cambiar" }));
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Seguir" }));
+  expect(screen.getByRole("dialog", { name: "Cambiar por otra receta" })).toBeTruthy();
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cerrar" }));
+  expect(generar).not.toHaveBeenCalled();
+
+  await u.click(within(tarjeta("1-comida")).getByRole("button", { name: "Como fuera" }));
+  expect(screen.getByText(AVISO_COMPRADA)).toBeTruthy();
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" }));
+  expect(generar).not.toHaveBeenCalled();
+
+  await u.click(screen.getByRole("button", { name: "Volver a planificar" }));
+  expect(screen.getByText(AVISO_COMPRADA)).toBeTruthy();
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Seguir" }));
+  await waitFor(() => expect(generar).toHaveBeenCalledOnce());
+});
+
+test("sin la compra hecha no se pide confirmación", async () => {
+  const { generar, u } = preparar([buena], conSemana());
+  await u.click(screen.getByRole("button", { name: "Rehacer lo no fijado" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await waitFor(() => expect(generar).toHaveBeenCalledOnce());
+});
