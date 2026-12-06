@@ -11,10 +11,11 @@ test("leerEuros acepta coma, punto y enteros", () => {
   expect(leerEuros("1.35")).toBe(1.35);
   expect(leerEuros("2")).toBe(2);
   expect(leerEuros(" 0,5 ")).toBe(0.5);
+  expect(leerEuros("1.50")).toBe(1.5);
 });
 
 test("leerEuros rechaza vacío, negativo, texto, cero, más de 2 decimales y 1000 o más", () => {
-  for (const malo of ["", "  ", "-1", "abc", "1,2,3", "1,355", "0", "0,00", "1000", "1e2", "NaN", "Infinity"]) expect(leerEuros(malo), malo).toBeNull();
+  for (const malo of ["", "  ", "-1", "abc", "1,2,3", "1,355", "0", "0,00", "1000", "1.000", "1e2", "NaN", "Infinity"]) expect(leerEuros(malo), malo).toBeNull();
 });
 
 test("leerEnvase: entero en ud, decimal con coma o punto en g y ml, siempre mayor que 0", () => {
@@ -23,6 +24,8 @@ test("leerEnvase: entero en ud, decimal con coma o punto en g y ml, siempre mayo
   expect(leerEnvase("0,5", "g")).toEqual({ n: 0.5 });
   expect(leerEnvase("500.5", "ml")).toEqual({ n: 500.5 });
   for (const malo of ["", "0", "-3", "abc", "1e3"]) expect(leerEnvase(malo, "g"), malo).toHaveProperty("error");
+  expect(leerEnvase("1.000", "g")).toEqual({ n: 1000 }); // punto de miles
+  expect(leerEnvase("1.5", "ud")).toEqual({ error: "Escribe un número entero mayor que 0." });
   expect(leerEnvase("9".repeat(400), "g")).toEqual({ error: "Ese número es demasiado grande." });
 });
 

@@ -1,16 +1,15 @@
 import type { Catalogo, Ingrediente } from '../../core';
 import type { EstadoApp } from './estado';
+import { leerNumero } from './numeros';
 
 export interface FilaDespensa { ing: Ingrediente; cantidad: number; caduca: boolean }
 export interface SeccionDespensa { seccion: string; filas: FilaDespensa[] }
 
-/** Cantidad escrita a mano: número ≥ 0 con coma o punto (entero en `ud`). Error en español si no vale. */
+/** Cantidad escrita a mano: número ≥ 0 (entero en `ud`). Error en español si no vale. */
 export function leerCantidad(texto: string, unidad: Ingrediente['unidad']): { n: number } | { error: string } {
-  const t = texto.trim().replace(',', '.');
-  if (unidad === 'ud' ? !/^\d+$/.test(t) : !/^\d+(\.\d+)?$/.test(t)) {
-    return { error: unidad === 'ud' ? 'Escribe un número entero de 0 o más.' : 'Escribe un número de 0 o más.' };
-  }
-  const n = Number(t);
+  const entero = unidad === 'ud';
+  const n = leerNumero(texto, { entero, min: 0, max: Infinity });
+  if (n === null) return { error: entero ? 'Escribe un número entero de 0 o más.' : 'Escribe un número de 0 o más.' };
   return Number.isFinite(n) ? { n } : { error: 'Ese número es demasiado grande.' };
 }
 

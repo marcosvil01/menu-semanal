@@ -2,26 +2,22 @@ import { leerPreciosPersonales, type Catalogo, type Cadena, type Ingrediente, ty
 import { euros } from '../textos';
 import type { EstadoApp } from './estado';
 import { cantidadConUnidad } from './lista';
+import { leerNumero } from './numeros';
 
 const MAX_EUROS = 1000; // el mismo tope que validan el estado y el archivo del lector
 const MAX_ENVASE = 1_000_000;
 
 /** Euros escritos a mano ("1,35", "1.35", "2"): mayor que 0, menos de 1000 y a lo sumo 2 decimales. */
 export function leerEuros(texto: string): number | null {
-  const t = texto.trim().replace(',', '.');
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
-  const n = Number(t);
-  return n > 0 && n < MAX_EUROS ? n : null;
+  const n = leerNumero(texto, { decimales: 2 });
+  return n !== null && n > 0 && n < MAX_EUROS ? n : null;
 }
 
-/** Cantidad del envase en la unidad del ingrediente: mayor que 0 (entero en `ud`), con coma o punto. Error en español si no vale. */
+/** Cantidad del envase en la unidad del ingrediente: mayor que 0 (entero en `ud`). Error en español si no vale. */
 export function leerEnvase(texto: string, unidad: Ingrediente['unidad']): { n: number } | { error: string } {
-  const t = texto.trim().replace(',', '.');
-  if (unidad === 'ud' ? !/^\d+$/.test(t) : !/^\d+(\.\d+)?$/.test(t)) {
-    return { error: unidad === 'ud' ? 'Escribe un número entero mayor que 0.' : 'Escribe un número mayor que 0.' };
-  }
-  const n = Number(t);
-  if (!(n > 0)) return { error: unidad === 'ud' ? 'Escribe un número entero mayor que 0.' : 'Escribe un número mayor que 0.' };
+  const entero = unidad === 'ud';
+  const n = leerNumero(texto, { entero, max: Infinity });
+  if (n === null || !(n > 0)) return { error: entero ? 'Escribe un número entero mayor que 0.' : 'Escribe un número mayor que 0.' };
   return n < MAX_ENVASE ? { n } : { error: 'Ese número es demasiado grande.' };
 }
 

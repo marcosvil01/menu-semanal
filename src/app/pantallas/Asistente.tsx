@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ALERGENOS, REGLAS_DIETA, racionPorEdad, type AlergenoId, type Cadena, type DietaId, type Franja, type Persona } from '../../core';
 import { CADENAS, type EstadoApp } from '../datos/estado';
+import { leerNumero } from '../datos/numeros';
 import { ALERGENO_NOMBRE, CADENA_NOMBRE, DIAS, DIETA_NOMBRE, FRANJA_NOMBRE } from '../textos';
 import { Boton } from '../ui/Boton';
 import { Campo } from '../ui/Campo';
@@ -17,9 +18,8 @@ const grupo = 'flex flex-col gap-1 border-0 p-0 min-w-0';
 
 /** Euros escritos a mano ("60", "72,50"): null si está vacío (sin límite), undefined si no es un número de 0 o más. */
 function leerPresupuesto(texto: string): number | null | undefined {
-  const t = texto.trim();
-  if (t === '') return null;
-  return /^\d+([.,]\d+)?$/.test(t) ? Number(t.replace(',', '.')) : undefined;
+  if (texto.trim() === '') return null;
+  return leerNumero(texto, { min: 0 }) ?? undefined;
 }
 
 const alternar = <T,>(lista: T[], v: T, on: boolean) => (on ? [...lista.filter((x) => x !== v), v] : lista.filter((x) => x !== v));

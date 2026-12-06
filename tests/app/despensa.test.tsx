@@ -112,7 +112,10 @@ test("leerCantidad: coma o punto, ≥ 0, sin decimales en ud", () => {
   expect(leerCantidad("0", "ud")).toEqual({ n: 0 });
   expect(leerCantidad("3", "ud")).toEqual({ n: 3 });
   for (const malo of ["", "abc", "-1", "1,5", "1e3", "1,2,3"]) expect(leerCantidad(malo, "ud")).toHaveProperty("error");
-  expect(leerCantidad("9".repeat(400), "g")).toHaveProperty("error");
+  expect(leerCantidad("9".repeat(400), "g")).toEqual({ error: "Ese número es demasiado grande." });
+  expect(leerCantidad("1.000", "g")).toEqual({ n: 1000 }); // punto de miles
+  expect(leerCantidad("1.000", "ud")).toEqual({ n: 1000 });
+  expect(leerCantidad("1.5", "ud")).toEqual({ error: "Escribe un número entero de 0 o más." });
 });
 
 test("«Caduca pronto» llega a la entrada del generador", async () => {

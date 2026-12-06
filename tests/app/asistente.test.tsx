@@ -203,3 +203,13 @@ test("un presupuesto que no es un número da error bajo el campo y no deja termi
   await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
   expect(onTerminar.mock.calls[0][0].ajustes.presupuesto).toBe(72.5);
 });
+
+test("el presupuesto lee el punto de miles: 1.000 son mil euros", async () => {
+  const { onTerminar, u } = preparar();
+  await u.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana");
+  await u.type(screen.getByRole("spinbutton", { name: "Edad" }), "34");
+  await siguiente(u); await siguiente(u); await siguiente(u);
+  await u.type(screen.getByRole("textbox", { name: "Presupuesto semanal (€)" }), "1.000");
+  await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
+  expect(onTerminar.mock.calls[0][0].ajustes.presupuesto).toBe(1000);
+});
