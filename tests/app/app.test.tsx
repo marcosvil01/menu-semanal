@@ -174,6 +174,15 @@ test("Ya tengo una copia: desde el asistente vacío, cargar una copia válida ll
   expect(escribir.mock.lastCall?.[0].personas.map((p) => p.nombre)).toEqual(["Marta"]);
 });
 
+test("Ya tengo una copia: al cargarla, el foco va al encabezado de Semana (no se pierde en body)", async () => {
+  const { u } = preparar(undefined);
+  await screen.findByText("Paso 1 de 4");
+  await u.upload(screen.getByLabelText("Ya tengo una copia"), archivoJson(copiaDeMarta()));
+  await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cargar copia" }));
+  await screen.findByRole("link", { name: "Yogur con miel" });
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Semana" }))); // efecto pasivo
+});
+
 test("Ya tengo una copia: un archivo no válido se rechaza y el asistente sigue donde estaba", async () => {
   const { u, escribir } = preparar(undefined);
   await screen.findByText("Paso 1 de 4");

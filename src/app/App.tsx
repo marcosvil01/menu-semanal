@@ -73,6 +73,13 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
     const enlace = [...document.querySelectorAll<HTMLElement>("a[href]")].find((a) => a.getAttribute("href") === href);
     (enlace ?? titulo.current)?.focus();
   }, [receta, destino, sub]);
+  // Al cargar una copia desde el asistente este se desmonta con el foco dentro: se lleva al encabezado de Semana en cuanto entra la copia.
+  const enfocarSemana = useRef(false);
+  useEffect(() => {
+    if (!enfocarSemana.current) return;
+    enfocarSemana.current = false;
+    if (estado.asistenteHecho) titulo.current?.focus();
+  }, [copia]);
   const ir = (d: Destino) => { setRuta({ destino: d, receta: null, sub: null }); location.hash = HASH[d]; };
   const [vistos, setVistos] = useState(false);
   // Se aceptan una vez: el estado ya validado se guarda y los avisos no vuelven. Si no se pudo leer nada, no se pisa lo guardado con un estado vacío.
@@ -97,7 +104,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
         {avisos}
         <Asistente inicial={estado} onTerminar={terminar} onCancelar={editando ? () => setEditando(false) : undefined} enfocarAlMontar={editando || trasBorrar}
           // Solo la primera vez: al editar el hogar ya se llega a «Tus datos» desde Más.
-          copia={editando ? undefined : { cat, onCargar: (e) => { reemplazar(e); ir("Semana"); } }} />
+          copia={editando ? undefined : { cat, onCargar: (e) => { enfocarSemana.current = true; reemplazar(e); ir("Semana"); } }} />
         {versionNueva && <div aria-hidden className="h-20" />}
         <FranjaVersion />
       </>
