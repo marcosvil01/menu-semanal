@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import type { Catalogo, Resultado } from '../../core';
+import type { Catalogo, ComparacionSuper, Resultado } from '../../core';
 import type { Almacen } from '../datos/almacen';
 import { cadenasDe, entradaDesdeEstado, huecosDeAjustes, lunesDe } from '../datos/entrada';
 import { huellaHogar, type Clave, type EstadoApp } from '../datos/estado';
@@ -17,6 +17,9 @@ export interface ContextoApp {
   /** Repite la última generación (mismas fijadas). */
   reintentar(): Promise<void>;
   generando: boolean; fallo: FalloGenerar | null;
+  /** Compara los súpers de los ajustes con el estado actual. Una sola tarea del motor a la vez (generar o comparar): si ya hay una en marcha, o el estado se reemplazó mientras tanto, devuelve null. */
+  comparar(): Promise<ComparacionSuper[] | null>;
+  comparando: boolean;
 }
 
 const Contexto = createContext<ContextoApp | null>(null);
@@ -39,6 +42,7 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, pausado, child
   const [estado, setEstado] = useState(inicial);
   const [falloGuardar, setFalloGuardar] = useState(false);
   const [generando, setGenerando] = useState(false);
+  const [comparando, setComparando] = useState(false);
   const [fallo, setFallo] = useState<FalloGenerar | null>(null);
   const actual = useRef(inicial); // varios cambios seguidos parten del último, no del render anterior
   const ocupado = useRef(false);
@@ -90,8 +94,24 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, pausado, child
     }
   }, [motor, cat, hoy, cambiar]);
 
+  const comparar = useCallback(async (): Promise<ComparacionSuper[] | null> => {
+    if (ocupado.current) return null;
+    ocupado.current = true;
+    const mia = epoca.current;
+    setComparando(true);
+    try {
+      const e = actual.current;
+      const { cadenas: _, ...entrada } = entradaDesdeEstado(e, cat, hoy, []);
+      const r = await motor.comparar(entrada, e.ajustes.cadenas, e.ajustes.modoSupers);
+      return epoca.current === mia ? r : null;
+    } finally {
+      ocupado.current = false;
+      if (vivo.current) setComparando(false);
+    }
+  }, [motor, cat, hoy]);
+
   const reintentar = useCallback(() => generar(...ultima.current), [generar]);
-  const valor = useMemo(() => ({ estado, cat, motor, hoy, cambiar, reemplazar, generar, reintentar, generando, fallo }), [estado, cat, motor, hoy, cambiar, reemplazar, generar, reintentar, generando, fallo]);
+  const valor = useMemo(() => ({ estado, cat, motor, hoy, cambiar, reemplazar, generar, reintentar, generando, fallo, comparar, comparando }), [estado, cat, motor, hoy, cambiar, reemplazar, generar, reintentar, generando, fallo, comparar, comparando]);
   return (
     <Contexto value={valor}>
       {falloGuardar && <p role="alert" className="bg-superficie p-3 text-center text-sm text-aviso">No se han podido guardar los cambios en este navegador.</p>}

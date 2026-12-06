@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ComparacionSuper } from '../../core';
-import { entradaDesdeEstado, hayPreciosReales } from '../datos/entrada';
+import { hayPreciosReales } from '../datos/entrada';
 import { despensaTrasCompra, lineasPorSuper, lineas, mayuscula, sinPrecios, textoLista, type SeccionCompra } from '../datos/lista';
 import { useApp } from '../estado/contexto';
 import { CADENA_NOMBRE, euros } from '../textos';
 import { Boton } from '../ui/Boton';
 import { Dialogo } from '../ui/Dialogo';
 
-type Comparacion = { t: 'inactiva' } | { t: 'comparando' } | { t: 'fallo' } | { t: 'lista'; filas: string[] };
+type Comparacion = { t: 'inactiva' } | { t: 'fallo' } | { t: 'lista'; filas: string[] };
 
 const filaDe = (c: ComparacionSuper): string => {
   const quien = c.cadenas.map((x) => CADENA_NOMBRE[x]).join(' + ');
@@ -49,7 +49,7 @@ function Seccion({ s, id, nivel, tachados, onTachar }: { s: SeccionCompra; id: s
 }
 
 export function Compra() {
-  const { estado, cat, motor, hoy, cambiar, generando } = useApp();
+  const { estado, cat, cambiar, generando, comparar: compararSupers, comparando } = useApp();
   const [aviso, setAviso] = useState<'copiada' | 'noCopiada' | null>(null);
   const [confirmando, setConfirmando] = useState(false);
   const [comparacion, setComparacion] = useState<Comparacion>({ t: 'inactiva' });
@@ -79,11 +79,10 @@ export function Compra() {
     try { await navigator.clipboard.writeText(texto); setAviso('copiada'); } catch { setAviso('noCopiada'); }
   };
   const comparar = async () => {
-    setComparacion({ t: 'comparando' });
+    setComparacion({ t: 'inactiva' });
     try {
-      const { cadenas: _, ...entrada } = entradaDesdeEstado(estado, cat, hoy, []);
-      const r = await motor.comparar(entrada, estado.ajustes.cadenas, estado.ajustes.modoSupers);
-      setComparacion({ t: 'lista', filas: r.map(filaDe) });
+      const r = await compararSupers();
+      if (r) setComparacion({ t: 'lista', filas: r.map(filaDe) });
     } catch { setComparacion({ t: 'fallo' }); }
   };
   const reales = hayPreciosReales(estado);
@@ -122,9 +121,9 @@ export function Compra() {
 
         <section aria-labelledby="comparar-titulo" className="flex flex-col items-start gap-2">
           <h2 id="comparar-titulo" className="text-lg font-medium">Comparar súpers</h2>
-          <Boton variante="secundario" disabled={!reales || generando || comparacion.t === 'comparando'} onClick={() => void comparar()}>Comparar súpers</Boton>
+          <Boton variante="secundario" disabled={!reales || generando || comparando} onClick={() => void comparar()}>Comparar súpers</Boton>
           {!reales && <p className="text-sm text-tenue">Sin precios reales la comparación no es fiable.</p>}
-          <p role="status" aria-live="polite" className="text-tenue empty:hidden">{comparacion.t === 'comparando' && 'Comparando súpers…'}</p>
+          <p role="status" aria-live="polite" className="text-tenue empty:hidden">{comparando && 'Comparando súpers…'}</p>
           {comparacion.t === 'fallo' && (
             <div role="alert" className="flex flex-col items-start gap-2 text-peligro">
               <p>No se ha podido comparar.</p>

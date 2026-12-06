@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Almacen } from "../../src/app/datos/almacen";
@@ -191,4 +191,17 @@ test("con dos súpers la lista se agrupa por súper y por sección, y el texto c
 test("con un solo súper no hay encabezados de súper", () => {
   preparar(estado());
   expect(screen.queryByRole("heading", { name: /^En / })).toBeNull();
+});
+
+test("mientras se compara, Comparar súpers queda desactivado y generar no hace nada", async () => {
+  let sale!: (f: ComparacionSuper[]) => void;
+  const generar = vi.fn(async () => ({ ok: false as const, motivo: "error" as const, detalle: "x" }));
+  const { u, motor } = preparar(conPrecios(), () => new Promise((ok) => { sale = ok; }), generar);
+  await u.click(screen.getByRole("button", { name: "Comparar súpers" }));
+  expect((screen.getByRole("button", { name: "Comparar súpers" }) as HTMLButtonElement).disabled).toBe(true);
+  await u.click(screen.getByRole("button", { name: "Lanzar" }));
+  expect(generar).not.toHaveBeenCalled();
+  sale([]);
+  await waitFor(() => expect((screen.getByRole("button", { name: "Comparar súpers" }) as HTMLButtonElement).disabled).toBe(false));
+  expect(motor.comparar).toHaveBeenCalledOnce();
 });

@@ -6,10 +6,10 @@ import { expect, test, vi } from "vitest";
 import type { Almacen } from "../../src/app/datos/almacen";
 import { cadenasDe, entradaDesdeEstado } from "../../src/app/datos/entrada";
 import { ESTADO_INICIAL, type Clave, type EstadoApp, type SemanaGuardada } from "../../src/app/datos/estado";
-import { ProveedorApp } from "../../src/app/estado/contexto";
+import { ProveedorApp, useApp } from "../../src/app/estado/contexto";
 import type { Motor } from "../../src/app/motor/motor";
 import { Semana } from "../../src/app/pantallas/Semana";
-import { generarSemana, type EntradaGenerador, type Resultado } from "../../src/core";
+import { generarSemana, type ComparacionSuper, type EntradaGenerador, type Resultado } from "../../src/core";
 import { catalogo } from "../fixtures/catalogo";
 import { precios } from "../fixtures/precios";
 
@@ -525,4 +525,30 @@ test("en la hoja Mover, con el primer destino desactivado, Tab y Shift+Tab no sa
   expect(document.activeElement).toBe(botones[0]);
   await u.tab({ shift: true });
   expect(document.activeElement).toBe(botones[botones.length - 1]);
+});
+
+function Comparador() {
+  const { comparar, comparando } = useApp();
+  return <><button type="button" onClick={() => void comparar()}>Comparar a mano</button><p>{comparando ? "comparando sí" : "comparando no"}</p></>;
+}
+
+test("mientras se compara, Rehacer, Cambiar, Como fuera, Mover y Volver a planificar quedan desactivados y generar no hace nada", async () => {
+  let sale!: (f: ComparacionSuper[]) => void;
+  const generar = vi.fn(async (_: EntradaGenerador) => buena as Resultado);
+  const motor: Motor = { generar, comparar: () => new Promise((ok) => { sale = ok; }), cerrar() {} };
+  const e = estadoInicial();
+  e.ajustes.comidas.cena[3] = true;
+  e.semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, fuera: ["3-cena"], tachados: [], comprada: false };
+  const alm: Almacen = { leer: async () => undefined, escribir: async () => {}, borrar: async () => {} };
+  render(<ProveedorApp motor={motor} almacen={alm} cat={catalogo} hoy="2026-12-06" inicial={e}><Semana /><Comparador /></ProveedorApp>);
+  const u = userEvent.setup();
+  await u.click(screen.getByRole("button", { name: "Comparar a mano" }));
+  expect(screen.getByText("comparando sí")).toBeTruthy();
+  for (const nombre of ["Rehacer lo no fijado", "Cambiar", "Como fuera", "Mover", "Volver a planificar"]) {
+    for (const b of screen.getAllByRole("button", { name: nombre })) expect((b as HTMLButtonElement).disabled, nombre).toBe(true);
+  }
+  sale([]);
+  await screen.findByText("comparando no");
+  expect((screen.getByRole("button", { name: "Rehacer lo no fijado" }) as HTMLButtonElement).disabled).toBe(false);
+  expect(generar).not.toHaveBeenCalled();
 });

@@ -108,7 +108,8 @@ function HojaMover({ desde, semana, onElegir, onCerrar }: { desde: Clave; semana
 }
 
 export function Semana() {
-  const { estado, cat, hoy, cambiar, generar, reintentar, generando, fallo } = useApp();
+  const { estado, cat, hoy, cambiar, generar, reintentar, generando, comparando, fallo } = useApp();
+  const ocupado = generando || comparando; // el motor hace una sola cosa a la vez
   const [cambiando, setCambiando] = useState<Clave | null>(null);
   const [moviendo, setMoviendo] = useState<Clave | null>(null);
   const enfocarTrasMover = useRef(false);
@@ -178,10 +179,10 @@ export function Semana() {
       {fallo && (
         <div role="alert" className="flex flex-col items-start gap-2 rounded-2xl bg-superficie p-3 text-peligro">
           <p>{fallo.texto}</p>
-          {fallo.reintentar && <Boton variante="secundario" disabled={generando} onClick={() => void reintentar()}>Reintentar</Boton>}
+          {fallo.reintentar && <Boton variante="secundario" disabled={ocupado} onClick={() => void reintentar()}>Reintentar</Boton>}
         </div>
       )}
-      {!semana && <Boton disabled={generando} onClick={() => void generar({})} className="self-start">Crear la semana</Boton>}
+      {!semana && <Boton disabled={ocupado} onClick={() => void generar({})} className="self-start">Crear la semana</Boton>}
 
       {resultado && semana && (
         <>
@@ -193,7 +194,7 @@ export function Semana() {
             <p className="text-sm text-tenue">{CATEGORIA_NOMBRE.legumbre} {contar('legumbre')} · {CATEGORIA_NOMBRE.pescado} {contar('pescado')}</p>
             {avisos.length > 0 && <ul className="list-disc pl-5 text-sm text-aviso">{avisos.map((a) => <li key={a}>{a}</li>)}</ul>}
           </div>
-          <Boton variante="secundario" disabled={generando} onClick={() => void generar(semana.fijadas)} className="self-start">Rehacer lo no fijado</Boton>
+          <Boton variante="secundario" disabled={ocupado} onClick={() => void generar(semana.fijadas)} className="self-start">Rehacer lo no fijado</Boton>
 
           {DIAS.map((dia, i) => {
             // Comidas del día y huecos que se comen fuera, por franja.
@@ -214,7 +215,7 @@ export function Semana() {
                           <p className="text-sm text-tenue">{FRANJA_NOMBRE[franja]}</p>
                           <p id={`nombre-${clave}`} className="font-medium">Fuera de casa</p>
                           <div className="flex gap-2 pt-1">
-                            <Boton variante="secundario" disabled={generando} aria-describedby={`nombre-${clave}`} onClick={() => volverAPlanificar(clave)}>Volver a planificar</Boton>
+                            <Boton variante="secundario" disabled={ocupado} aria-describedby={`nombre-${clave}`} onClick={() => volverAPlanificar(clave)}>Volver a planificar</Boton>
                           </div>
                         </li>
                       );
@@ -243,9 +244,9 @@ export function Semana() {
                           {!tandas.has(clave) && (
                             <Boton variante="secundario" disabled={generando} aria-pressed={fijada} aria-describedby={`nombre-${clave}`} onClick={() => alternar(c)}>{fijada ? 'Soltar' : 'Fijar'}</Boton>
                           )}
-                          <Boton variante="secundario" disabled={generando} aria-describedby={`nombre-${clave}`} onClick={() => setCambiando(clave)}>Cambiar</Boton>
-                          {!tandas.has(clave) && <Boton variante="secundario" disabled={generando} aria-describedby={`nombre-${clave}`} onClick={() => setMoviendo(clave)}>Mover</Boton>}
-                          <Boton variante="secundario" disabled={generando} aria-describedby={`nombre-${clave}`} onClick={() => comoFuera(clave)}>Como fuera</Boton>
+                          <Boton variante="secundario" disabled={ocupado} aria-describedby={`nombre-${clave}`} onClick={() => setCambiando(clave)}>Cambiar</Boton>
+                          {!tandas.has(clave) && <Boton variante="secundario" disabled={ocupado} aria-describedby={`nombre-${clave}`} onClick={() => setMoviendo(clave)}>Mover</Boton>}
+                          <Boton variante="secundario" disabled={ocupado} aria-describedby={`nombre-${clave}`} onClick={() => comoFuera(clave)}>Como fuera</Boton>
                         </div>
                       </li>
                     );
