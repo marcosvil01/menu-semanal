@@ -27,7 +27,7 @@ function Copia() {
     a.href = url;
     a.download = `menu-semanal-${hoy}.json`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 0); // Safari necesita que la descarga empiece antes de soltar la URL
   };
 
   const cargar = async (ev: ChangeEvent<HTMLInputElement>) => {
@@ -42,6 +42,7 @@ function Copia() {
       if (texto === null) { setFallos([MSG_ARCHIVO_ILEGIBLE]); return; }
       const r = importarEstado(texto, cat);
       if (r.estado === null) setFallos(r.errores);
+      else if (r.estado.personas.length === 0 || !r.estado.asistenteHecho) setFallos(['Esta copia no tiene personas: no se carga.']); // dejaría la app en el asistente y borraría lo que hay
       else setPendiente({ estado: r.estado, errores: r.errores });
     } finally {
       entrada.value = ''; // permite elegir el mismo archivo otra vez

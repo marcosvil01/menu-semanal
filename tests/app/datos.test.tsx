@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "../../src/app/App";
@@ -60,11 +60,12 @@ test("descargar crea un enlace menu-semanal-<hoy>.json con la copia, lo pulsa y 
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { pulsados.push({ download: this.download, href: this.href }); });
   const e = hecho({ semana: semana() });
   const { u } = preparar(e);
-  await u.click(screen.getByRole("button", { name: "Descargar copia" }));
+  fireEvent.click(screen.getByRole("button", { name: "Descargar copia" }));
+  expect(revocar).not.toHaveBeenCalled(); // diferido: Safari aún no ha empezado la descarga
   expect(pulsados).toEqual([{ download: "menu-semanal-2026-12-06.json", href: "blob:falso" }]);
   expect(blob!.type).toBe("application/json");
   expect(await blob!.text()).toBe(exportarEstado(e, "2026-12-06"));
-  expect(revocar).toHaveBeenCalledWith("blob:falso");
+  await waitFor(() => expect(revocar).toHaveBeenCalledWith("blob:falso"));
 });
 
 test("cargar una copia válida pide confirmar y solo entonces reemplaza el estado", async () => {
@@ -94,6 +95,17 @@ test("Review Focus 1: una semana que incumple la alergia de una persona del arch
   const estado = screen.getByRole("status");
   expect(estado.textContent).toContain("Copia cargada.");
   expect(estado.textContent).toContain("Se ha descartado la semana guardada");
+});
+
+test("una copia sin personas o con el asistente sin hacer se rechaza y no toca nada", async () => {
+  const { u, escribir } = preparar(hecho());
+  await subir(u, archivo(exportarEstado(hecho({ personas: [] }), "2026-12-01")));
+  expect((await screen.findByRole("alert")).textContent).toBe("Esta copia no tiene personas: no se carga.");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await subir(u, archivo(exportarEstado(hecho({ asistenteHecho: false }), "2026-12-01")));
+  await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Esta copia no tiene personas: no se carga."));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(escribir).not.toHaveBeenCalled();
 });
 
 test("un archivo ilegible muestra los errores y no toca nada", async () => {
@@ -148,14 +160,15 @@ test("en la app: Más enlaza a Tus datos, sigue activo y Volver lleva a Más", a
   expect(screen.getByRole("link", { name: "Tus datos" })).toBeTruthy();
 });
 
-test("en la app: una copia sin asistente hecho devuelve al asistente", async () => {
+test("en la app: una copia sin asistente hecho se rechaza y no saca de Tus datos", async () => {
   const almacen: Almacen = { leer: async () => hecho(), escribir: async () => {}, borrar: async () => {} };
   render(<App motor={motor} almacen={almacen} cargarCatalogo={async () => catalogo} hoy="2026-12-06" />);
   const u = userEvent.setup();
   location.hash = "#mas/datos";
   await screen.findByRole("heading", { level: 1, name: "Tus datos" });
   await subir(u, archivo(exportarEstado({ ...structuredClone(ESTADO_INICIAL), asistenteHecho: false }, "2026-12-01")));
-  await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cargar copia" }));
-  await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "Tus datos" })).toBeNull());
-  expect(screen.queryByRole("navigation", { name: "Navegación principal" })).toBeNull();
+  expect((await screen.findByRole("alert")).textContent).toBe("Esta copia no tiene personas: no se carga.");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("heading", { level: 1, name: "Tus datos" })).toBeTruthy();
+  expect(screen.getByRole("navigation", { name: "Navegación principal" })).toBeTruthy();
 });
