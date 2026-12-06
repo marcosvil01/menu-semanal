@@ -91,4 +91,36 @@ describe('crearMotor', () => {
     await visto;
     motor.cerrar();
   });
+
+  it('tras el tope, los demás pendientes se rechazan igual y el siguiente pedido usa un Worker nuevo', async () => {
+    vi.useFakeTimers();
+    FalsoWorker.callar = true;
+    const motor = crearMotor(fabrica);
+    const p = motor.generar(entrada);
+    await vi.advanceTimersByTimeAsync(10_000);
+    const q = motor.generar(entrada);
+    const vistos = [p, q].map((x) => expect(x).rejects.toThrow('El optimizador ha tardado demasiado.'));
+    await vi.advanceTimersByTimeAsync(20_000);
+    await Promise.all(vistos);
+    expect(FalsoWorker.creados[0]!.terminado).toBe(true);
+    FalsoWorker.callar = false;
+    vi.useRealTimers();
+    expect((await motor.generar(entrada)).ok).toBe(true);
+    expect(FalsoWorker.creados).toHaveLength(2);
+    motor.cerrar();
+  }, 30_000);
+
+  it('ignora eventos de un Worker que ya no es el actual', async () => {
+    FalsoWorker.callar = true;
+    const motor = crearMotor(fabrica);
+    const p = motor.generar(entrada);
+    const viejo = FalsoWorker.creados[0]!;
+    viejo.onerror?.(new Event('error'));
+    await expect(p).rejects.toThrow('No se ha podido preparar el optimizador.');
+    FalsoWorker.callar = false;
+    const q = motor.generar(entrada);
+    viejo.onerror?.(new Event('error')); // tardío: no debe tumbar el Worker nuevo
+    expect((await q).ok).toBe(true);
+    motor.cerrar();
+  }, 30_000);
 });

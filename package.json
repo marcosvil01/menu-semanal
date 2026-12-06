@@ -8,8 +8,8 @@
     "catalogo": "tsx scripts/build-catalog.ts",
     "precios": "tsx scripts/precios.ts",
     "candidatos": "tsx scripts/candidatos.ts",
-    "dev": "pnpm catalogo && tsx scripts/copiar-highs.ts && vite",
-    "build": "pnpm catalogo && tsx scripts/copiar-highs.ts && vite build",
+    "dev": "pnpm catalogo && vite",
+    "build": "pnpm catalogo && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.app.json"
   },

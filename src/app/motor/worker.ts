@@ -1,7 +1,8 @@
 /// <reference lib="webworker" />
+import urlWasm from 'highs/runtime?url';
 import { configurarHighs } from '../../core';
 import { atender, type Pedido } from './protocolo';
 
-configurarHighs({ locateFile: () => new URL(import.meta.env.BASE_URL + 'highs.wasm', self.location.origin).href });
+configurarHighs({ locateFile: () => urlWasm });
 
 self.onmessage = async (e: MessageEvent<Pedido>) => { self.postMessage(await atender(e.data)); };
