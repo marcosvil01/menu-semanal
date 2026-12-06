@@ -1,13 +1,16 @@
 import { costeRacionCompleto, type Catalogo, type ComidaPlan } from '../../core';
 import { DIAS, euros, FRANJA_NOMBRE } from '../textos';
 import { clavesDeTandas } from './alternativas';
-import { cadenasDe, entradaDesdeEstado } from './entrada';
+import { cadenasDe, entradaDesdeEstado, hayPreciosReales } from './entrada';
 import type { Ajustes, Clave, EstadoApp, SemanaGuardada } from './estado';
 import { claveDe } from './receta';
 
 /** Coste de una ración con el euro/unidad más barato de cada ingrediente, o null si falta algún precio (nunca se rellena con penalizaciones). Usa los súpers con los que se hizo la semana. */
 export const costeRacionDeSemana = (e: EstadoApp, cat: Catalogo, hoy: string) =>
   costeRacionCompleto(entradaDesdeEstado(e, cat, hoy, e.semana?.cadenas ?? cadenasDe(e.ajustes)));
+
+/** Un coste con su etiqueta: sin precios reales (del lector o tuyos) la cifra es orientativa. */
+export const textoCoste = (e: EstadoApp, valor: number): string => (hayPreciosReales(e) ? euros(valor) : `${euros(valor)} (orientativo)`);
 
 /** Raciones que se cocinan en una comida: la suma de las de sus comensales. */
 export const racionesDe = (c: ComidaPlan): number => c.comensales.reduce((s, m) => s + m.racion, 0);
@@ -20,7 +23,7 @@ export function porQue(comida: ComidaPlan, e: EstadoApp, cat: Catalogo, hoy: str
   const frases: string[] = [];
   if (receta) {
     const coste = costeRacionDeSemana(e, cat, hoy)(receta);
-    if (coste !== null) frases.push(`Cuesta ${euros(coste)} por ración`);
+    if (coste !== null) frases.push(`Cuesta ${textoCoste(e, coste)} por ración`);
     const ingredientes = new Map(cat.ingredientes.map((i) => [i.id, i]));
     const mes = Number(hoy.slice(5, 7));
     const nombres = (ok: (id: string) => boolean) => [...new Set(receta.ingredientes.map((l) => l.ingrediente).filter(ok))].map((id) => ingredientes.get(id)?.nombre ?? id);
@@ -61,6 +64,9 @@ export function puedeMover(semana: SemanaGuardada, cat: Catalogo, ajustes: Ajust
   return { ok: true };
 }
 
+const ORDEN_FRANJA: Record<ComidaPlan['franja'], number> = { desayuno: 0, comida: 1, cena: 2 };
+const porFecha = (a: ComidaPlan, b: ComidaPlan) => a.dia - b.dia || ORDEN_FRANJA[a.franja] - ORDEN_FRANJA[b.franja];
+
 /** Intercambia la comida de `desde` con la de `hasta` (o la lleva a un hueco vacío). Mismas recetas y comensales: la compra y el coste no cambian. Las fijadas se mueven con su comida. */
 export function mover(semana: SemanaGuardada, desde: Clave, hasta: Clave): SemanaGuardada {
   const [dia, franja] = hasta.split('-') as [string, ComidaPlan['franja']];
@@ -76,7 +82,7 @@ export function mover(semana: SemanaGuardada, desde: Clave, hasta: Clave): Seman
   if (semana.fijadas[hasta] !== undefined) fijadas[desde] = semana.fijadas[hasta];
   return {
     ...semana, fijadas,
-    resultado: { ...semana.resultado, comidas: semana.resultado.comidas.map((c) => ({ ...c, ...lugar(c) })) },
+    resultado: { ...semana.resultado, comidas: semana.resultado.comidas.map((c) => ({ ...c, ...lugar(c) })).sort(porFecha) },
   };
 }
 

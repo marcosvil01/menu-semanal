@@ -5,7 +5,7 @@ import { alternativas, clavesDeTandas, fijadasParaCambio, fijadasParaFuera } fro
 import { hayPreciosReales } from '../datos/entrada';
 import { claveDe } from '../datos/receta';
 import { sinPrecios } from '../datos/lista';
-import { costeRacionDeSemana, mover, porQue, puedeMover, racionesDe, textoRaciones } from '../datos/semana';
+import { costeRacionDeSemana, mover, porQue, puedeMover, racionesDe, textoCoste, textoRaciones } from '../datos/semana';
 import type { Clave, SemanaGuardada } from '../datos/estado';
 import { useApp } from '../estado/contexto';
 import { CATEGORIA_NOMBRE, DIAS, euros, FRANJA_NOMBRE, sinCentimos } from '../textos';
@@ -89,15 +89,16 @@ function HojaMover({ desde, semana, onElegir, onCerrar }: { desde: Clave; semana
     <Dialogo titulo={`Mover ${quien ? nombre(quien) : 'la comida'}`} onCerrar={onCerrar}>
       <ul className="flex max-h-[60dvh] flex-col gap-2 overflow-y-auto">
         {destinos.map(({ clave, dia, franja, hay, valido }) => (
-          <li key={clave}>
+          <li key={clave} className="flex flex-col gap-1">
+            {/* Los que no valen siguen a la vista y en el orden del teclado, con su motivo enlazado; pulsarlos no hace nada. */}
             <button
-              type="button" disabled={!valido.ok} onClick={() => onElegir(clave)}
-              className="flex min-h-11 w-full flex-col items-start rounded-2xl bg-superficie px-4 py-2 text-left focus-visible:outline-2 focus-visible:outline-acento disabled:opacity-60"
+              type="button" aria-disabled={!valido.ok} aria-describedby={valido.ok ? undefined : `motivo-${clave}`} onClick={() => valido.ok && onElegir(clave)}
+              className="flex min-h-11 w-full flex-col items-start rounded-2xl bg-superficie px-4 py-2 text-left border border-transparent focus-visible:outline-2 focus-visible:outline-acento aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:border-tenue"
             >
               <span className="font-medium">{dia} · {FRANJA_NOMBRE[franja].toLowerCase()}</span>
               <span className="text-sm text-tenue">{hay ? nombre(hay) : semana.fuera.includes(clave) ? 'Fuera de casa' : 'Hueco libre'}</span>
-              {!valido.ok && <span className="text-sm text-aviso">{valido.motivo}</span>}
             </button>
+            {!valido.ok && <p id={`motivo-${clave}`} className="px-4 text-sm text-aviso">{valido.motivo}</p>}
           </li>
         ))}
       </ul>
@@ -222,22 +223,22 @@ export function Semana() {
                     const clave = claveDe(c);
                     const fijada = semana.fijadas[clave] !== undefined;
                     const raciones = racionesDe(c);
-                    const coste = receta ? costeRacion(receta) : null;
+                    const coste = receta && !c.sobrasDe ? costeRacion(receta) : null; // la tanda se cuenta entera en el hueco que cocina
                     const motivos = porQue(c, estado, cat, hoy);
                     return (
                       <li key={clave} className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
                         <p className="text-sm text-tenue">{FRANJA_NOMBRE[c.franja]}</p>
                         <p id={`nombre-${clave}`} className="font-medium"><a href={`#receta/${clave}`} className="inline-flex min-h-11 items-center underline decoration-from-font underline-offset-4 focus-visible:outline-2 focus-visible:outline-acento">{receta?.nombre ?? c.receta}</a></p>
-                        <p className="text-sm text-tenue"><span>{textoRaciones(raciones)}</span>{coste !== null && <> · <span>{euros(coste * raciones)}</span></>}</p>
+                        <p className="text-sm text-tenue"><span>{textoRaciones(raciones)}</span>{coste !== null && <> · <span>{textoCoste(estado, coste * raciones)}</span></>}{c.sobrasDe && <> · <span>Ya contado en el {DIAS[c.sobrasDe.dia]!.toLowerCase()}</span></>}</p>
                         {c.sobrasDe && <p className="text-sm text-tenue">Sobras del {DIAS[c.sobrasDe.dia]!.toLowerCase()}</p>}
                         {frasesAlergenos(c, receta, cat).map((f) => <p key={f} className="text-sm">{f}</p>)}
                         {tandas.has(clave) && <p className="text-sm text-tenue">Se cocina una vez para dos comidas.</p>}
-                        <details className="text-sm">
-                          <summary className="flex min-h-11 cursor-pointer items-center focus-visible:outline-2 focus-visible:outline-acento">¿Por qué este plato?</summary>
-                          {motivos.length > 0
-                            ? <ul className="list-disc pl-5">{motivos.map((m) => <li key={m}>{m}</li>)}</ul>
-                            : <p className="text-tenue">Cumple vuestras restricciones y el tiempo que tienes ese día.</p>}
-                        </details>
+                        {motivos.length > 0 && (
+                          <details className="text-sm">
+                            <summary className="flex min-h-11 cursor-pointer items-center focus-visible:outline-2 focus-visible:outline-acento">¿Por qué este plato?</summary>
+                            <ul className="list-disc pl-5">{motivos.map((m) => <li key={m}>{m}</li>)}</ul>
+                          </details>
+                        )}
                         <div className="flex flex-wrap gap-2 pt-1">
                           {!tandas.has(clave) && (
                             <Boton variante="secundario" disabled={generando} aria-pressed={fijada} aria-describedby={`nombre-${clave}`} onClick={() => alternar(c)}>{fijada ? 'Soltar' : 'Fijar'}</Boton>

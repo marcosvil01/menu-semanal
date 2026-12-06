@@ -340,20 +340,37 @@ const conSemana = (extra: Partial<EstadoApp> = {}): EstadoApp => {
 // Cada comida es un <li> con su enlace a la receta: así se llega a sus botones sin depender del orden.
 const tarjeta = (clave: string) => (document.querySelector(`a[href="#receta/${clave}"]`) as HTMLElement).closest("li") as HTMLElement;
 
-test("cada comida dice sus raciones y, con precio completo, lo que cuesta; sin precios no hay coste", () => {
-  preparar([], conSemana({ preciosPersonales: precios }));
-  expect(screen.getAllByText("1 ración")).toHaveLength(7);
-  const costes = screen.getAllByText(/^\d+,\d{2} €$/);
-  expect(costes.length).toBeGreaterThan(0);
+const precio = (ingrediente: string) => ({ cadena: "aldi" as const, ingrediente, euros: 1, cantidad: 1000, fecha: "2026-12-01" });
+const DE_LENTEJAS = ["lentejas", "zanahoria", "cebolla", "ajo", "tomate", "aceite_oliva", "sal"];
+
+test("cada comida dice sus raciones y, con precio completo, lo que cuesta (por sus raciones); sin precios no hay coste", () => {
+  // Lentejas (el lunes cocina la tanda: 2 raciones, a 0,37 € cada una) con precio de todos sus ingredientes; el resto no tiene precio completo.
+  const e = conSemana({ preciosUsuario: DE_LENTEJAS.map(precio) });
+  e.semana = { ...e.semana!, resultado: { ...buena, comidas: buena.comidas.map((c) => (c.dia === 0 ? { ...c, comensales: [{ persona: "ana", variante: "base", racion: 2 }] } : c)) } };
+  preparar([], e);
+  expect(within(tarjeta("0-comida")).getByText("2 raciones")).toBeTruthy();
+  expect(within(tarjeta("0-comida")).getByText("0,73 €")).toBeTruthy(); // 0,365 × 2 (se redondea al final): el origen ya incluye las dos comidas
+  const domingo = tarjeta("6-comida");
+  expect(within(domingo).getByText("1 ración")).toBeTruthy();
+  expect(within(domingo).getByText("Ya contado en el lunes")).toBeTruthy();
+  expect(within(domingo).queryByText(/^\d+,\d{2} €$/)).toBeNull(); // las sobras no cuentan dos veces (el «Cuesta … por ración» del desplegable es por ración)
+  expect(screen.queryAllByText(/^\d+,\d{2} €/)).toHaveLength(1); // las demás recetas no tienen precio completo
   cleanup();
   preparar([], conSemana());
   expect(screen.getAllByText("1 ración")).toHaveLength(7);
-  expect(screen.queryAllByText(/^\d+,\d{2} €$/)).toHaveLength(0);
+  expect(screen.queryAllByText(/\d,\d{2} €/).filter((n) => n.closest("li"))).toHaveLength(0);
+});
+
+test("sin precios reales, el coste de la comida lleva la etiqueta «orientativo»", () => {
+  const cat = { ...catalogo, ingredientes: catalogo.ingredientes.map((i) => (DE_LENTEJAS.includes(i.id) ? { ...i, precioOrientativo: { euros: 1, cantidad: 1000, fecha: "2026-12-01" } } : i)) };
+  preparar([], conSemana(), undefined, <Semana />, cat);
+  expect(within(tarjeta("0-comida")).getByText("0,37 € (orientativo)")).toBeTruthy();
 });
 
 test("«¿Por qué este plato?» es un desplegable con las frases de porQue", async () => {
   const { u } = preparar([], conSemana({ preciosPersonales: precios, despensa: { merluza: 300 } }));
-  expect(screen.getAllByText("¿Por qué este plato?")).toHaveLength(7);
+  expect(screen.getAllByText("¿Por qué este plato?")).toHaveLength(6);
+  expect(tarjeta("3-comida").querySelector("details")).toBeNull(); // sin nada que decir (el pollo no tiene precio completo), no hay desplegable
   const detalles = tarjeta("1-comida").querySelector("details")!;
   expect(detalles.open).toBe(false);
   await u.click(within(tarjeta("1-comida")).getByText("¿Por qué este plato?"));
@@ -399,16 +416,21 @@ test("Mover: la hoja lista los huecos y desactiva los que no valen con su motivo
   const { generar, escribir, u } = preparar([], conSemana());
   await u.click(within(tarjeta("1-comida")).getByRole("button", { name: "Mover" }));
   const hoja = screen.getByRole("dialog");
-  const boton = (dia: string) => within(hoja).getByRole("button", { name: new RegExp(`^${dia}`) }) as HTMLButtonElement;
-  // la merluza (35 min) no cabe el miércoles (30 min entre semana): desactivado y con su motivo
-  expect(boton("Miércoles").disabled).toBe(true);
-  expect(within(boton("Miércoles")).getByText("Merluza al horno con patatas tarda 35 min y ese día tienes 30.")).toBeTruthy();
+  const boton = (dia: string) => within(hoja).getByRole("button", { name: new RegExp(`^${dia}`) });
+  const desactivado = (b: HTMLElement) => b.getAttribute("aria-disabled") === "true";
+  const motivo = (b: HTMLElement) => document.getElementById(b.getAttribute("aria-describedby") ?? "")?.textContent;
+  // la merluza (35 min) no cabe el miércoles (30 min entre semana): sigue a la vista, desactivado y con su motivo enlazado
+  expect(desactivado(boton("Miércoles"))).toBe(true);
+  expect(motivo(boton("Miércoles"))).toBe("Merluza al horno con patatas tarda 35 min y ese día tienes 30.");
   // el lunes y el domingo son una tanda
-  expect(boton("Lunes").disabled).toBe(true);
-  expect(boton("Domingo").disabled).toBe(true);
-  expect(within(hoja).getAllByText("Las comidas de una tanda no se pueden mover.")).toHaveLength(2);
+  for (const dia of ["Lunes", "Domingo"]) { expect(desactivado(boton(dia))).toBe(true); expect(motivo(boton(dia))).toBe("Las comidas de una tanda no se pueden mover."); }
+  // pulsar uno desactivado no hace nada
+  await u.click(boton("Miércoles"));
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  expect(escribir).not.toHaveBeenCalled();
   // el sábado (60 min) sí
-  expect(boton("Sábado").disabled).toBe(false);
+  expect(desactivado(boton("Sábado"))).toBe(false);
+  expect(boton("Sábado").getAttribute("aria-describedby")).toBeNull();
   await u.click(boton("Sábado"));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(generar).not.toHaveBeenCalled(); // mover no regenera
@@ -470,3 +492,37 @@ test("Como fuera en el origen de una tanda, con el optimizador real: la otra mit
   expect(guardada.resultado.avisos.filter((a) => a.startsWith("No hemos podido poner"))).toEqual([]);
   expect(screen.getAllByText("Fuera de casa")).toHaveLength(1);
 }, 60_000);
+
+test("Como fuera con un motor que falla: fuera no cambia, no sale «Fuera de casa» y Reintentar repite la petición con fuera", async () => {
+  const { generar, escribir, u } = preparar([new Error("Se rompió el worker.")], conSemana());
+  await u.click(within(tarjeta("1-comida")).getByRole("button", { name: "Como fuera" }));
+  expect(await screen.findByText("No hemos podido preparar la semana. Se rompió el worker.")).toBeTruthy();
+  expect(screen.queryByText("Fuera de casa")).toBeNull();
+  expect(escribir).not.toHaveBeenCalled(); // la semana guardada sigue siendo la de antes, con su fuera: []
+  expect(within(tarjeta("1-comida")).getByRole("link", { name: "Merluza al horno con patatas" })).toBeTruthy();
+
+  await u.click(screen.getByRole("button", { name: "Reintentar" }));
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  expect(generar).toHaveBeenCalledTimes(2);
+  expect(generar.mock.calls[1]![0].huecos.some((h) => h.dia === 1)).toBe(false); // el reintento también deja el martes fuera
+  expect((escribir.mock.calls.at(-1) as unknown as [EstadoApp])[0].semana!.fuera).toEqual(["1-comida"]);
+});
+
+test("en la hoja Mover, con el primer destino desactivado, Tab y Shift+Tab no sacan el foco de la hoja", async () => {
+  const { u } = preparar([], conSemana());
+  await u.click(within(tarjeta("1-comida")).getByRole("button", { name: "Mover" }));
+  const hoja = screen.getByRole("dialog");
+  const botones = within(hoja).getAllByRole("button");
+  expect(botones[0]!.getAttribute("aria-disabled")).toBe("true"); // el lunes es una tanda
+  for (let i = 0; i < botones.length * 2 + 1; i++) {
+    await u.tab();
+    expect(hoja.contains(document.activeElement), `Tab ${i}`).toBe(true);
+  }
+  hoja.focus();
+  await u.tab({ shift: true });
+  expect(document.activeElement).toBe(botones[botones.length - 1]);
+  await u.tab();
+  expect(document.activeElement).toBe(botones[0]);
+  await u.tab({ shift: true });
+  expect(document.activeElement).toBe(botones[botones.length - 1]);
+});

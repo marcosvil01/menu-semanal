@@ -24,6 +24,11 @@ const semanaCon = (comidas: ComidaPlan[], extra: Partial<SemanaGuardada> = {}): 
 });
 
 describe('porQue', () => {
+  it('sin precios reales, el coste lleva la etiqueta «orientativo»', () => {
+    const cat = { ...catalogo, ingredientes: catalogo.ingredientes.map((i) => ({ ...i, precioOrientativo: { euros: 1, cantidad: 1000, fecha: '2026-12-01' } })) };
+    expect(porQue(com(2, 'comida', 'ensalada_mixta'), estado(), cat, HOY)[0]).toMatch(/^Cuesta \d+,\d{2} € \(orientativo\) por ración$/);
+  });
+
   it('con precios completos, un ingrediente de temporada y otro en la despensa', () => {
     const e = estado({ preciosPersonales: precios, despensa: { garbanzos: 300, sal: 0 } });
     const frases = porQue(com(2, 'comida', 'garbanzos_espinacas'), e, catalogo, HOY);
@@ -107,7 +112,7 @@ describe('mover', () => {
 
   it('intercambia las dos comidas y conserva compra, euros, avisos y comensales', () => {
     const r = mover(semana, '3-comida', '4-comida');
-    expect(r.resultado.comidas.map((c) => [c.dia, c.franja, c.receta])).toEqual([[4, 'comida', 'ensalada_mixta'], [3, 'comida', 'gazpacho']]);
+    expect(r.resultado.comidas.map((c) => [c.dia, c.franja, c.receta])).toEqual([[3, 'comida', 'gazpacho'], [4, 'comida', 'ensalada_mixta']]); // ordenadas por fecha, como las del núcleo
     expect(r.resultado.comidas.every((c) => c.comensales.length === 1 && c.comensales[0]!.persona === 'ana')).toBe(true);
     expect(r.resultado.compra).toBe(semana.resultado.compra);
     expect(r.resultado.euros).toBe(12.34);
@@ -119,6 +124,11 @@ describe('mover', () => {
     const r = mover(semana, '3-comida', '2-cena');
     expect(r.resultado.comidas.map((c) => [c.dia, c.franja, c.receta])).toEqual([[2, 'cena', 'ensalada_mixta'], [4, 'comida', 'gazpacho']]);
     expect(r.fijadas).toEqual({ '2-cena': 'ensalada_mixta', '0-cena': 'otra' });
+  });
+
+  it('las comidas quedan ordenadas por día y franja aunque se mueva a antes de otras', () => {
+    const s = semanaCon([com(1, 'comida', 'a'), com(1, 'cena', 'b'), com(2, 'comida', 'c')]);
+    expect(mover(s, '2-comida', '1-desayuno').resultado.comidas.map((c) => [c.dia, c.franja, c.receta])).toEqual([[1, 'desayuno', 'c'], [1, 'comida', 'a'], [1, 'cena', 'b']]);
   });
 
   it('si solo la de destino estaba fijada, la fijada pasa al hueco de origen', () => {

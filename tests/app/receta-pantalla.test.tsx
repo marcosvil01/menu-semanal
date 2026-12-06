@@ -20,9 +20,9 @@ const semana: NonNullable<EstadoApp["semana"]> = {
 };
 const hecho = (extra: Partial<EstadoApp> = {}): EstadoApp => ({ ...structuredClone(ESTADO_INICIAL), asistenteHecho: true, personas: [ana], ...extra });
 
-function preparar(datos: unknown) {
+function preparar(datos: unknown, cat = catalogo) {
   const almacen: Almacen = { leer: async () => datos, escribir: async () => {}, borrar: async () => {} };
-  render(<App motor={motor} almacen={almacen} cargarCatalogo={async () => catalogo} hoy="2026-12-06" />);
+  render(<App motor={motor} almacen={almacen} cargarCatalogo={async () => cat} hoy="2026-12-06" />);
   return userEvent.setup();
 }
 const ponerWakeLock = (valor: unknown) => Object.defineProperty(navigator, "wakeLock", { configurable: true, value: valor });
@@ -76,6 +76,14 @@ test("con precios de todos los ingredientes se muestra el coste por ración", as
   const todos = ["lentejas", "zanahoria", "cebolla", "ajo", "tomate", "aceite_oliva", "sal"].map(precio);
   preparar(hecho({ semana, preciosUsuario: todos }));
   expect(await screen.findByText("Coste por ración: 0,37 €")).toBeTruthy();
+});
+
+test("sin precios reales pero con precio orientativo completo, el coste lleva la etiqueta «orientativo»", async () => {
+  location.hash = "#receta/0-comida";
+  const todos = ["lentejas", "zanahoria", "cebolla", "ajo", "tomate", "aceite_oliva", "sal"];
+  const cat = { ...catalogo, ingredientes: catalogo.ingredientes.map((i) => (todos.includes(i.id) ? { ...i, precioOrientativo: { euros: 1, cantidad: 1000, fecha: "2026-12-01" } } : i)) };
+  preparar(hecho({ semana }), cat);
+  expect(await screen.findByText("Coste por ración: 0,37 € (orientativo)")).toBeTruthy();
 });
 
 test("con precios solo de algunos ingredientes no se inventa el coste: Sin precio completo", async () => {

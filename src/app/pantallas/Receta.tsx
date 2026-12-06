@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { costeRacionCompleto } from '../../core';
 import { frasesAlergenos } from '../datos/alergenos';
-import { cadenasDe, entradaDesdeEstado, hayPreciosReales } from '../datos/entrada';
+import { hayPreciosReales } from '../datos/entrada';
 import { claveDe, vistaReceta } from '../datos/receta';
+import { costeRacionDeSemana, textoCoste } from '../datos/semana';
 import { useApp } from '../estado/contexto';
-import { euros } from '../textos';
 import { Boton } from '../ui/Boton';
 
 const soltar = async (s: WakeLockSentinel) => { try { await s.release(); } catch { /* ya estaba suelto */ } };
@@ -67,7 +66,7 @@ export function Receta({ clave, onVolver }: { clave: string; onVolver: () => voi
   }
 
   const { receta, raciones, ingredientes, variantes } = vista;
-  const coste = hayPreciosReales(estado) ? costeRacionCompleto(entradaDesdeEstado(estado, cat, hoy, cadenasDe(estado.ajustes)))(receta) : undefined;
+  const coste = costeRacionDeSemana(estado, cat, hoy)(receta);
 
   return (
     <div className="flex flex-col gap-4">
@@ -75,7 +74,7 @@ export function Receta({ clave, onVolver }: { clave: string; onVolver: () => voi
         <h1 className="text-2xl font-medium">{receta.nombre}</h1>
         <p className="text-tenue">{num(raciones)} {raciones === 1 ? 'ración' : 'raciones'}</p>
         <p className="text-tenue">{receta.tiempoMin} min</p>
-        {coste !== undefined && <p className="text-tenue">{coste === null ? 'Sin precio completo' : `Coste por ración: ${euros(coste)}`}</p>}
+        {coste !== null ? <p className="text-tenue">Coste por ración: {textoCoste(estado, coste)}</p> : hayPreciosReales(estado) && <p className="text-tenue">Sin precio completo</p>}
       </div>
 
       <div className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
