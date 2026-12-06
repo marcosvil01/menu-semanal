@@ -10,12 +10,14 @@ const TAMANO = {
   pequeno: 'border border-tenue px-3 text-sm',
 };
 
-export function Boton({ variante = 'principal', tamano = 'normal', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: keyof typeof VARIANTE; tamano?: keyof typeof TAMANO }) {
+// El anillo de foco usa el color del acento; sobre un fondo `bg-acento` (la franja de versión) no se vería: `sobreAcento` lo cambia por la tinta del acento.
+// Es una prop y no un `className` porque, en el CSS generado, la utilidad del acento y la otra tienen la misma especificidad y gana la que va después.
+export function Boton({ variante = 'principal', tamano = 'normal', sobreAcento = false, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: keyof typeof VARIANTE; tamano?: keyof typeof TAMANO; sobreAcento?: boolean }) {
   return (
     <button
       type="button"
       {...props}
-      className={`min-h-11 rounded-full font-medium transition-transform hover:-translate-y-px active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento ${VARIANTE[variante]} ${TAMANO[tamano]} ${className}`}
+      className={`min-h-11 rounded-full font-medium transition-transform hover:-translate-y-px active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 ${sobreAcento ? 'focus-visible:outline-acento-tinta' : 'focus-visible:outline-acento'} ${VARIANTE[variante]} ${TAMANO[tamano]} ${className}`}
     />
   );
 }

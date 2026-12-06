@@ -16,7 +16,7 @@ export function FranjaVersion({ sobreNav = false }: { sobreNav?: boolean }) {
       {hay && (
         <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-2">
           <p>Hay una versión nueva.</p>
-          <Boton variante="secundario" onClick={recargarConVersionNueva}>Recargar</Boton>
+          <Boton variante="secundario" sobreAcento onClick={recargarConVersionNueva}>Recargar</Boton>
         </div>
       )}
     </div>

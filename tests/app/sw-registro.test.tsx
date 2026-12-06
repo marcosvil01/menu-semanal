@@ -201,3 +201,12 @@ test("ErrorBoundary: un hijo que lanza muestra el aviso y la franja de versión 
   expect(waiting.postMessage).toHaveBeenCalledWith({ tipo: "saltar" });
   consola.mockRestore();
 });
+
+test("la franja: «Recargar» tiene un anillo de foco que contrasta con el fondo de acento", async () => {
+  montar();
+  await screen.findByRole("navigation", { name: "Navegación principal" });
+  await registrarSW(contenedorFalso(registroFalso({ waiting: esperaFalsa() }), CONTROLADA), recargar);
+  const clases = (await screen.findByRole("button", { name: "Recargar" })).className.split(/\s+/);
+  expect(clases).toContain("focus-visible:outline-acento-tinta");
+  expect(clases).not.toContain("focus-visible:outline-acento"); // el anillo del acento sobre bg-acento no se vería
+});
