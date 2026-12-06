@@ -7,7 +7,7 @@ export type { EntradaGenerador } from './modelo';
 export { ALERGENOS, alergenosDeReceta } from './alergenos';
 export { REGLAS_DIETA } from './dietas';
 export { racionPorEdad } from './cantidades';
-export { generarSemana } from './generador';
+export { generarSemana, configurarHighs } from './generador';
 export { compararSupers, type ComparacionSuper } from './comparar';
 export { validarPlan } from './validador';
 export { validarCatalogo } from './catalogo';

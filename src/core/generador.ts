@@ -16,6 +16,13 @@ export type Resultado =
 
 // Se carga al primer uso, no al importar; si la carga falla, se vuelve a intentar en la siguiente llamada.
 let highsListo: ReturnType<typeof loadHighs> | undefined;
+let opcionesHighs: Parameters<typeof loadHighs>[0];
+
+/** Opciones de carga de highs (p. ej. dónde está el .wasm en el navegador). Se aplican a la siguiente carga. */
+export function configurarHighs(opciones: { locateFile?: (archivo: string) => string }): void {
+  opcionesHighs = opciones;
+  highsListo = undefined;
+}
 const LIMITE_REINTENTO = 4;
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const ORDEN_FRANJA: Record<Franja, number> = { desayuno: 0, comida: 1, cena: 2 };
@@ -32,7 +39,7 @@ type Solucion =
 async function resolver(
   { lp, lpSinVacios, vars }: { lp: string; lpSinVacios: string; vars: MapaVars }, limiteSegundos: number,
 ): Promise<Solucion> {
-  const carga = (highsListo ??= loadHighs());
+  const carga = (highsListo ??= loadHighs(opcionesHighs));
   const highs = await carga.catch((err: unknown) => { if (highsListo === carga) highsListo = undefined; throw err; });
   let modelo = lpSinVacios, time_limit = limiteSegundos;
   for (;;) {
