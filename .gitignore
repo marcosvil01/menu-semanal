@@ -6,3 +6,6 @@ precios-personales.json
 candidatos-*.json
 precios-personales.json.bak
 .taste-skill/
+test-results/
+playwright-report/
+blob-report/

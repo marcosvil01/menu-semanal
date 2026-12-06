@@ -13,5 +13,5 @@
     "types": ["node"]
   },
   "include": ["src", "tests", "scripts", "vite.config.ts"],
-  "exclude": ["src/app", "tests/app"]
+  "exclude": ["src/app", "tests/app", "tests/e2e"]
 }

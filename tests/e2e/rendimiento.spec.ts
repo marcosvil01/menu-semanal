@@ -1,0 +1,26 @@
+import { expect, hacerAsistente, test } from "./base";
+
+test("generar la semana tarda menos de 2 s con la CPU 4 veces más lenta (mediana de 3)", async ({ page }, info) => {
+  test.skip(info.project.name !== "escritorio-claro", "solo se mide en escritorio, tema claro");
+  await hacerAsistente(page, "Ana", null);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+
+  const medidas: number[] = [];
+  const medir = async (boton: string) => {
+    const t0 = performance.now();
+    await page.getByRole("button", { name: boton }).click();
+    await expect(page.getByRole("heading", { name: "Tu semana" })).toBeAttached({ timeout: 30_000 });
+    await expect(page.getByText("Preparando tu semana…")).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "Rehacer lo no fijado" })).toBeEnabled();
+    medidas.push(Math.round(performance.now() - t0));
+  };
+  await medir("Crear la semana");
+  await medir("Rehacer lo no fijado");
+  await medir("Rehacer lo no fijado");
+
+  const mediana = [...medidas].sort((a, b) => a - b)[1]!;
+  info.annotations.push({ type: "medidas (ms)", description: `${medidas.join(", ")} · mediana ${mediana}` });
+  console.log(`rendimiento CPU x4: ${medidas.join(", ")} ms · mediana ${mediana} ms`);
+  expect(mediana).toBeLessThan(2000);
+});

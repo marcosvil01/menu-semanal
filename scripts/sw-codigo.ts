@@ -53,7 +53,7 @@ self.addEventListener('fetch', (e) => {
   // Se abre la caché de esta versión por nombre: con una versión nueva esperando, no se mezclan archivos de las dos.
   e.respondWith(
     caches.open(CACHE)
-      .then((c) => c.match(navegacion ? '/index.html' : peticion))
+      .then((c) => c.match(navegacion ? '/index.html' : peticion, { ignoreVary: true }))
       .then((guardado) => guardado || fetch(peticion)),
   );
 });

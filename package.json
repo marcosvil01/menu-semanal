@@ -11,7 +11,8 @@
     "dev": "pnpm catalogo && vite",
     "build": "pnpm catalogo && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.app.json"
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tests/e2e/tsconfig.json"
   },
   "dependencies": {
     "@fontsource-variable/host-grotesk": "^5.3.0",

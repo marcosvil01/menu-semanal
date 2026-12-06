@@ -21,5 +21,5 @@ export default defineConfig({
   optimizeDeps: { exclude: ["highs"] },
   server: { fs: { deny: ["precios-personales.json", "precios-personales.json.bak", ".env", ".env.*", "*.{crt,pem}", "**/.git/**"] } },
   // Archivos en serie: varios optimizadores a la vez se quitan CPU y los tests con límite de tiempo fallan sin motivo.
-  test: { include: ["tests/**/*.test.{ts,tsx}"], fileParallelism: false, globals: true /* Testing Library limpia el DOM entre tests */ },
+  test: { include: ["tests/**/*.test.{ts,tsx}"], exclude: ["tests/e2e/**", "node_modules/**"], fileParallelism: false, globals: true /* Testing Library limpia el DOM entre tests */ },
 });

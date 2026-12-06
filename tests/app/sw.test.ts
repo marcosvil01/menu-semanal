@@ -134,7 +134,7 @@ test("fetch de navegación responde con /index.html cacheado", async () => {
   manejadores.fetch({ request: peticion(ORIGEN + "/?x=1", { mode: "navigate", accept: HTML }), respondWith });
   expect(respondWith).toHaveBeenCalledTimes(1);
   await expect(respondWith.mock.calls[0][0]).resolves.toBe(html);
-  expect(cache.match).toHaveBeenCalledWith("/index.html");
+  expect(cache.match).toHaveBeenCalledWith("/index.html", { ignoreVary: true });
 });
 
 test("fetch de un recurso: caché primero; si no está, red sin guardar", async () => {
@@ -202,5 +202,5 @@ test("una petición 'navigate' que no pide HTML no recibe index.html", async () 
   const req = peticion(ORIGEN + "/icono-192.png", { mode: "navigate", accept: "image/png" });
   manejadores.fetch({ request: req, respondWith });
   await expect(respondWith.mock.calls[0][0]).resolves.toBe(png);
-  expect(cache.match).toHaveBeenCalledWith(req);
+  expect(cache.match).toHaveBeenCalledWith(req, { ignoreVary: true });
 });

@@ -1,0 +1,26 @@
+import { crearSemana, expect, hacerAsistente, test } from "./base";
+
+test("sin red: la app abre y genera una semana", async ({ page, context }) => {
+  await hacerAsistente(page, "Ana", null);
+  await crearSemana(page); // ya hay semana guardada; la rehacemos sin red más abajo
+
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  // La primera página no está controlada hasta una recarga si el worker se activó después.
+  if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+
+  await context.setOffline(true);
+  await page.reload();
+  // El estado vive en IndexedDB del mismo contexto: tras recargar sale Semana, no el asistente.
+  await expect(page.getByRole("heading", { name: "Tu semana" })).toBeAttached();
+
+  await page.getByRole("button", { name: "Rehacer lo no fijado" }).click();
+  await expect(page.getByText("Preparando tu semana…")).toBeHidden({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Tu semana" })).toBeAttached();
+  await expect(page.locator("a[href^='#receta/']").first()).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  // Las otras pantallas también abren sin red.
+  await page.getByRole("button", { name: "Compra", exact: true }).click();
+  await expect(page.getByRole("checkbox").first()).toBeVisible();
+});
