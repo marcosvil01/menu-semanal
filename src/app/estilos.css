@@ -39,6 +39,9 @@
   color-scheme: dark;
 }
 
+/* El lienzo entero lleva el fondo del tema: el asistente y las pantallas de carga/error van fuera del contenedor de App. */
+html { background-color: var(--c-fondo); color: var(--c-tinta); }
+
 /* Casillas y radios nativos con el acento de la app (en oscuro, si no, salen grises). */
 input[type="checkbox"], input[type="radio"] { accent-color: var(--c-acento); }
 
@@ -70,4 +73,5 @@ details[open] > .resumen::before { transform: rotate(90deg); }
 @media print {
   .no-imprimir { display: none !important; }
   :root { --c-fondo: #fff !important; --c-superficie: #fff !important; --c-tinta: #000 !important; --c-tenue: #444 !important; --c-aviso: #000 !important; }
+  html { background-color: #fff; }
 }
