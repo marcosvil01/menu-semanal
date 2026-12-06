@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ALERGENOS, REGLAS_DIETA, racionPorEdad, type AlergenoId, type Cadena, type DietaId, type Franja, type Persona } from '../../core';
+import { ALERGENOS, REGLAS_DIETA, racionPorEdad, type AlergenoId, type Catalogo, type Cadena, type DietaId, type Franja, type Persona } from '../../core';
 import { CADENAS, type EstadoApp } from '../datos/estado';
 import { leerNumero } from '../datos/numeros';
 import { ALERGENO_NOMBRE, CADENA_NOMBRE, DIAS, DIETA_NOMBRE, FRANJA_NOMBRE } from '../textos';
 import { Boton } from '../ui/Boton';
 import { Campo } from '../ui/Campo';
+import { CargarCopia } from '../ui/CargarCopia';
 import { Interruptor } from '../ui/Interruptor';
 import { Opcion } from '../ui/Opcion';
 import { Segmentado } from '../ui/Segmentado';
@@ -43,7 +44,8 @@ function Seleccion({ etiqueta, valor, onCambio }: { etiqueta: string; valor: num
   );
 }
 
-export function Asistente({ inicial, onTerminar, onCancelar, enfocarAlMontar }: { inicial: EstadoApp; onTerminar: (e: EstadoApp) => void; onCancelar?: () => void; enfocarAlMontar?: boolean }) {
+/** `copia` (solo la primera vez): ofrece «Ya tengo una copia» en el primer paso; al confirmarla, `onCargar` recibe el estado de la copia. */
+export function Asistente({ inicial, onTerminar, onCancelar, enfocarAlMontar, copia }: { inicial: EstadoApp; onTerminar: (e: EstadoApp) => void; onCancelar?: () => void; enfocarAlMontar?: boolean; copia?: { cat: Catalogo; onCargar: (e: EstadoApp) => void } }) {
   const [paso, setPaso] = useState(0);
   const [personas, setPersonas] = useState<Persona[]>(inicial.personas);
   const [ajustes, setAjustes] = useState(() => structuredClone(inicial.ajustes));
@@ -117,6 +119,7 @@ export function Asistente({ inicial, onTerminar, onCancelar, enfocarAlMontar }: 
           <Campo etiqueta="Edad" type="number" inputMode="numeric" value={edad} error={errores.edad} onChange={(e) => setEdad(e.target.value)} />
           <Boton type="submit" variante="secundario">Añadir persona</Boton>
         </form>
+        {copia && <CargarCopia cat={copia.cat} texto="Ya tengo una copia" onCargar={(e) => copia.onCargar(e)} />}
       </>
     );
   } else if (paso === 1) {

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "../../src/app/App";
 import type { Almacen } from "../../src/app/datos/almacen";
-import { ESTADO_INICIAL, type EstadoApp } from "../../src/app/datos/estado";
+import { ESTADO_INICIAL, exportarEstado, type EstadoApp } from "../../src/app/datos/estado";
 import type { Motor } from "../../src/app/motor/motor";
 import { catalogo } from "../fixtures/catalogo";
 
@@ -154,6 +154,50 @@ test("si borrar falla, el diálogo avisa y no se pierde nada", async () => {
   await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, borrar todo" }));
   expect(await screen.findByText("No se han podido borrar los datos.")).toBeTruthy();
   expect(screen.getByRole("dialog")).toBeTruthy();
+});
+
+const copiaDeMarta = () => exportarEstado(hecho({
+  personas: [{ ...ana, id: "marta", nombre: "Marta" }],
+  semana: { ...semana, resultado: { ...semana.resultado, comidas: [{ dia: 0, franja: "desayuno", receta: "yogur_miel", comensales: [{ persona: "marta", variante: "base", racion: 1 }] }] } },
+}), "2026-12-06");
+const archivoJson = (texto: string) => new File([texto], "copia.json", { type: "application/json" });
+
+test("Ya tengo una copia: desde el asistente vacío, cargar una copia válida lleva a Semana con sus datos", async () => {
+  const { u, escribir } = preparar(undefined);
+  await screen.findByText("Paso 1 de 4");
+  await u.upload(screen.getByLabelText("Ya tengo una copia"), archivoJson(copiaDeMarta()));
+  await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cargar copia" }));
+  expect(await screen.findByRole("link", { name: "Yogur con miel" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Semana" }).getAttribute("aria-current")).toBe("page");
+  expect(location.hash).toBe("#semana");
+  expect(screen.queryByText("Paso 1 de 4")).toBeNull();
+  expect(escribir.mock.lastCall?.[0].personas.map((p) => p.nombre)).toEqual(["Marta"]);
+});
+
+test("Ya tengo una copia: un archivo no válido se rechaza y el asistente sigue donde estaba", async () => {
+  const { u, escribir } = preparar(undefined);
+  await screen.findByText("Paso 1 de 4");
+  await u.upload(screen.getByLabelText("Ya tengo una copia"), archivoJson("esto no es json"));
+  expect((await screen.findByRole("alert")).textContent).toContain("El archivo no es un JSON válido.");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText("Paso 1 de 4")).toBeTruthy();
+  expect(escribir).not.toHaveBeenCalled();
+});
+
+test("Ya tengo una copia solo se ofrece la primera vez y en el primer paso", async () => {
+  const { u } = preparar(undefined);
+  await screen.findByText("Paso 1 de 4");
+  await u.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana");
+  await u.type(screen.getByRole("spinbutton", { name: "Edad" }), "34");
+  await pulsar(u, "Siguiente");
+  expect(screen.queryByLabelText("Ya tengo una copia")).toBeNull();
+  cleanup();
+  const otra = preparar(hecho());
+  await screen.findByRole("navigation");
+  await pulsar(otra.u, "Más");
+  await pulsar(otra.u, "Editar hogar y comidas");
+  expect(screen.getByText("Paso 1 de 4")).toBeTruthy();
+  expect(screen.queryByLabelText("Ya tengo una copia")).toBeNull();
 });
 
 test("Editar hogar: cambiar una alergia descarta la semana y avisa", async () => {

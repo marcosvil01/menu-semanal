@@ -64,7 +64,7 @@ function FranjaVersion({ hay, sobreNav = false }: { hay: boolean; sobreNav?: boo
 }
 
 function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBorrar: () => Promise<void>; trasBorrar: boolean }) {
-  const { estado, cambiar, copia, fallo } = useApp();
+  const { estado, cat, cambiar, copia, fallo, reemplazar } = useApp();
   const [{ destino, receta, sub }, setRuta] = useState(rutaDeHash);
   const [editando, setEditando] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -112,7 +112,9 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
     return (
       <>
         {avisos}
-        <Asistente inicial={estado} onTerminar={terminar} onCancelar={editando ? () => setEditando(false) : undefined} enfocarAlMontar={editando || trasBorrar} />
+        <Asistente inicial={estado} onTerminar={terminar} onCancelar={editando ? () => setEditando(false) : undefined} enfocarAlMontar={editando || trasBorrar}
+          // Solo la primera vez: al editar el hogar ya se llega a «Tus datos» desde Más.
+          copia={editando ? undefined : { cat, onCargar: (e) => { reemplazar(e); ir("Semana"); } }} />
         {versionNueva && <div aria-hidden className="h-20" />}
         <FranjaVersion hay={versionNueva} />
       </>
