@@ -37,7 +37,8 @@ test.each([
   preparar();
   const h1 = await screen.findByRole("heading", { level: 1, name: titulo });
   expect(h1.getAttribute("tabindex")).toBe("-1");
-  expect(document.activeElement).toBe(h1);
+  // findBy resuelve en cuanto el h1 está en el DOM; el useEffect que lo enfoca es pasivo y puede ejecutarse un instante después.
+  await waitFor(() => expect(document.activeElement).toBe(h1));
 });
 
 test("al volver a Semana desde una receta el foco vuelve al enlace de ese plato", async () => {
