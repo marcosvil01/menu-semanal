@@ -44,8 +44,8 @@ test("sin semana solo dice que la crees", () => {
   expect(screen.queryByRole("button", { name: "Copiar lista" })).toBeNull();
 });
 
-test("muestra secciones, total y precios orientativos sin precios reales", () => {
-  preparar(estado());
+test("muestra secciones, total y el aviso de precios orientativos cuando la semana los usa", () => {
+  preparar(conFuente("orientativo"));
   expect(screen.getByRole("heading", { level: 2, name: "Legumbres, arroz y pasta" })).toBeTruthy();
   expect(screen.getByText("Total: 3,90 €")).toBeTruthy();
   expect(screen.getByText(/Precios orientativos/)).toBeTruthy();
@@ -250,4 +250,22 @@ test("Arreglo 2: si la compra se marca como hecha mientras se genera, se descart
   expect(ultimo.semana!.comprada).toBe(true);
   expect(ultimo.semana!.resultado.euros).toBe(3.9); // sigue la semana de antes: no se ha pisado con la nueva
   expect(escribir).toHaveBeenCalledTimes(1);
+});
+
+const ofertaDe = (fuente: Oferta["fuente"]): Oferta => ({ ...of("aldi-lentejas-1000", 1000, 1.5), fuente });
+const conFuente = (fuente: Oferta["fuente"], extra: Partial<EstadoApp> = {}): EstadoApp => {
+  const e = estado(extra);
+  const linea: Linea = { ...compra[0]!, envases: [{ oferta: ofertaDe(fuente), unidades: 1 }] };
+  return { ...e, semana: { ...e.semana!, resultado: { ...e.semana!.resultado, compra: [linea] } } };
+};
+const PRECIO_TUYO = [{ cadena: "aldi" as const, ingrediente: "lentejas", euros: 1.2, cantidad: 1000, fecha: "2026-12-01" }];
+
+test("Arreglo 5: el aviso depende de la semana guardada: tras importar precios sin regenerar, sigue", () => {
+  preparar(conFuente("orientativo", { preciosUsuario: PRECIO_TUYO }));
+  expect(screen.getByText(/Precios orientativos/)).toBeTruthy();
+});
+
+test("Arreglo 5: una semana hecha con precios tuyos no avisa de orientativos aunque ya no estén en los ajustes", () => {
+  preparar(conFuente("usuario"));
+  expect(screen.queryByText(/Precios orientativos/)).toBeNull();
 });

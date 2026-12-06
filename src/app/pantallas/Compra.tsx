@@ -5,6 +5,7 @@ import { despensaTrasCompra, lineasPorSuper, lineas, mayuscula, sinPrecios, text
 import { useApp } from '../estado/contexto';
 import { CADENA_NOMBRE, euros } from '../textos';
 import { ErrorMotor, textoFalloMotor } from '../motor/motor';
+import { AvisoPrecios } from '../ui/AvisoPrecios';
 import { Boton } from '../ui/Boton';
 import { Dialogo } from '../ui/Dialogo';
 
@@ -90,7 +91,7 @@ export function Compra() {
 
   return (
     <div className="flex flex-col gap-4">
-      {!reales && <p className="rounded-2xl bg-superficie p-3 text-sm text-aviso">Precios orientativos: añade los tuyos para un coste real.</p>}
+      <AvisoPrecios estado={estado} />
       <div className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
         <p className="font-medium">{sinPrecios(compra) ? 'Total: sin precios todavía' : `Total: ${euros(total)}`}</p>
         {sinPrecios(compra) ? <p className="text-sm text-aviso">Sin precios: el total no cuenta.</p> : costeIncompleto && <p className="text-sm text-aviso">Coste incompleto: faltan precios de algunos ingredientes.</p>}

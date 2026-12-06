@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fijadasParaFuera } from '../../src/app/datos/alternativas';
 import { huecosDeAjustes } from '../../src/app/datos/entrada';
 import { ESTADO_INICIAL, validarEstado, type Clave, type EstadoApp, type SemanaGuardada } from '../../src/app/datos/estado';
-import { mover, porQue, puedeMover, racionesDe } from '../../src/app/datos/semana';
+import { mover, porQue, puedeMover, racionesDe, totalOrientativo } from '../../src/app/datos/semana';
 import type { ComidaPlan } from '../../src/core';
 import { catalogo } from '../fixtures/catalogo';
 import { precios } from '../fixtures/precios';
@@ -180,5 +180,27 @@ describe('fuera en el estado y en los huecos', () => {
     const sin = huecosDeAjustes(aj, [], {}, ['2-cena' as Clave, '0-comida' as Clave]);
     expect(todos).toHaveLength(14);
     expect(sin.map((h) => `${h.dia}-${h.franja}`)).toEqual(todos.map((h) => `${h.dia}-${h.franja}`).filter((k) => k !== '2-cena' && k !== '0-comida'));
+  });
+});
+
+describe('totalOrientativo', () => {
+  const of = (fuente: 'usuario' | 'lector' | 'estimado' | 'orientativo') => ({ producto: 'p', cadena: 'aldi' as const, cantidad: 1000, euros: 1, fuente, fecha: HOY, antiguo: false });
+  const conOfertas = (...fuentes: ('usuario' | 'lector' | 'estimado' | 'orientativo')[]) => {
+    const s = semanaCon([]);
+    s.resultado.compra = fuentes.map((f) => ({ ingrediente: 'lentejas', necesidad: 1, envases: [{ oferta: of(f), unidades: 1 }], euros: 1, sobrante: 0, sinPrecio: false }));
+    return s;
+  };
+
+  it('es orientativo si alguna oferta es orientativa o estimada, o si no hay ninguna', () => {
+    expect(totalOrientativo(conOfertas('usuario', 'orientativo'))).toBe(true);
+    expect(totalOrientativo(conOfertas('lector', 'estimado'))).toBe(true);
+    expect(totalOrientativo(conOfertas())).toBe(true);
+    const sinPrecio = semanaCon([]);
+    sinPrecio.resultado.compra = [{ ingrediente: 'pollo', necesidad: 1, envases: [], euros: null, sobrante: 0, sinPrecio: true }];
+    expect(totalOrientativo(sinPrecio)).toBe(true);
+  });
+
+  it('con todas las ofertas de tus precios o del lector no lo es', () => {
+    expect(totalOrientativo(conOfertas('usuario', 'lector'))).toBe(false);
   });
 });

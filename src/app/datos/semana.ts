@@ -12,6 +12,12 @@ export const costeRacionDeSemana = (e: EstadoApp, cat: Catalogo, hoy: string) =>
 /** Un coste con su etiqueta: sin precios reales (del lector o tuyos) la cifra es orientativa. */
 export const textoCoste = (e: EstadoApp, valor: number): string => (hayPreciosReales(e) ? euros(valor) : `${euros(valor)} (orientativo)`);
 
+/** ¿El total de la semana guardada es orientativo? Si alguna de sus ofertas es estimada u orientativa, o si no tiene ninguna (todo sin precio). */
+export const totalOrientativo = (semana: SemanaGuardada): boolean => {
+  const ofertas = semana.resultado.compra.flatMap((c) => c.envases.map((e) => e.oferta));
+  return ofertas.length === 0 || ofertas.some((o) => o.fuente === 'orientativo' || o.fuente === 'estimado');
+};
+
 /** Raciones que se cocinan en una comida: la suma de las de sus comensales. */
 export const racionesDe = (c: ComidaPlan): number => c.comensales.reduce((s, m) => s + m.racion, 0);
 

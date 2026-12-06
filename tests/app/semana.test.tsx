@@ -627,3 +627,16 @@ test("la hoja Cambiar muestra los alérgenos de cada alternativa", async () => {
   const revuelto = within(hoja).getAllByRole("button").find((b) => b.textContent!.includes("Revuelto de espinacas"))!;
   expect(within(revuelto).getByText("Contiene: huevo")).toBeTruthy();
 });
+
+const semanaConFuente = (fuente: "usuario" | "orientativo"): SemanaGuardada => ({
+  creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], fijadas: {}, fuera: [], tachados: [], comprada: false,
+  resultado: { ...buena, avisos: [], compra: [{ ingrediente: "lentejas", necesidad: 1, envases: [{ oferta: { producto: "p", cadena: "aldi", cantidad: 1000, euros: 1, fuente, fecha: "2026-12-01", antiguo: false }, unidades: 1 }], euros: 1, sobrante: 0, sinPrecio: false }] },
+});
+
+test("Arreglo 5: con semana guardada el aviso sale de la semana, no de los precios de ahora", () => {
+  preparar([], estadoInicial({ preciosPersonales: precios, semana: semanaConFuente("orientativo") }));
+  expect(screen.getByText("Precios orientativos: añade los tuyos para un coste real.")).toBeTruthy();
+  cleanup();
+  preparar([], estadoInicial({ semana: semanaConFuente("usuario") }));
+  expect(screen.queryByText(/Precios orientativos/)).toBeNull();
+});

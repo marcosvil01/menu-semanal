@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComidaPlan, Franja, Receta } from '../../core';
 import { frasesAlergenos } from '../datos/alergenos';
 import { alternativas, clavesDeTandas, fijadasParaCambio, fijadasParaFuera, frasesDeAlternativa } from '../datos/alternativas';
-import { hayPreciosReales } from '../datos/entrada';
 import { claveDe } from '../datos/receta';
 import { sinPrecios } from '../datos/lista';
 import { costeRacionDeSemana, mover, porQue, puedeMover, racionesDe, textoCoste, textoRaciones } from '../datos/semana';
 import type { Clave, SemanaGuardada } from '../datos/estado';
 import { useApp } from '../estado/contexto';
 import { CATEGORIA_NOMBRE, DIAS, euros, FRANJA_NOMBRE, sinCentimos } from '../textos';
+import { AvisoPrecios } from '../ui/AvisoPrecios';
 import { Boton } from '../ui/Boton';
 import { Dialogo } from '../ui/Dialogo';
 
@@ -179,7 +179,7 @@ export function Semana() {
 
   return (
     <div className="flex flex-col gap-4">
-      {!hayPreciosReales(estado) && <p className="rounded-2xl bg-superficie p-3 text-sm text-aviso">Precios orientativos: añade los tuyos para un coste real.</p>}
+      <AvisoPrecios estado={estado} />
       {generando && <p ref={aviso} tabIndex={-1} role="status" aria-live="polite" className="text-tenue outline-none">Preparando tu semana…</p>}
       {fallo && (
         <div role="alert" className="flex flex-col items-start gap-2 rounded-2xl bg-superficie p-3 text-peligro">
