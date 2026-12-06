@@ -10,7 +10,8 @@ test("sin red: la app abre y genera una semana", async ({ page, context }) => {
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
   await context.setOffline(true);
-  await page.reload();
+  const respuesta = await page.reload();
+  expect(respuesta?.fromServiceWorker(), "la página sin red la sirve el service worker").toBe(true);
   // El estado vive en IndexedDB del mismo contexto: tras recargar sale Semana, no el asistente.
   await expect(page.getByRole("heading", { name: "Tu semana" })).toBeAttached();
 
@@ -18,6 +19,7 @@ test("sin red: la app abre y genera una semana", async ({ page, context }) => {
   await expect(page.getByText("Preparando tu semana…")).toBeHidden({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Tu semana" })).toBeAttached();
   await expect(page.locator("a[href^='#receta/']").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rehacer lo no fijado" })).toBeEnabled();
   await expect(page.getByRole("alert")).toHaveCount(0);
 
   // Las otras pantallas también abren sin red.

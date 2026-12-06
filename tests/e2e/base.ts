@@ -3,13 +3,14 @@ import { test as base, expect, type Page } from "@playwright/test";
 export { expect };
 export const ORIGEN = "http://localhost:4180";
 
-/** `test` con la red cerrada: todo lo que no sea la propia web (localhost:4180) se aborta, y se anota para que falle la prueba. */
-export const test = base.extend<{ bloqueadas: string[] }>({
-  bloqueadas: [[], { option: false }],
-  context: async ({ context, bloqueadas }, use) => {
+/** `test` con la red cerrada: todo lo que no sea la propia web se aborta y, al acabar, la prueba falla si se pidió algo. `origenes` son los permitidos (por defecto, solo localhost:4180). */
+export const test = base.extend<{ bloqueadas: string[]; origenes: string[] }>({
+  origenes: [[ORIGEN], { option: true }],
+  bloqueadas: async ({}, use) => { await use([]); },
+  context: async ({ context, bloqueadas, origenes }, use) => {
     await context.route("**/*", (ruta) => {
       const url = ruta.request().url();
-      if (url.startsWith(ORIGEN)) return ruta.continue();
+      if (origenes.includes(new URL(url).origin)) return ruta.continue();
       bloqueadas.push(url);
       return ruta.abort();
     });
@@ -18,7 +19,7 @@ export const test = base.extend<{ bloqueadas: string[] }>({
   },
 });
 
-/** Asistente con una persona; `alergia` es el nombre visible del alérgeno (p. ej. "Leche") y se marca como "Alergia". */
+/** Asistente con una persona; `alergia` es el nombre visible del alérgeno (p. ej. "Leche") y se marca como "Alergia". `abrir`: ir antes a la página de inicio. */
 export async function hacerAsistente(page: Page, nombre = "Ana", alergia: string | null = "Leche", abrir = true) {
   if (abrir) await page.goto("/");
   await expect(page.getByText("Paso 1 de 4")).toBeVisible();
@@ -45,3 +46,25 @@ export async function crearSemana(page: Page) {
 
 /** Nombres de los platos de la semana, en orden. */
 export const platos = (page: Page) => page.locator("a[href^='#receta/']").allInnerTexts();
+
+/** Frases «Contiene: …» de la semana y de cada receta (se abre una a una y se vuelve a la semana). */
+export async function frasesContiene(page: Page): Promise<string[]> {
+  const frases = new Set<string>();
+  const leer = async () => { for (const t of await page.getByText(/Contiene:/).allInnerTexts()) frases.add(t); };
+  await leer();
+  const enlaces = page.locator("a[href^='#receta/']");
+  const total = await enlaces.count();
+  expect(total).toBeGreaterThan(5);
+  const vistos = new Set<string>();
+  for (let i = 0; i < total; i++) {
+    const href = await enlaces.nth(i).getAttribute("href");
+    if (!href || vistos.has(href)) continue;
+    vistos.add(href);
+    await enlaces.nth(i).click();
+    await expect(page.getByText("Revisa siempre la etiqueta.")).toBeVisible();
+    await leer();
+    await page.getByRole("button", { name: "Volver a la semana" }).first().click();
+    await expect(page.getByRole("heading", { name: "Tu semana" })).toBeAttached();
+  }
+  return [...frases];
+}

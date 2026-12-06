@@ -22,15 +22,9 @@ test("descargar la copia, borrar todo y cargarla devuelve la semana", async ({ p
   await page.getByRole("button", { name: "Sí, borrar todo" }).click();
   await expect(page.getByText("Paso 1 de 4")).toBeVisible();
 
-  // Desde el asistente vacío no hay acceso a «Tus datos»: se crea otro hogar para llegar a Más y cargar la copia ahí.
-  await hacerAsistente(page, "Luis", null, false);
-  await page.getByRole("button", { name: "Más", exact: true }).click();
-  await page.getByRole("link", { name: "Tus datos" }).click();
-  await page.locator("input[type=file]").setInputFiles(archivo);
+  // Desde el asistente vacío se recupera la copia sin tener que crear otro hogar.
+  await page.getByLabel("Ya tengo una copia").setInputFiles(archivo);
   await page.getByRole("dialog").getByRole("button", { name: "Cargar copia" }).click();
-  await expect(page.getByText("Copia cargada.")).toBeVisible();
-
-  await page.getByRole("button", { name: "Semana", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Tu semana" })).toBeAttached();
   expect(await platos(page)).toEqual(antes);
 });

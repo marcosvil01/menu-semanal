@@ -25,7 +25,7 @@ export default defineConfig({
     { name: "escritorio-oscuro", use: { ...escritorio, ...oscuro } },
   ],
   webServer: {
-    command: `pnpm build && pnpm preview --port ${PUERTO} --strictPort --bypass-lock`,
+    command: `pnpm build && pnpm preview --port ${PUERTO} --strictPort`,
     url: `http://localhost:${PUERTO}`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,

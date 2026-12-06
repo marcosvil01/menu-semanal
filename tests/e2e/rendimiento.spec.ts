@@ -19,6 +19,9 @@ test("generar la semana tarda menos de 2 s con la CPU 4 veces más lenta (median
   await medir("Rehacer lo no fijado");
   await medir("Rehacer lo no fijado");
 
+  // La primera medida es la de en frío (wasm y worker sin calentar): se anota aparte de la mediana.
+  info.annotations.push({ type: "en frío (ms)", description: String(medidas[0]) });
+  console.log(`rendimiento en frío: ${medidas[0]} ms`);
   const mediana = [...medidas].sort((a, b) => a - b)[1]!;
   info.annotations.push({ type: "medidas (ms)", description: `${medidas.join(", ")} · mediana ${mediana}` });
   console.log(`rendimiento CPU x4: ${medidas.join(", ")} ms · mediana ${mediana} ms`);
