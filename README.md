@@ -79,9 +79,28 @@ Notas:
 - El primer despliegue tarda unos minutos. Lo ves en la pestaña Actions, en "Publicar en GitHub Pages".
 - El certificado HTTPS puede tardar hasta 24 horas en estar listo. Hasta entonces "Enforce HTTPS"
   aparece desactivado.
-- Cada `git push` a `main` vuelve a publicar la web, pero antes pasa el tipado y los tests: si fallan, no se despliega.
+- Cada `git push` a `main` vuelve a publicar la web, pero antes pasa el tipado, los tests y las pruebas con navegador (e2e): si fallan, no se despliega.
 - El archivo `public/CNAME` es solo informativo: con despliegue por Actions manda el dominio que configures en Settings → Pages.
 - Las pruebas completas (con navegador) corren en cada push y en cada pull request (`ci.yml`).
+
+### Si una versión publicada se rompe
+
+Publicar un arreglo basta: quien ya tiene la web abierta ve la franja «Hay una versión nueva. Recargar»
+(también si la app falla al pintar, con el aviso «Algo ha fallado.»), y en la siguiente visita se descarga
+sola. Si ni así se recupera (el service worker viejo sigue sirviendo la versión rota), sube un `public/sw.js`
+de emergencia como el de abajo y vuelve a publicar. Se instala al momento, borra las cachés `menu-*`
+y se da de baja: la siguiente carga va a la red y la web vuelve a registrar su service worker normal.
+
+```js
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('menu-')) await caches.delete(k);
+  await self.registration.unregister();
+})()));
+```
+
+No lo crees por adelantado: `pnpm build` genera el `dist/sw.js` de verdad, y un `public/sw.js` lo pisaría.
+Cuando la web se haya recuperado, borra ese archivo y publica de nuevo.
 
 ## Licencia
 
