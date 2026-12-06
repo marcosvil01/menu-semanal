@@ -149,6 +149,20 @@ test("si comparar falla, avisa y Reintentar vuelve a probar", async () => {
   expect(motor.comparar).toHaveBeenCalledTimes(2);
 });
 
+test("un fallo de comparar libera el cerrojo y el botón: se puede generar y volver a comparar", async () => {
+  const generar = vi.fn(async () => ({ ok: false as const, motivo: "error" as const, detalle: "x" }));
+  const { u, motor } = preparar(conPrecios(), async () => { throw new Error("x"); }, generar);
+  const comparar = () => screen.getByRole("button", { name: "Comparar súpers" }) as HTMLButtonElement;
+  await u.click(comparar());
+  await screen.findByText("No se ha podido comparar.");
+  expect(comparar().disabled).toBe(false);
+  expect(screen.queryByText("Comparando súpers…")).toBeNull();
+  await u.click(screen.getByRole("button", { name: "Lanzar" }));
+  expect(generar).toHaveBeenCalledOnce(); // el cerrojo no se quedó cogido
+  await u.click(comparar());
+  expect(motor.comparar).toHaveBeenCalledTimes(2);
+});
+
 test("mientras se genera la semana, comparar está desactivado", async () => {
   let acaba!: () => void;
   const { u } = preparar(conPrecios(), async () => [], () => new Promise((ok) => { acaba = () => ok({ ok: false, motivo: "error", detalle: "x" }); }));

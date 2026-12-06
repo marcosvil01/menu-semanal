@@ -536,6 +536,24 @@ test("en la hoja Mover, con el primer destino desactivado, Tab y Shift+Tab no sa
   expect(document.activeElement).toBe(botones[botones.length - 1]);
 });
 
+test("en la hoja Mover, Enter en un destino que no vale no mueve nada; en uno que vale, sí", async () => {
+  const { u, escribir } = preparar([], conSemana());
+  await u.click(within(tarjeta("1-comida")).getByRole("button", { name: "Mover" }));
+  const hoja = screen.getByRole("dialog");
+  const botones = within(hoja).getAllByRole("button");
+  const malo = botones.find((b) => b.getAttribute("aria-disabled") === "true")!;
+  malo.focus();
+  await u.keyboard("{Enter}");
+  expect(screen.getByRole("dialog")).toBeTruthy(); // sigue abierta
+  expect(escribir).not.toHaveBeenCalled();
+  expect(within(tarjeta("1-comida")).getByRole("link", { name: "Merluza al horno con patatas" })).toBeTruthy();
+
+  botones.find((b) => b.getAttribute("aria-disabled") === "false")!.focus();
+  await u.keyboard("{Enter}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(escribir).toHaveBeenCalled();
+});
+
 function Comparador() {
   const { comparar, comparando } = useApp();
   return <><button type="button" onClick={() => void comparar()}>Comparar a mano</button><p>{comparando ? "comparando sí" : "comparando no"}</p></>;
