@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, test, vi } from "vitest";
+import type { Almacen } from "../../src/app/datos/almacen";
+import { ESTADO_INICIAL, type EstadoApp } from "../../src/app/datos/estado";
+import { ProveedorApp } from "../../src/app/estado/contexto";
+import type { Motor } from "../../src/app/motor/motor";
+import { Compra } from "../../src/app/pantallas/Compra";
+import type { ComparacionSuper, Compra as Linea, Oferta } from "../../src/core";
+import { catalogo } from "../fixtures/catalogo";
+
+const of = (producto: string, cantidad: number, euros: number): Oferta => ({ producto, cadena: "aldi", cantidad, euros, fuente: "usuario", fecha: "2026-12-01", antiguo: false });
+const compra: Linea[] = [
+  { ingrediente: "lentejas", necesidad: 700, envases: [{ oferta: of("aldi-lentejas-1000", 1000, 1.5), unidades: 1 }], euros: 1.5, sobrante: 300, sinPrecio: false },
+  { ingrediente: "huevo", necesidad: 8, envases: [{ oferta: of("aldi-huevo-12", 12, 2.4), unidades: 1 }], euros: 2.4, sobrante: 4, sinPrecio: false },
+];
+const estado = (extra: Partial<EstadoApp> = {}): EstadoApp => ({
+  ...structuredClone(ESTADO_INICIAL), asistenteHecho: true, ...extra,
+  semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: { ok: true, comidas: [], compra, euros: 3.9, costeIncompleto: false, avisos: [] }, fijadas: {}, tachados: [], comprada: false },
+});
+const conPrecios = () => estado({ preciosUsuario: [{ cadena: "aldi", ingrediente: "lentejas", euros: 1.5, cantidad: 1000, fecha: "2026-12-01" }] });
+
+function preparar(inicial: EstadoApp, comparar: Motor["comparar"] = async () => []) {
+  const motor: Motor = { generar: async () => { throw new Error("no"); }, comparar: vi.fn(comparar), cerrar() {} };
+  const escribir = vi.fn(async (_: EstadoApp) => {});
+  const alm: Almacen = { leer: async () => undefined, escribir, borrar: async () => {} };
+  const vista = (e: EstadoApp) => <ProveedorApp motor={motor} almacen={alm} cat={catalogo} hoy="2026-12-06" inicial={e}><Compra /></ProveedorApp>;
+  const r = render(vista(inicial));
+  return { motor, escribir, u: userEvent.setup(), r, vista, ultimo: () => escribir.mock.calls.at(-1)![0] };
+}
+
+// userEvent.setup() instala su propio portapapeles: el falso se define después.
+afterEach(() => { Reflect.deleteProperty(navigator, "clipboard"); });
+
+test("sin semana solo dice que la crees", () => {
+  preparar({ ...estado(), semana: null });
+  expect(screen.getByText("Aún no hay semana: créala en Semana.")).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+test("muestra secciones, total y precios orientativos sin precios reales", () => {
+  preparar(estado());
+  expect(screen.getByRole("heading", { level: 2, name: "Legumbres, arroz y pasta" })).toBeTruthy();
+  expect(screen.getByText("Total: 3,90 €")).toBeTruthy();
+  expect(screen.getByText(/Precios orientativos/)).toBeTruthy();
+});
+
+test("tachar se guarda y se recuerda al volver", async () => {
+  const { u, ultimo, r, vista } = preparar(estado());
+  await u.click(screen.getByRole("checkbox", { name: /Lentejas 1 kg × 1/ }));
+  expect(ultimo().semana!.tachados).toEqual(["lentejas:0"]);
+  expect((screen.getByRole("checkbox", { name: /Lentejas/ }) as HTMLInputElement).checked).toBe(true);
+  r.unmount();
+  render(vista(ultimo()));
+  expect((screen.getByRole("checkbox", { name: /Lentejas/ }) as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByRole("checkbox", { name: /Huevo/ }) as HTMLInputElement).checked).toBe(false);
+  await u.click(screen.getByRole("checkbox", { name: /Lentejas/ }));
+  expect(ultimo().semana!.tachados).toEqual([]);
+});
+
+test("copiar usa el portapapeles y avisa", async () => {
+  const writeText = vi.fn(async () => {});
+  const { u } = preparar(estado());
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  await u.click(screen.getByRole("button", { name: "Copiar lista" }));
+  expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^Lista de la compra\n\n/));
+  expect(await screen.findByText("Lista copiada")).toBeTruthy();
+});
+
+test("si no se puede copiar, ofrece el texto a mano", async () => {
+  const { u } = preparar(estado());
+  Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw new Error("no"); } }, configurable: true });
+  await u.click(screen.getByRole("button", { name: "Copiar lista" }));
+  expect(await screen.findByText("No se ha podido copiar; selecciona el texto a mano.")).toBeTruthy();
+  expect((screen.getByRole("textbox", { name: "Lista de la compra" }) as HTMLTextAreaElement).value).toContain("- Huevo 12 ud × 1");
+  expect(screen.queryByText("Lista copiada")).toBeNull();
+});
+
+test("imprimir llama a window.print", async () => {
+  const print = vi.spyOn(window, "print").mockImplementation(() => {});
+  const { u } = preparar(estado());
+  await u.click(screen.getByRole("button", { name: "Imprimir" }));
+  expect(print).toHaveBeenCalledOnce();
+});
+
+test("Ya he comprado pide confirmar: cancelar no cambia nada, confirmar suma a la despensa", async () => {
+  const { u, escribir, ultimo } = preparar(estado());
+  await u.click(screen.getByRole("button", { name: "Ya he comprado" }));
+  const dialogo = screen.getByRole("dialog");
+  await u.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(escribir).not.toHaveBeenCalled();
+  await u.click(screen.getByRole("button", { name: "Ya he comprado" }));
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, ya lo he comprado" }));
+  expect(ultimo().despensa).toEqual({ lentejas: 300, huevo: 4 });
+  expect(ultimo().semana!.comprada).toBe(true);
+  expect(screen.queryByRole("button", { name: "Ya he comprado" })).toBeNull();
+});
+
+test("sin precios reales, comparar está desactivado y lo explica", () => {
+  const { motor } = preparar(estado());
+  expect((screen.getByRole("button", { name: "Comparar súpers" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByText("Sin precios reales la comparación no es fiable.")).toBeTruthy();
+  expect(motor.comparar).not.toHaveBeenCalled();
+});
+
+test("comparar muestra una fila por súper y por par, y los fallos", async () => {
+  const filas: ComparacionSuper[] = [
+    { cadenas: ["aldi"], resultado: { ok: true, comidas: [], compra: [], euros: 57.1, costeIncompleto: false, avisos: [] } },
+    { cadenas: ["aldi", "carrefour"], resultado: { ok: true, comidas: [], compra: [], euros: 52, costeIncompleto: true, avisos: [] } },
+    { cadenas: ["lidl"], resultado: { ok: false, motivo: "presupuesto", minimo: 70 } },
+    { cadenas: ["dia"], resultado: { ok: false, motivo: "error", detalle: "x" } },
+  ];
+  let sale!: (f: ComparacionSuper[]) => void;
+  const { u, motor } = preparar(conPrecios(), () => new Promise((ok) => { sale = ok; }));
+  await u.click(screen.getByRole("button", { name: "Comparar súpers" }));
+  expect(screen.getByText("Comparando súpers…")).toBeTruthy();
+  const [entrada, cadenas, modo] = (motor.comparar as ReturnType<typeof vi.fn>).mock.calls[0]!;
+  expect("cadenas" in entrada).toBe(false);
+  expect([cadenas, modo]).toEqual([["aldi"], "uno"]);
+  sale(filas);
+  expect(await screen.findByText("Aldi · 57,10 €")).toBeTruthy();
+  expect(screen.getByText("Aldi + Carrefour · 52,00 € · coste incompleto")).toBeTruthy();
+  expect(screen.getByText("Lidl · no llega")).toBeTruthy();
+  expect(screen.getByText("Dia · no hay menú posible")).toBeTruthy();
+});
+
+test("si comparar falla, avisa y Reintentar vuelve a probar", async () => {
+  const { u, motor } = preparar(conPrecios(), async () => { throw new Error("x"); });
+  await u.click(screen.getByRole("button", { name: "Comparar súpers" }));
+  expect(await screen.findByText("No se ha podido comparar.")).toBeTruthy();
+  await u.click(screen.getByRole("button", { name: "Reintentar" }));
+  expect(motor.comparar).toHaveBeenCalledTimes(2);
+});

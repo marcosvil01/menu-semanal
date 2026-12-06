@@ -1,0 +1,44 @@
+import { expect, test } from "vitest";
+import { despensaTrasCompra, lineas, textoLista } from "../../src/app/datos/lista";
+import { ESTADO_INICIAL, type EstadoApp } from "../../src/app/datos/estado";
+import type { Compra, Oferta } from "../../src/core";
+import { catalogo } from "../fixtures/catalogo";
+
+const cat = { ...catalogo, productos: [...catalogo.productos, { id: "p-aceite", cadena: "aldi" as const, ingrediente: "aceite_oliva", nombre: "Aceite virgen extra", cantidad: 1500 }] };
+const of = (producto: string, cantidad: number, euros: number, fuente: Oferta["fuente"], extra: Partial<Oferta> = {}): Oferta =>
+  ({ producto, cadena: "aldi", cantidad, euros, fuente, fecha: "2026-12-01", antiguo: false, ...extra });
+const compra: Compra[] = [
+  { ingrediente: "lentejas", necesidad: 700, envases: [{ oferta: of("aldi-lentejas-1000", 1000, 1.5, "usuario"), unidades: 1 }], euros: 1.5, sobrante: 300, sinPrecio: false },
+  { ingrediente: "aceite_oliva", necesidad: 1200, envases: [{ oferta: of("p-aceite", 1500, 9, "lector", { fecha: "2026-11-28" }), unidades: 1 }], euros: 9, sobrante: 300.4, sinPrecio: false },
+  { ingrediente: "huevo", necesidad: 8, envases: [{ oferta: of("no-existe", 6, 1.2, "estimado"), unidades: 2 }], euros: 2.4, sobrante: 4, sinPrecio: false },
+  { ingrediente: "tomate", necesidad: 400, envases: [{ oferta: of("aldi-tomate-500", 500, 1, "orientativo", { antiguo: true }), unidades: 1 }], euros: 1, sobrante: 100, sinPrecio: false },
+  { ingrediente: "pasta", necesidad: 250, envases: [], euros: null, sobrante: 0, sinPrecio: true },
+];
+
+test("lineas agrupa por sección alfabética y redacta cada fuente", () => {
+  const s = lineas(compra, cat);
+  expect(s.map((x) => x.seccion)).toEqual(["despensa", "frutas y verduras", "lácteos y huevos", "legumbres, arroz y pasta"]);
+  const todas = Object.fromEntries(s.flatMap((x) => x.items).map((i) => [i.id, i]));
+  expect(todas["lentejas:0"]).toEqual({ id: "lentejas:0", texto: "Lentejas 1 kg × 1", detalle: "usas 700 g · precio tuyo", euros: 1.5 });
+  expect(todas["aceite_oliva:0"]).toMatchObject({ texto: "Aceite virgen extra 1,5 l × 1", detalle: "usas 1,2 l · leído el 28/11", euros: 9 });
+  expect(todas["huevo:0"]).toMatchObject({ texto: "Huevo 6 ud × 2", detalle: "usas 8 ud · estimado", euros: 2.4 });
+  expect(todas["tomate:0"]).toMatchObject({ detalle: "usas 400 g · orientativo (de hace más de 3 semanas)" });
+  expect(todas["pasta:0"]).toEqual({ id: "pasta:0", texto: "Pasta 250 g", detalle: "sin precio", euros: null });
+});
+
+test("textoLista exacto con dos secciones", () => {
+  const dos = [compra[2]!, compra[4]!];
+  expect(textoLista(dos, cat)).toBe("Lista de la compra\n\nLácteos y huevos\n- Huevo 6 ud × 2\n\nLegumbres, arroz y pasta\n- Pasta 250 g");
+});
+
+const estado = (comprada = false): EstadoApp => ({
+  ...structuredClone(ESTADO_INICIAL), despensa: { lentejas: 50 },
+  semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: { ok: true, comidas: [], compra, euros: 13.9, costeIncompleto: true, avisos: [] }, fijadas: {}, tachados: [], comprada },
+});
+
+test("despensaTrasCompra suma el sobrante redondeado y dos veces es una", () => {
+  const una = despensaTrasCompra(estado());
+  expect(una.despensa).toEqual({ lentejas: 350, aceite_oliva: 300, huevo: 4, tomate: 100 });
+  expect(una.semana!.comprada).toBe(true);
+  expect(despensaTrasCompra(una)).toBe(una);
+});

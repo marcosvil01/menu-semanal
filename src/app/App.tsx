@@ -5,6 +5,7 @@ import { ESTADO_INICIAL, validarEstado, type EstadoApp } from "./datos/estado";
 import { ProveedorApp, useApp } from "./estado/contexto";
 import { crearMotor, type Motor } from "./motor/motor";
 import { Asistente } from "./pantallas/Asistente";
+import { Compra } from "./pantallas/Compra";
 import { Semana } from "./pantallas/Semana";
 import { Boton } from "./ui/Boton";
 
@@ -38,8 +39,9 @@ function Contenido({ errores }: { errores: string[] }) {
         {avisos}
         <h1 className="text-2xl font-medium">{destino}</h1>
         {destino === "Semana" && <Semana />}
+        {destino === "Compra" && <Compra />}
       </main>
-      <nav aria-label="Navegación principal" className="fixed inset-x-0 bottom-0 flex bg-superficie">
+      <nav aria-label="Navegación principal" className="no-imprimir fixed inset-x-0 bottom-0 flex bg-superficie">
         {DESTINOS.map((d) => (
           <button
             key={d}
