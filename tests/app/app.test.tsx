@@ -177,7 +177,8 @@ test("Editar hogar: cambiar una alergia descarta la semana y avisa", async () =>
 test("Editar hogar: cambiar la edad también descarta la semana", async () => {
   const { u, escribir } = preparar(hecho({ semana }));
   await screen.findByRole("navigation");
-  expect(screen.getByRole("status").textContent).toBe("");
+  const avisos = () => screen.getAllByRole("status").map((s) => s.textContent); // el aviso del hogar y la franja de versión nueva (vacía)
+  expect(avisos().every((t) => t === "")).toBe(true);
   await pulsar(u, "Más");
   await pulsar(u, "Editar hogar y comidas");
   await pulsar(u, "Quitar a Ana");
@@ -186,7 +187,7 @@ test("Editar hogar: cambiar la edad también descarta la semana", async () => {
   await pulsar(u, "Añadir persona");
   for (let i = 0; i < 3; i++) await pulsar(u, "Siguiente");
   await pulsar(u, "Crear mi semana");
-  expect((await screen.findByRole("status")).textContent).toBe("Has cambiado el hogar: crea la semana de nuevo.");
+  await waitFor(() => expect(avisos()).toContain("Has cambiado el hogar: crea la semana de nuevo."));
   expect(escribir.mock.lastCall?.[0].semana).toBeNull();
 });
 

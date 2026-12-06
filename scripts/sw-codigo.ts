@@ -19,9 +19,22 @@ export function codigoSW(lista: string[], version: string): string {
 const CACHE = ${JSON.stringify('menu-' + version)};
 const LISTA = ${JSON.stringify(lista)};
 
-// Si algún archivo falla, la instalación falla y sigue el SW anterior (con su caché completa).
+// Se pide todo con cache: 'reload' (sin pasar por la caché HTTP, que podría tener un archivo sin hash de una versión anterior).
+// Si algo falla, o el index.html cita un /assets/ que no está en LISTA, la instalación falla y sigue el SW anterior (con su caché completa).
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(LISTA)));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(LISTA.map((u) => new Request(u, { cache: 'reload' }))).then(() => c.match('/index.html')))
+      .then((index) => {
+        if (!index) throw new Error('Falta /index.html en la caché');
+        return index.text();
+      })
+      .then((html) => {
+        for (const m of html.matchAll(/(?:src|href)="(\\/assets\\/[^"]+)"/g)) {
+          if (!LISTA.includes(m[1])) throw new Error('index.html cita ' + m[1] + ', que no está en la lista');
+        }
+      }),
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -35,7 +48,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const peticion = e.request;
   if (peticion.method !== 'GET' || new URL(peticion.url).origin !== self.location.origin) return;
-  const navegacion = peticion.mode === 'navigate';
+  // Solo una navegación a una página (pide HTML) recibe el index.html.
+  const navegacion = peticion.mode === 'navigate' && (peticion.headers.get('accept') || '').includes('text/html');
   // Se abre la caché de esta versión por nombre: con una versión nueva esperando, no se mezclan archivos de las dos.
   e.respondWith(
     caches.open(CACHE)

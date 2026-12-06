@@ -44,6 +44,25 @@ async function cargarCatalogoPorDefecto(): Promise<Catalogo> {
 
 type Carga = { t: "cargando" } | { t: "error" } | { t: "listo"; cat: Catalogo; estado: EstadoApp; errores: string[] };
 
+/**
+ * Franja fija «Hay una versión nueva. Recargar». El contenedor `role="status"` está siempre montado y se llena solo cuando hay versión nueva,
+ * para que los lectores de pantalla lo anuncien. Con navegación va por encima de ella (min-h-14 más la zona segura). No interrumpe nada:
+ * si no se pulsa, la app sigue con la versión vieja.
+ */
+function FranjaVersion({ hay, sobreNav = false }: { hay: boolean; sobreNav?: boolean }) {
+  const posicion = sobreNav ? "bottom-[calc(3.5rem+env(safe-area-inset-bottom))]" : "bottom-[env(safe-area-inset-bottom)]";
+  return (
+    <div role="status" className={hay ? `no-imprimir fixed inset-x-0 ${posicion} bg-acento text-acento-tinta pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]` : undefined}>
+      {hay && (
+        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-2">
+          <p>Hay una versión nueva.</p>
+          <Boton variante="secundario" onClick={recargarConVersionNueva}>Recargar</Boton>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBorrar: () => Promise<void>; trasBorrar: boolean }) {
   const { estado, cambiar, copia, fallo } = useApp();
   const [{ destino, receta, sub }, setRuta] = useState(rutaDeHash);
@@ -90,7 +109,14 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
       // Se fusiona sobre el estado vigente, no sobre la instantánea con la que se abrió el asistente.
       cambiar((x) => ({ ...x, personas: e.personas, ajustes: e.ajustes, asistenteHecho: true, semana: cambio ? null : x.semana }));
     };
-    return <>{avisos}<Asistente inicial={estado} onTerminar={terminar} onCancelar={editando ? () => setEditando(false) : undefined} enfocarAlMontar={editando || trasBorrar} /></>;
+    return (
+      <>
+        {avisos}
+        <Asistente inicial={estado} onTerminar={terminar} onCancelar={editando ? () => setEditando(false) : undefined} enfocarAlMontar={editando || trasBorrar} />
+        {versionNueva && <div aria-hidden className="h-20" />}
+        <FranjaVersion hay={versionNueva} />
+      </>
+    );
   }
   return (
     <div className={`min-h-dvh bg-fondo text-tinta pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] ${versionNueva ? "pb-[calc(9rem+env(safe-area-inset-bottom))]" : "pb-[calc(5rem+env(safe-area-inset-bottom))]"}`}>
@@ -106,15 +132,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
         {sub === "datos" && <Datos onVolver={() => ir("Más")} />}
         {receta === null && !sub && destino === "Más" && <Mas onEditar={() => setEditando(true)} onBorrar={onBorrar} />}
       </main>
-      {versionNueva && (
-        // Por encima de la navegación (min-h-14 más la zona segura). No interrumpe nada: si no se pulsa, la app sigue con la versión vieja.
-        <div role="status" className="no-imprimir fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] bg-acento text-acento-tinta pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
-          <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-2">
-            <p>Hay una versión nueva.</p>
-            <Boton variante="secundario" onClick={recargarConVersionNueva}>Recargar</Boton>
-          </div>
-        </div>
-      )}
+      <FranjaVersion hay={versionNueva} sobreNav />
       <nav aria-label="Navegación principal" className="no-imprimir fixed inset-x-0 bottom-0 bg-superficie pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
         <div className="mx-auto flex w-full max-w-2xl">
           {DESTINOS.map((d) => (

@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { codigoSW, listaPrecache } from "../../scripts/sw-codigo";
 
 const ARCHIVOS = [
@@ -25,11 +25,17 @@ test("listaPrecache acepta rutas con barras de Windows", () => {
   expect(listaPrecache(["assets\\a.js"])).toEqual(["/assets/a.js"]);
 });
 
+afterEach(() => { vi.unstubAllGlobals(); });
+
 // ---- el código del SW, evaluado con `self` y `caches` falsos ----
 type Manejador = (e: any) => void;
-function montar(lista = ["/", "/index.html", "/a.js"], version = "abc123", claves: string[] = []) {
+/** Request falsa (en Node, `new Request("/x")` con ruta relativa falla): guarda url y cache. */
+class RequestFalsa { constructor(readonly url: string, init: { cache?: string } = {}) { this.cache = init.cache; } cache: string | undefined; }
+
+function montar(lista = ["/", "/index.html", "/a.js"], version = "abc123", claves: string[] = [], html = "<html></html>") {
+  vi.stubGlobal("Request", RequestFalsa);
   const manejadores: Record<string, Manejador> = {};
-  const cache = { addAll: vi.fn(async (_: string[]) => {}), match: vi.fn(async (_: unknown): Promise<unknown> => undefined) };
+  const cache = { addAll: vi.fn(async (_: string[]) => {}), match: vi.fn(async (_: unknown): Promise<unknown> => ({ text: async () => html })) };
   const caches = {
     open: vi.fn(async (_: string) => cache),
     keys: vi.fn(async () => claves),
@@ -64,12 +70,36 @@ test("install: abre menu-{version} y precachea la lista; si addAll falla, falla 
   manejadores.install(e);
   await esperar();
   expect(caches.open).toHaveBeenCalledWith("menu-v2");
-  expect(cache.addAll).toHaveBeenCalledWith(["/", "/a.js"]);
+  expect(cache.addAll).toHaveBeenCalledTimes(1);
+  const pedidas = cache.addAll.mock.calls[0][0] as unknown as RequestFalsa[];
+  expect(pedidas.map((r) => r.url)).toEqual(["/", "/a.js"]);
+  expect(pedidas.every((r) => r.cache === "reload")).toBe(true); // sin pasar por la caché HTTP
 
   cache.addAll.mockRejectedValueOnce(new Error("sin red"));
   const otro = evento();
   manejadores.install(otro.e);
   await expect(otro.esperar()).rejects.toThrow("sin red");
+});
+
+test("install: un index.html que cita un asset que no está en la lista hace fallar la instalación", async () => {
+  const html = '<script type="module" src="/assets/index-1.js"></script><link rel="stylesheet" href="/assets/index-1.css">';
+  const mal = montar(["/", "/index.html", "/assets/index-1.js"], "v3", [], html);
+  const a = mal.evento();
+  mal.manejadores.install(a.e);
+  await expect(a.esperar()).rejects.toThrow("/assets/index-1.css");
+
+  const bien = montar(["/", "/index.html", "/assets/index-1.js", "/assets/index-1.css"], "v3", [], html);
+  const b = bien.evento();
+  bien.manejadores.install(b.e);
+  await expect(b.esperar()).resolves.toBeDefined();
+});
+
+test("install: sin /index.html en la caché tras addAll, falla", async () => {
+  const { manejadores, cache, evento } = montar();
+  cache.match.mockResolvedValueOnce(undefined);
+  const { e, esperar } = evento();
+  manejadores.install(e);
+  await expect(esperar()).rejects.toThrow();
 });
 
 test("install no hace skipWaiting: la versión nueva espera a que el usuario recargue", async () => {
@@ -90,24 +120,25 @@ test("activate: borra solo las cachés menu-* de otras versiones y reclama los c
   expect(clients.claim).toHaveBeenCalled();
 });
 
-const peticion = (url: string, extra: object = {}) => ({ url, method: "GET", mode: "cors", ...extra });
+const peticion = (url: string, extra: { mode?: string; method?: string; accept?: string } = {}) => ({
+  url, method: extra.method ?? "GET", mode: extra.mode ?? "cors", headers: { get: (k: string) => (k.toLowerCase() === "accept" ? (extra.accept ?? "*/*") : null) },
+});
+const HTML = "text/html,application/xhtml+xml";
 const ORIGEN = "https://menu.marcosvil01.test";
 
 test("fetch de navegación responde con /index.html cacheado", async () => {
-  const { manejadores, cache, evento } = montar();
+  const { manejadores, cache } = montar();
   const html = { dentro: "index" };
   cache.match.mockResolvedValueOnce(html);
   const respondWith = vi.fn();
-  manejadores.fetch({ request: peticion(ORIGEN + "/?x=1", { mode: "navigate" }), respondWith });
+  manejadores.fetch({ request: peticion(ORIGEN + "/?x=1", { mode: "navigate", accept: HTML }), respondWith });
   expect(respondWith).toHaveBeenCalledTimes(1);
   await expect(respondWith.mock.calls[0][0]).resolves.toBe(html);
   expect(cache.match).toHaveBeenCalledWith("/index.html");
-  void evento;
 });
 
 test("fetch de un recurso: caché primero; si no está, red sin guardar", async () => {
-  const { manejadores, cache, evento, caches } = montar();
-  void evento;
+  const { manejadores, cache, caches } = montar();
   const enCache = { dentro: "wasm" };
   cache.match.mockResolvedValueOnce(enCache);
   const r1 = vi.fn();
@@ -115,6 +146,7 @@ test("fetch de un recurso: caché primero; si no está, red sin guardar", async 
   manejadores.fetch({ request: req, respondWith: r1 });
   await expect(r1.mock.calls[0][0]).resolves.toBe(enCache);
 
+  cache.match.mockResolvedValueOnce(undefined);
   const red = { dentro: "red" };
   const fetchFalso = vi.fn(async () => red);
   vi.stubGlobal("fetch", fetchFalso);
@@ -132,12 +164,13 @@ test("fetch de un recurso: caché primero; si no está, red sin guardar", async 
 });
 
 test("fetch de navegación sin index.html en caché cae a la red", async () => {
-  const { manejadores } = montar();
+  const { manejadores, cache } = montar();
+  cache.match.mockResolvedValueOnce(undefined);
   const red = { dentro: "red" };
   vi.stubGlobal("fetch", vi.fn(async () => red));
   try {
     const respondWith = vi.fn();
-    manejadores.fetch({ request: peticion(ORIGEN + "/", { mode: "navigate" }), respondWith });
+    manejadores.fetch({ request: peticion(ORIGEN + "/", { mode: "navigate", accept: HTML }), respondWith });
     await expect(respondWith.mock.calls[0][0]).resolves.toBe(red);
   } finally {
     vi.unstubAllGlobals();
@@ -159,4 +192,15 @@ test("el mensaje {tipo:'saltar'} llama a skipWaiting; otros mensajes no", () => 
   expect(self.skipWaiting).not.toHaveBeenCalled();
   manejadores.message({ data: { tipo: "saltar" } });
   expect(self.skipWaiting).toHaveBeenCalledTimes(1);
+});
+
+test("una petición 'navigate' que no pide HTML no recibe index.html", async () => {
+  const { manejadores, cache } = montar();
+  const png = { dentro: "png" };
+  cache.match.mockResolvedValueOnce(png);
+  const respondWith = vi.fn();
+  const req = peticion(ORIGEN + "/icono-192.png", { mode: "navigate", accept: "image/png" });
+  manejadores.fetch({ request: req, respondWith });
+  await expect(respondWith.mock.calls[0][0]).resolves.toBe(png);
+  expect(cache.match).toHaveBeenCalledWith(req);
 });
