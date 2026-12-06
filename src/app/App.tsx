@@ -13,7 +13,7 @@ import { Semana } from "./pantallas/Semana";
 import { Mas } from "./pantallas/Mas";
 import { Receta } from "./pantallas/Receta";
 import { hayVersionNueva, suscribirVersionNueva } from "./sw-registro";
-import { aplicarTema, olvidarTema } from "./tema";
+import { aplicarTema } from "./tema";
 import { Boton } from "./ui/Boton";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { FranjaVersion } from "./ui/FranjaVersion";
@@ -173,7 +173,6 @@ export function App(props: PropsApp) {
   async function borrar() {
     pausado.current = true;
     try { await almacen.borrar(); } catch (e) { pausado.current = false; throw e; }
-    olvidarTema(); // el espejo del tema (public/tema.js) también es un dato del usuario
     location.hash = HASH.Semana;
     setCarga((c) => (c.t === "listo" ? { ...c, estado: structuredClone(ESTADO_INICIAL), errores: [] } : c));
     setVez((n) => n + 1);

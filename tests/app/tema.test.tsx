@@ -110,7 +110,8 @@ test("Borrar todos mis datos quita la clave del tema", async () => {
   await u.click(screen.getByRole("button", { name: "Borrar todos mis datos" }));
   await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, borrar todo" }));
   await screen.findByText("Paso 1 de 4");
-  // La clave la quita borrar() al momento, pero los theme-color vuelven a su media en el useEffect pasivo del tema.
+  // El espejo del tema (public/tema.js) también es un dato del usuario: lo quita el efecto del tema al volver a «sistema» tras el borrado,
+  // igual que devuelve los theme-color a su media. Es un efecto pasivo: puede llegar después del findBy.
   await waitFor(() => {
     expect(localStorage.getItem("menu-tema")).toBeNull();
     expect(colores()).toEqual(ESCRITO);
