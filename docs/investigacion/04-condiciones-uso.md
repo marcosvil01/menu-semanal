@@ -12,3 +12,6 @@ No es asesoría jurídica. Lectura de las páginas públicas, sin ejecutar ning�
 - El lector público semanal (GitHub Actions publicando `precios/<cadena>.json`) choca con las condiciones de Aldi y Alcampo, y Carrefour no se puede leer sin saltar su muro.
 - El uso **personal** (cada persona consulta precios para sí misma) sí encaja en el texto de Aldi y Alcampo.
 - Vía limpia para precios públicos: permiso por escrito de cada cadena.
+
+## Prueba real del lector personal (2026-12-06)
+`pnpm precios` con 2 fichas reales: **Aldi** leída (precio correcto). **Carrefour** respondió como bloqueo al cliente de Node (curl sí recibió la ficha el día anterior): el lector paró sin insistir, como manda §10. En la práctica, hoy la cadena automática es solo Aldi; Carrefour se queda en el código por si deja de bloquear, y si no, precio a mano o estimado.
