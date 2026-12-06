@@ -14,7 +14,8 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: [["list"]],
+  // En CI también se genera el informe HTML (playwright-report/), que el workflow sube si algo falla.
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   timeout: 60_000,
   expect: { timeout: 10_000 },
   use: { baseURL: `http://localhost:${PUERTO}`, browserName: "chromium", trace: "retain-on-failure" },

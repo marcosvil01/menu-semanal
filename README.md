@@ -47,6 +47,35 @@ este navegador (IndexedDB) y no se envían a ningún sitio. En Más > Tus datos 
 copia (`menu-semanal-<fecha>.json`) y cargarla después, en este u otro navegador; cargarla
 sustituye lo que hubiera. Si borras los datos del navegador sin copia, se pierden.
 
+## Publicar
+
+La web se publica gratis en GitHub Pages, en `https://menu.marcosvil.com`. Todo está preparado
+en el repositorio (`.github/workflows/ci.yml`, `.github/workflows/pages.yml` y `public/CNAME`);
+solo faltan estos pasos tuyos:
+
+1. En GitHub, crea el repositorio **público** `marcosvil01/menu-semanal`. No marques "Add a README"
+   ni ningún otro archivo: tiene que estar vacío.
+2. En la carpeta del proyecto, conéctalo y sube la rama principal:
+   ```
+   git remote add origin https://github.com/marcosvil01/menu-semanal.git
+   git push -u origin main
+   ```
+3. En el repositorio, ve a Settings → Pages → Source y elige **GitHub Actions**.
+4. En OVH, en la zona DNS de `marcosvil.com`, añade un registro `CNAME`: subdominio `menu`,
+   destino `marcosvil01.github.io.` (con el punto final).
+5. En Settings → Pages → Custom domain escribe `menu.marcosvil.com` y guarda. Cuando GitHub
+   termine de comprobar el DNS, marca **Enforce HTTPS**.
+6. Recomendado: verifica el dominio en tu cuenta de GitHub (Settings de tu perfil → Pages →
+   Verified domains → Add a domain). Así nadie más puede reclamar `menu.marcosvil.com` desde otra cuenta.
+
+Notas:
+
+- El primer despliegue tarda unos minutos. Lo ves en la pestaña Actions, en "Publicar en GitHub Pages".
+- El certificado HTTPS puede tardar hasta 24 horas en estar listo. Hasta entonces "Enforce HTTPS"
+  aparece desactivado.
+- Cada `git push` a `main` vuelve a publicar la web, pero antes pasa el tipado y los tests: si fallan, no se despliega.
+- Las pruebas completas (con navegador) corren en cada push y en cada pull request (`ci.yml`).
+
 ## Licencia
 
 MIT
