@@ -74,6 +74,7 @@ test("install: abre menu-{version} y precachea la lista; si addAll falla, falla 
   const pedidas = cache.addAll.mock.calls[0][0] as unknown as RequestFalsa[];
   expect(pedidas.map((r) => r.url)).toEqual(["/", "/a.js"]);
   expect(pedidas.every((r) => r.cache === "reload")).toBe(true); // sin pasar por la caché HTTP
+  expect(cache.match).toHaveBeenCalledWith("/index.html", { ignoreVary: true }); // comprobar el index con otro `Vary` también
 
   cache.addAll.mockRejectedValueOnce(new Error("sin red"));
   const otro = evento();

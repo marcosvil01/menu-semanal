@@ -24,7 +24,7 @@ const LISTA = ${JSON.stringify(lista)};
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => c.addAll(LISTA.map((u) => new Request(u, { cache: 'reload' }))).then(() => c.match('/index.html')))
+      .then((c) => c.addAll(LISTA.map((u) => new Request(u, { cache: 'reload' }))).then(() => c.match('/index.html', { ignoreVary: true })))
       .then((index) => {
         if (!index) throw new Error('Falta /index.html en la caché');
         return index.text();
@@ -51,6 +51,7 @@ self.addEventListener('fetch', (e) => {
   // Solo una navegación a una página (pide HTML) recibe el index.html.
   const navegacion = peticion.mode === 'navigate' && (peticion.headers.get('accept') || '').includes('text/html');
   // Se abre la caché de esta versión por nombre: con una versión nueva esperando, no se mezclan archivos de las dos.
+  // ignoreVary: los archivos son estáticos y un «Vary: Origin» (p. ej. vite preview) haría fallar el match de las peticiones de módulos y no abriría sin red.
   e.respondWith(
     caches.open(CACHE)
       .then((c) => c.match(navegacion ? '/index.html' : peticion, { ignoreVary: true }))
