@@ -5,6 +5,7 @@ import { mayuscula } from '../datos/lista';
 import { normalizar } from '../datos/texto';
 import { useApp } from '../estado/contexto';
 import { Boton } from '../ui/Boton';
+import { Titulo } from '../ui/Titulo';
 import { Campo } from '../ui/Campo';
 import { Interruptor } from '../ui/Interruptor';
 import { Opcion } from '../ui/Opcion';
@@ -87,7 +88,7 @@ export function Despensa({ onVolver }: { onVolver: () => void }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col items-start gap-2">
         <Boton variante="secundario" onClick={onVolver}>Volver</Boton>
-        <h1 className="text-2xl font-medium">Despensa</h1>
+        <Titulo>Despensa</Titulo>
         <p className="text-tenue">Los cambios cuentan la próxima vez que generes la semana.</p>
       </div>
 

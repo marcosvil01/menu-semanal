@@ -4,6 +4,7 @@ import { MSG_ARCHIVO_ILEGIBLE } from '../datos/precios';
 import { useApp } from '../estado/contexto';
 import { REPO_URL } from '../textos';
 import { Boton } from '../ui/Boton';
+import { Titulo } from '../ui/Titulo';
 import { Dialogo } from '../ui/Dialogo';
 
 const MAX_ARCHIVO = 5 * 1024 * 1024;
@@ -95,7 +96,7 @@ export function Datos({ onVolver }: { onVolver: () => void }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col items-start gap-2">
         <Boton variante="secundario" onClick={onVolver}>Volver</Boton>
-        <h1 className="text-2xl font-medium">Tus datos</h1>
+        <Titulo>Tus datos</Titulo>
       </div>
       <Copia />
       <section aria-labelledby="datos-avisos" className="flex flex-col gap-2">

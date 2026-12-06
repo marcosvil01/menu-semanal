@@ -45,6 +45,8 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
   const { estado, cambiar, copia, fallo } = useApp();
   const [{ destino, receta, sub }, setRuta] = useState(rutaDeHash);
   const [editando, setEditando] = useState(false);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const recetaAbierta = useRef<string | null>(null); // la comida de la que se viene al volver a Semana
   const [hogarEn, setHogarEn] = useState<number | null>(null); // `copia` en la que se cambió el hogar: al cargar una copia, el aviso ya no vale
   // Un solo aviso: si la generación descartada ya lo dice (fallo), este sobra.
   const hogarCambiado = hogarEn === copia && !estado.semana && !fallo;
@@ -58,6 +60,15 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
     window.addEventListener("hashchange", alCambiar);
     return () => window.removeEventListener("hashchange", alCambiar);
   }, []);
+  // Al volver de una receta a Semana el foco va al enlace de ese plato; si ya no está, al título. Si se va a otra pestaña, se queda donde está.
+  useEffect(() => {
+    if (receta !== null) { recetaAbierta.current = receta; return; }
+    const clave = recetaAbierta.current;
+    recetaAbierta.current = null;
+    if (clave === null || destino !== "Semana" || sub) return;
+    const enlace = [...document.querySelectorAll<HTMLElement>("a[href]")].find((a) => a.getAttribute("href") === PREFIJO_RECETA + clave);
+    (enlace ?? titulo.current)?.focus();
+  }, [receta, destino, sub]);
   const ir = (d: Destino) => { setRuta({ destino: d, receta: null, sub: null }); location.hash = HASH[d]; };
   const [vistos, setVistos] = useState(false);
   // Se aceptan una vez: el estado ya validado se guarda y los avisos no vuelven. Si no se pudo leer nada, no se pisa lo guardado con un estado vacío.
@@ -84,7 +95,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
         {avisos}
         <p role="status" className={hogarCambiado ? "rounded-2xl bg-superficie p-3 text-aviso" : undefined}>{hogarCambiado ? "Has cambiado el hogar: crea la semana de nuevo." : ""}</p>
-        {receta === null && !sub && <h1 className="text-2xl font-medium">{destino}</h1>}
+        {receta === null && !sub && <h1 ref={titulo} tabIndex={-1} className="text-2xl font-medium outline-none">{destino}</h1>}
         {receta !== null && <Receta key={receta} clave={receta} onVolver={() => ir("Semana")} />}
         {receta === null && destino === "Semana" && <Semana />}
         {receta === null && destino === "Compra" && <Compra />}

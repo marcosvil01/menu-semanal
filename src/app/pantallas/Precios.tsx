@@ -5,6 +5,7 @@ import { normalizar } from '../datos/texto';
 import { useApp } from '../estado/contexto';
 import { CADENA_NOMBRE, REPO_URL } from '../textos';
 import { Boton } from '../ui/Boton';
+import { Titulo } from '../ui/Titulo';
 import { Campo } from '../ui/Campo';
 import { Dialogo } from '../ui/Dialogo';
 
@@ -159,7 +160,7 @@ export function Precios({ onVolver }: { onVolver: () => void }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col items-start gap-2">
         <Boton variante="secundario" onClick={onVolver}>Volver</Boton>
-        <h1 className="text-2xl font-medium">Precios</h1>
+        <Titulo>Precios</Titulo>
         <p className="text-tenue">Precio online; en tienda puede cambiar.</p>
       </div>
       <Buscador />

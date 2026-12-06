@@ -5,6 +5,7 @@ import { claveDe, num, tandaDe, vistaReceta } from '../datos/receta';
 import { costeRacionDeSemana, textoCoste } from '../datos/semana';
 import { useApp } from '../estado/contexto';
 import { Boton } from '../ui/Boton';
+import { Titulo } from '../ui/Titulo';
 
 const soltar = async (s: WakeLockSentinel) => { try { await s.release(); } catch { /* ya estaba suelto */ } };
 
@@ -57,7 +58,7 @@ export function Receta({ clave, onVolver }: { clave: string; onVolver: () => voi
   if (!comida || !vista) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <h1 className="text-2xl font-medium">Receta</h1>
+        <Titulo>Receta</Titulo>
         <p role="status">No encontramos esa comida.</p>
         <Boton onClick={onVolver}>Volver a la semana</Boton>
       </div>
@@ -72,7 +73,7 @@ export function Receta({ clave, onVolver }: { clave: string; onVolver: () => voi
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-medium">{receta.nombre}</h1>
+        <Titulo>{receta.nombre}</Titulo>
         <p className="text-tenue">{num(raciones)} {raciones === 1 ? 'ración' : 'raciones'}</p>
         {tanda && <p className="font-medium">{tanda.texto}</p>}
         {!sobras && <p className="text-tenue">{receta.tiempoMin} min</p>}
