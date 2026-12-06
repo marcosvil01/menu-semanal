@@ -1,9 +1,12 @@
-import { necesidades, type Catalogo, type Compra, type Oferta } from '../../core';
+import { necesidades, type Cadena, type Catalogo, type Compra, type Oferta } from '../../core';
+import { CADENA_NOMBRE } from '../textos';
 import { sinHuerfanos } from './despensa';
 import type { EstadoApp } from './estado';
 
 export interface LineaCompra { id: string; texto: string; detalle: string; euros: number | null }
 export interface SeccionCompra { seccion: string; items: LineaCompra[] }
+/** Lo que se compra en un súper; `cadena: null` es lo que no tiene precio y no se sabe dónde comprar. */
+export interface GrupoSuper { cadena: Cadena | null; secciones: SeccionCompra[] }
 
 const num = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
 /** "500 g", "1,5 kg", "1 l", "6 ud". */
@@ -25,35 +28,62 @@ function fuente(o: Oferta): string {
   return o.antiguo ? `${base} (de hace más de 3 semanas)` : base;
 }
 
-/** Líneas por sección (orden alfabético), una por envase. `id` es estable mientras la compra no cambie: sirve para tachar. */
-export function lineas(compra: Compra[], cat: Catalogo): SeccionCompra[] {
+type Etiquetada = { seccion: string; cadena: Cadena | null; item: LineaCompra };
+
+/** Una línea por envase, con su sección y la cadena del envase (null si no tiene precio). `id` es estable mientras la compra no cambie: sirve para tachar. */
+function etiquetadas(compra: Compra[], cat: Catalogo): Etiquetada[] {
   const ingredientes = new Map(cat.ingredientes.map((i) => [i.id, i]));
   const productos = new Map(cat.productos.map((p) => [p.id, p]));
-  const secciones = new Map<string, LineaCompra[]>();
+  const salida: Etiquetada[] = [];
   for (const c of compra) {
     const ing = ingredientes.get(c.ingrediente);
     const nombre = ing?.nombre ?? c.ingrediente, unidad = ing?.unidad ?? 'ud';
-    const items = secciones.get(ing?.seccion ?? 'otros') ?? [];
-    secciones.set(ing?.seccion ?? 'otros', items);
+    const seccion = ing?.seccion ?? 'otros';
     if (c.sinPrecio || c.envases.length === 0) {
-      items.push({ id: `${c.ingrediente}:0`, texto: `${nombre} ${cantidadConUnidad(c.necesidad, unidad)}`, detalle: 'sin precio', euros: null });
+      salida.push({ seccion, cadena: null, item: { id: `${c.ingrediente}:0`, texto: `${nombre} ${cantidadConUnidad(c.necesidad, unidad)}`, detalle: 'sin precio', euros: null } });
       continue;
     }
-    c.envases.forEach((e, i) => items.push({
-      id: `${c.ingrediente}:${i}`,
-      texto: `${sinCantidad(productos.get(e.oferta.producto)?.nombre ?? nombre)} ${cantidadConUnidad(e.oferta.cantidad, unidad)} × ${e.unidades}`,
-      detalle: `usas ${cantidadConUnidad(c.necesidad, unidad)} · ${fuente(e.oferta)}`,
-      euros: e.oferta.euros * e.unidades,
+    c.envases.forEach((e, i) => salida.push({
+      seccion, cadena: e.oferta.cadena,
+      item: {
+        id: `${c.ingrediente}:${i}`,
+        texto: `${sinCantidad(productos.get(e.oferta.producto)?.nombre ?? nombre)} ${cantidadConUnidad(e.oferta.cantidad, unidad)} × ${e.unidades}`,
+        detalle: `usas ${cantidadConUnidad(c.necesidad, unidad)} · ${fuente(e.oferta)}`,
+        euros: e.oferta.euros * e.unidades,
+      },
     }));
   }
+  return salida;
+}
+
+function porSecciones(lista: Etiquetada[]): SeccionCompra[] {
+  const secciones = new Map<string, LineaCompra[]>();
+  for (const { seccion, item } of lista) secciones.set(seccion, [...(secciones.get(seccion) ?? []), item]);
   return [...secciones].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([seccion, items]) => ({ seccion, items }));
+}
+
+/** Líneas por sección (orden alfabético), una por envase. */
+export const lineas = (compra: Compra[], cat: Catalogo): SeccionCompra[] => porSecciones(etiquetadas(compra, cat));
+
+/** Lo mismo, pero antes por súper: primero los de `orden`, luego cualquier otro, y al final lo que no tiene precio. */
+export function lineasPorSuper(compra: Compra[], cat: Catalogo, orden: Cadena[]): GrupoSuper[] {
+  const todas = etiquetadas(compra, cat);
+  const cadenas = [...orden, ...new Set(todas.flatMap((l) => (l.cadena && !orden.includes(l.cadena) ? [l.cadena] : [])))];
+  return [...cadenas, null]
+    .map((cadena) => ({ cadena, secciones: porSecciones(todas.filter((l) => l.cadena === cadena)) }))
+    .filter((g) => g.secciones.length > 0);
 }
 
 /** Hay compra, pero ninguna línea tiene precio: el total sería un 0,00 € engañoso. */
 export const sinPrecios = (compra: Compra[]): boolean => compra.length > 0 && compra.every((c) => c.sinPrecio || c.euros === null);
 
-export function textoLista(compra: Compra[], cat: Catalogo): string {
-  const cuerpo = lineas(compra, cat).map((s) => [mayuscula(s.seccion), ...s.items.map((i) => `- ${i.texto}`)].join('\n'));
+const bloque = (s: SeccionCompra) => [mayuscula(s.seccion), ...s.items.map((i) => `- ${i.texto}`)].join('\n');
+
+/** Texto para copiar. Con `supers` (los de la semana, si son más de uno) va agrupado por súper: «En Aldi», «En Carrefour»… */
+export function textoLista(compra: Compra[], cat: Catalogo, supers?: Cadena[]): string {
+  const cuerpo = supers
+    ? lineasPorSuper(compra, cat, supers).flatMap((g) => [g.cadena ? `En ${CADENA_NOMBRE[g.cadena]}` : 'Sin precio', ...g.secciones.map(bloque)])
+    : lineas(compra, cat).map(bloque);
   return ['Lista de la compra', ...cuerpo].join('\n\n');
 }
 

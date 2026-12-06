@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { despensaTrasCompra, lineas, textoLista } from "../../src/app/datos/lista";
+import { despensaTrasCompra, lineas, lineasPorSuper, textoLista } from "../../src/app/datos/lista";
 import { ESTADO_INICIAL, type EstadoApp } from "../../src/app/datos/estado";
 import type { Compra, Oferta } from "../../src/core";
 import { catalogo } from "../fixtures/catalogo";
@@ -79,4 +79,22 @@ test("despensaTrasCompra: agotar un ingrediente marcado «caduca pronto» lo qui
   const una = despensaTrasCompra(e, cat);
   expect(una.despensa).toEqual({ lentejas: 50 });
   expect(una.caducaPronto).toEqual(["lentejas"]);
+});
+
+const deCadena = (c: Compra, cadena: Oferta["cadena"]): Compra => ({ ...c, envases: c.envases.map((e) => ({ ...e, oferta: { ...e.oferta, cadena } })) });
+const mixta: Compra[] = [deCadena(compra[0]!, "aldi"), deCadena(compra[2]!, "carrefour"), compra[4]!];
+
+test("lineasPorSuper agrupa por cadena en el orden dado, luego por sección, y deja lo sin precio al final", () => {
+  const g = lineasPorSuper(mixta, cat, ["carrefour", "aldi"]);
+  expect(g.map((x) => x.cadena)).toEqual(["carrefour", "aldi", null]);
+  expect(g[0]!.secciones.map((s) => [s.seccion, s.items.map((i) => i.id)])).toEqual([["lácteos y huevos", ["huevo:0"]]]);
+  expect(g[1]!.secciones[0]!.items[0]!.id).toBe("lentejas:0");
+  expect(g[2]!.secciones[0]!.items[0]!.id).toBe("pasta:0");
+});
+
+test("textoLista por súper antepone 'En <súper>' a cada grupo; sin súper queda igual", () => {
+  expect(textoLista(mixta, cat, ["aldi", "carrefour"])).toBe(
+    "Lista de la compra\n\nEn Aldi\n\nLegumbres, arroz y pasta\n- Lentejas 1 kg × 1\n\nEn Carrefour\n\nLácteos y huevos\n- Huevo 6 ud × 2\n\nSin precio\n\nLegumbres, arroz y pasta\n- Pasta 250 g",
+  );
+  expect(textoLista([compra[2]!, compra[4]!], cat)).toBe("Lista de la compra\n\nLácteos y huevos\n- Huevo 6 ud × 2\n\nLegumbres, arroz y pasta\n- Pasta 250 g");
 });

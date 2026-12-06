@@ -174,3 +174,21 @@ test("los avisos de estado existen en el DOM antes de tener texto", async () => 
   expect(comparando.getAttribute("role")).toBe("status");
   expect(vacios()).toHaveLength(1);
 });
+
+test("con dos súpers la lista se agrupa por súper y por sección, y el texto copiado igual", async () => {
+  const writeText = vi.fn(async () => {});
+  const e = estado();
+  const deCarrefour: Linea = { ...compra[1]!, envases: [{ oferta: { ...compra[1]!.envases[0]!.oferta, cadena: "carrefour" }, unidades: 1 }] };
+  const { u } = preparar({ ...e, semana: { ...e.semana!, cadenas: ["aldi", "carrefour"], resultado: { ...e.semana!.resultado, compra: [compra[0]!, deCarrefour] } } });
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  expect(screen.getByRole("heading", { level: 2, name: "En Aldi" })).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 2, name: "En Carrefour" })).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 3, name: "Legumbres, arroz y pasta" })).toBeTruthy();
+  await u.click(screen.getByRole("button", { name: "Copiar lista" }));
+  expect(writeText).toHaveBeenCalledWith("Lista de la compra\n\nEn Aldi\n\nLegumbres, arroz y pasta\n- Lentejas 1 kg × 1\n\nEn Carrefour\n\nLácteos y huevos\n- Huevo 12 ud × 1");
+});
+
+test("con un solo súper no hay encabezados de súper", () => {
+  preparar(estado());
+  expect(screen.queryByRole("heading", { name: /^En / })).toBeNull();
+});
