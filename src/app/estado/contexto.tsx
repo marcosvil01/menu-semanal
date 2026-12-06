@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Catalogo, Resultado } from '../../core';
 import type { Almacen } from '../datos/almacen';
 import { cadenasDe, entradaDesdeEstado, huecosDeAjustes, lunesDe } from '../datos/entrada';
@@ -39,8 +39,12 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, children }: { 
   const [fallo, setFallo] = useState<FalloGenerar | null>(null);
   const actual = useRef(inicial); // varios cambios seguidos parten del último, no del render anterior
   const ocupado = useRef(false);
+  // Tras desmontar (p. ej. al borrar todos los datos) una generación en vuelo no debe escribir el estado antiguo en el almacén.
+  const vivo = useRef(true);
+  useEffect(() => { vivo.current = true; return () => { vivo.current = false; }; }, []);
   const ultima = useRef<[Fijadas, Fijadas]>([{}, {}]);
   const cambiar = useCallback((f: (e: EstadoApp) => EstadoApp) => {
+    if (!vivo.current) return;
     const nuevo = f(actual.current);
     actual.current = nuevo;
     setEstado(nuevo);
@@ -58,9 +62,11 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, children }: { 
       const cadenas = cadenasDe(e.ajustes);
       const entrada = { ...entradaDesdeEstado(e, cat, hoy, cadenas), huecos: huecosDeAjustes(e.ajustes, e.personas, fijadas) };
       const r = await motor.generar(entrada);
+      if (!vivo.current) return;
       if (r.ok) cambiar((x) => ({ ...x, semana: { creada: hoy, lunes: lunesDe(hoy), cadenas, resultado: r, fijadas: guardar, tachados: [], comprada: false } }));
       else setFallo({ texto: mensajeFallo(r, e.ajustes.presupuesto), reintentar: false });
     } catch (err) {
+      if (!vivo.current) return;
       setFallo({ texto: `No hemos podido preparar la semana. ${err instanceof Error ? err.message : ''}`.trim(), reintentar: true });
     } finally {
       ocupado.current = false;

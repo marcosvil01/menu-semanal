@@ -29,7 +29,7 @@ function Seleccion({ etiqueta, valor, onCambio }: { etiqueta: string; valor: num
   );
 }
 
-export function Asistente({ inicial, onTerminar, onCancelar }: { inicial: EstadoApp; onTerminar: (e: EstadoApp) => void; onCancelar?: () => void }) {
+export function Asistente({ inicial, onTerminar, onCancelar, enfocarAlMontar }: { inicial: EstadoApp; onTerminar: (e: EstadoApp) => void; onCancelar?: () => void; enfocarAlMontar?: boolean }) {
   const [paso, setPaso] = useState(0);
   const [personas, setPersonas] = useState<Persona[]>(inicial.personas);
   const [ajustes, setAjustes] = useState(() => structuredClone(inicial.ajustes));
@@ -38,7 +38,7 @@ export function Asistente({ inicial, onTerminar, onCancelar }: { inicial: Estado
   const [presupuesto, setPresupuesto] = useState(inicial.ajustes.presupuesto === null ? '' : String(inicial.ajustes.presupuesto));
   const [errores, setErrores] = useState<Record<string, string>>({});
   const titulo = useRef<HTMLHeadingElement>(null);
-  const pasoPrevio = useRef(paso);
+  const pasoPrevio = useRef(enfocarAlMontar ? -1 : paso); // al cargar la página no se roba el foco; tras borrar o editar sí, para no perderlo en body
   useEffect(() => { if (pasoPrevio.current !== paso) { pasoPrevio.current = paso; titulo.current?.focus(); } }, [paso]);
 
   const cambiarPersona = (id: string, cambio: Partial<Persona>) => setPersonas((ps) => ps.map((p) => (p.id === id ? { ...p, ...cambio } : p)));

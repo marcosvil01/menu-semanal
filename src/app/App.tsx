@@ -15,8 +15,8 @@ type Destino = (typeof DESTINOS)[number];
 const HASH: Record<Destino, string> = { Semana: "semana", Compra: "compra", "Más": "mas" };
 const destinoDeHash = (): Destino => DESTINOS.find((d) => "#" + HASH[d] === location.hash) ?? "Semana";
 
-/** Lo que invalida una semana ya hecha: quién come y qué no puede o quiere comer. */
-const huellaHogar = (e: EstadoApp) => JSON.stringify(e.personas.map((p) => [p.id, [...p.alergias].sort(), [...p.evitar].sort(), [...p.dietas].sort()]));
+/** Cualquier cambio en una persona invalida la semana hecha (las reglas de edad y ración del núcleo afectan a la seguridad). */
+const huellaHogar = (e: EstadoApp) => JSON.stringify(e.personas.map((p) => [p.id, p.nombre, p.edad, p.racion, [...p.alergias].sort(), [...p.evitar].sort(), [...p.dietas].sort(), [...p.noMeGusta].sort()]));
 
 export interface PropsApp { motor?: Motor; almacen?: Almacen; cargarCatalogo?: () => Promise<Catalogo>; hoy?: string }
 
@@ -28,7 +28,7 @@ async function cargarCatalogoPorDefecto(): Promise<Catalogo> {
 
 type Carga = { t: "cargando" } | { t: "error" } | { t: "listo"; cat: Catalogo; estado: EstadoApp; errores: string[] };
 
-function Contenido({ errores, onBorrar }: { errores: string[]; onBorrar: () => Promise<void> }) {
+function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBorrar: () => Promise<void>; trasBorrar: boolean }) {
   const { estado, cambiar } = useApp();
   const [destino, setDestino] = useState<Destino>(destinoDeHash);
   const [editando, setEditando] = useState(false);
@@ -56,15 +56,17 @@ function Contenido({ errores, onBorrar }: { errores: string[]; onBorrar: () => P
       const cambio = editando && huellaHogar(e) !== huellaHogar(estado);
       setEditando(false);
       setHogarCambiado(cambio);
-      cambiar(() => (cambio ? { ...e, semana: null } : e)); // validarEstado descartaría igualmente una semana que una persona nueva no tiene validada
+      if (!editando) ir("Semana"); // la primera vez se entra siempre por Semana, aunque la URL traiga otro hash
+      // Se fusiona sobre el estado vigente, no sobre la instantánea con la que se abrió el asistente.
+      cambiar((x) => ({ ...x, personas: e.personas, ajustes: e.ajustes, asistenteHecho: true, semana: cambio ? null : x.semana }));
     };
-    return <>{avisos}<Asistente inicial={estado} onTerminar={terminar} onCancelar={editando ? () => setEditando(false) : undefined} /></>;
+    return <>{avisos}<Asistente inicial={estado} onTerminar={terminar} onCancelar={editando ? () => setEditando(false) : undefined} enfocarAlMontar={editando || trasBorrar} /></>;
   }
   return (
     <div className="min-h-dvh bg-fondo text-tinta pb-20">
       <main className="flex flex-col gap-4 p-4">
         {avisos}
-        {hogarCambiado && !estado.semana && <p role="status" className="rounded-2xl bg-superficie p-3 text-aviso">Has cambiado el hogar: crea la semana de nuevo.</p>}
+        <p role="status" className={hogarCambiado && !estado.semana ? "rounded-2xl bg-superficie p-3 text-aviso" : undefined}>{hogarCambiado && !estado.semana ? "Has cambiado el hogar: crea la semana de nuevo." : ""}</p>
         <h1 className="text-2xl font-medium">{destino}</h1>
         {destino === "Semana" && <Semana />}
         {destino === "Compra" && <Compra />}
@@ -128,7 +130,7 @@ export function App(props: PropsApp) {
   }
   return (
     <ProveedorApp key={vez} motor={motor} almacen={almacen} cat={carga.cat} hoy={hoy} inicial={carga.estado}>
-      <Contenido errores={carga.errores} onBorrar={borrar} />
+      <Contenido errores={carga.errores} onBorrar={borrar} trasBorrar={vez > 0} />
     </ProveedorApp>
   );
 }

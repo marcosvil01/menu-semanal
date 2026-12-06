@@ -16,11 +16,11 @@ const semana: NonNullable<EstadoApp["semana"]> = {
 };
 const hecho = (extra: Partial<EstadoApp> = {}): EstadoApp => ({ ...structuredClone(ESTADO_INICIAL), asistenteHecho: true, personas: [ana], ...extra });
 
-function preparar(datos: unknown) {
+function preparar(datos: unknown, m: Motor = motor) {
   const escribir = vi.fn(async (_: EstadoApp) => {});
   const borrar = vi.fn(async () => {});
   const almacen: Almacen = { leer: async () => datos, escribir, borrar };
-  render(<App motor={motor} almacen={almacen} cargarCatalogo={async () => catalogo} hoy="2026-12-06" />);
+  render(<App motor={m} almacen={almacen} cargarCatalogo={async () => catalogo} hoy="2026-12-06" />);
   return { escribir, borrar, u: userEvent.setup() };
 }
 const pulsar = (u: ReturnType<typeof userEvent.setup>, nombre: string) => u.click(screen.getByRole("button", { name: nombre }));
@@ -38,6 +38,20 @@ test("con el almacén vacío arranca el asistente y al terminarlo se llega a Sem
   await pulsar(u, "Crear mi semana");
   expect(await screen.findByRole("button", { name: "Crear la semana" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Semana" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("la primera vez se entra siempre por Semana, aunque la URL traiga otro hash", async () => {
+  location.hash = "#compra";
+  const { u } = preparar(undefined);
+  await screen.findByText("Paso 1 de 4");
+  await u.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana");
+  await u.type(screen.getByRole("spinbutton", { name: "Edad" }), "34");
+  await pulsar(u, "Añadir persona");
+  for (let i = 0; i < 3; i++) await pulsar(u, "Siguiente");
+  await pulsar(u, "Crear mi semana");
+  await screen.findByRole("navigation");
+  expect(screen.getByRole("button", { name: "Semana" }).getAttribute("aria-current")).toBe("page");
+  expect(location.hash).toBe("#semana");
 });
 
 test("la navegación cambia aria-current y el hash", async () => {
@@ -96,7 +110,7 @@ test("un tema guardado se aplica al arrancar", async () => {
 test("Borrar todos mis datos: Cancelar no borra; confirmar vacía el almacén y vuelve al asistente", async () => {
   const e = hecho();
   e.ajustes.tema = "oscuro";
-  const { u, borrar } = preparar(e);
+  const { u, borrar, escribir } = preparar(e);
   await screen.findByRole("navigation");
   await pulsar(u, "Más");
   await pulsar(u, "Borrar todos mis datos");
@@ -110,6 +124,25 @@ test("Borrar todos mis datos: Cancelar no borra; confirmar vacía el almacén y 
   expect(borrar).toHaveBeenCalledOnce();
   expect(screen.queryByRole("navigation")).toBeNull();
   expect(document.documentElement.dataset.tema).toBeUndefined();
+  expect(escribir).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Quién come" }));
+});
+
+test("una generación en vuelo no escribe el estado antiguo después de borrar", async () => {
+  let resolver: (r: Awaited<ReturnType<Motor["generar"]>>) => void = () => {};
+  const lento: Motor = { ...motor, generar: () => new Promise((res) => { resolver = res; }) };
+  const { u, escribir, borrar } = preparar(hecho(), lento);
+  await screen.findByRole("navigation");
+  await pulsar(u, "Crear la semana");
+  await pulsar(u, "Más");
+  await pulsar(u, "Borrar todos mis datos");
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, borrar todo" }));
+  await screen.findByText("Paso 1 de 4");
+  resolver(semana.resultado);
+  await new Promise((r) => setTimeout(r, 20));
+  expect(borrar).toHaveBeenCalledOnce();
+  expect(escribir).not.toHaveBeenCalled();
+  expect(screen.getByText("Paso 1 de 4")).toBeTruthy();
 });
 
 test("si borrar falla, el diálogo avisa y no se pierde nada", async () => {
@@ -139,6 +172,22 @@ test("Editar hogar: cambiar una alergia descarta la semana y avisa", async () =>
   expect(escribir.mock.lastCall?.[0].personas[0].alergias).toEqual(["cacahuete"]);
   await pulsar(u, "Semana");
   expect(screen.getByRole("button", { name: "Crear la semana" })).toBeTruthy();
+});
+
+test("Editar hogar: cambiar la edad también descarta la semana", async () => {
+  const { u, escribir } = preparar(hecho({ semana }));
+  await screen.findByRole("navigation");
+  expect(screen.getByRole("status").textContent).toBe("");
+  await pulsar(u, "Más");
+  await pulsar(u, "Editar hogar y comidas");
+  await pulsar(u, "Quitar a Ana");
+  await u.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana");
+  await u.type(screen.getByRole("spinbutton", { name: "Edad" }), "4");
+  await pulsar(u, "Añadir persona");
+  for (let i = 0; i < 3; i++) await pulsar(u, "Siguiente");
+  await pulsar(u, "Crear mi semana");
+  expect((await screen.findByRole("status")).textContent).toBe("Has cambiado el hogar: crea la semana de nuevo.");
+  expect(escribir.mock.lastCall?.[0].semana).toBeNull();
 });
 
 test("Editar hogar: si solo cambian los ajustes, la semana se conserva; Cancelar vuelve sin tocar nada", async () => {
