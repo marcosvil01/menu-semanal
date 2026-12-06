@@ -46,6 +46,13 @@ describe('estado guardado', () => {
     expect(importarEstado('{"formato":"menu-semanal/datos","version":2,"estado":{}}', catalogo).estado).toBeNull();
   });
 
+  it('si se descartan todas las personas, el asistente vuelve a estar sin hacer', () => {
+    const { estado: e, errores } = validarEstado({ ...estado(), semana: null, personas: [persona('a', { nombre: 'Cero', edad: 0 })] }, catalogo);
+    expect(e.personas).toEqual([]);
+    expect(e.asistenteHecho).toBe(false);
+    expect(errores.length).toBeGreaterThan(0);
+  });
+
   it('descarta personas malas, cada una con su error, y conserva la válida', () => {
     const { estado: e, errores } = validarEstado({
       ...estado(), semana: null,

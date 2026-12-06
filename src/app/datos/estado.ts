@@ -216,7 +216,7 @@ export function validarEstado(datos: unknown, cat: Catalogo): { estado: EstadoAp
   return {
     estado: {
       version: 1, personas, ajustes, semana, despensa, preciosUsuario: leerPreciosUsuario(datos.preciosUsuario, ingredientes, errores),
-      preciosPersonales: precios.precios, asistenteHecho: datos.asistenteHecho === true,
+      preciosPersonales: precios.precios, asistenteHecho: datos.asistenteHecho === true && personas.length > 0,
     },
     errores,
   };
