@@ -18,7 +18,7 @@ const filaDe = (c: ComparacionSuper): string => {
 function Confirmar({ onSi, onNo }: { onSi: () => void; onNo: () => void }) {
   return (
     <Dialogo titulo="¿Ya has hecho esta compra?" onCerrar={onNo}>
-      <p className="text-tenue">Lo que sobre de cada envase se añadirá a tu despensa.</p>
+      <p className="text-tenue">Tu despensa se actualiza: se descuenta lo que usa la semana y se suma lo que sobre de cada envase.</p>
       <Boton onClick={onSi}>Sí, ya lo he comprado</Boton>
       <Boton variante="secundario" onClick={onNo}>Cancelar</Boton>
     </Dialogo>
@@ -102,7 +102,7 @@ export function Compra() {
           {aviso === 'noCopiada' && 'No se ha podido copiar; selecciona el texto a mano.'}
         </p>
         {aviso === 'noCopiada' && <textarea readOnly aria-label="Lista de la compra" value={texto} rows={Math.min(texto.split('\n').length, 12)} className="w-full rounded-2xl bg-superficie p-3 text-sm" />}
-        {semana.comprada && <p ref={hecha} tabIndex={-1} role="status" className="text-tenue outline-none">Compra hecha: lo que sobra ya está en tu despensa.</p>}
+        {semana.comprada && <p ref={hecha} tabIndex={-1} role="status" className="text-tenue outline-none">Compra hecha: tu despensa ya está al día.</p>}
 
         <section aria-labelledby="comparar-titulo" className="flex flex-col items-start gap-2">
           <h2 id="comparar-titulo" className="text-lg font-medium">Comparar súpers</h2>
