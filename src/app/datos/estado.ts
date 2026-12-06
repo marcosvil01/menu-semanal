@@ -222,6 +222,9 @@ export function validarEstado(datos: unknown, cat: Catalogo): { estado: EstadoAp
   };
 }
 
+/** Cualquier cambio en una persona invalida la semana hecha (las reglas de edad y ración del núcleo afectan a la seguridad). */
+export const huellaHogar = (e: EstadoApp) => JSON.stringify(e.personas.map((p) => [p.id, p.nombre, p.edad, p.racion, [...p.alergias].sort(), [...p.evitar].sort(), [...p.dietas].sort(), [...p.noMeGusta].sort()]));
+
 export function exportarEstado(e: EstadoApp, hoy: string): string {
   return JSON.stringify({ formato: 'menu-semanal/datos', version: 1, exportado: hoy, estado: e }, null, 2);
 }

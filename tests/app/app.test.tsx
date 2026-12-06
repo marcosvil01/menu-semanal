@@ -206,3 +206,24 @@ test("Editar hogar: si solo cambian los ajustes, la semana se conserva; Cancelar
   expect(escribir.mock.lastCall?.[0].semana).not.toBeNull();
   expect(screen.queryByText("Has cambiado el hogar: crea la semana de nuevo.")).toBeNull();
 });
+
+test("una generación hecha para el hogar anterior se descarta si el hogar cambió mientras tanto", async () => {
+  let resolver: (r: Awaited<ReturnType<Motor["generar"]>>) => void = () => {};
+  const lento: Motor = { ...motor, generar: () => new Promise((res) => { resolver = res; }) };
+  const { u, escribir } = preparar(hecho(), lento);
+  await screen.findByRole("navigation");
+  await pulsar(u, "Crear la semana");
+  await pulsar(u, "Más");
+  await pulsar(u, "Editar hogar y comidas");
+  await pulsar(u, "Siguiente");
+  await u.click(within(screen.getByRole("group", { name: "Cacahuetes" })).getByRole("radio", { name: "Alergia: nunca" }));
+  for (let i = 0; i < 2; i++) await pulsar(u, "Siguiente");
+  await pulsar(u, "Crear mi semana");
+  await screen.findByText("Has cambiado el hogar: crea la semana de nuevo.");
+  resolver(semana.resultado);
+  await pulsar(u, "Semana");
+  expect(await screen.findByText("Has cambiado el hogar mientras se preparaba la semana: créala de nuevo.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Reintentar" })).toBeTruthy();
+  expect(escribir.mock.lastCall?.[0].semana).toBeNull();
+  expect(escribir.mock.lastCall?.[0].personas[0].alergias).toEqual(["cacahuete"]);
+});

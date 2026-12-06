@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Catalogo, Resultado } from '../../core';
 import type { Almacen } from '../datos/almacen';
 import { cadenasDe, entradaDesdeEstado, huecosDeAjustes, lunesDe } from '../datos/entrada';
-import type { Clave, EstadoApp } from '../datos/estado';
+import { huellaHogar, type Clave, type EstadoApp } from '../datos/estado';
 import type { Motor } from '../motor/motor';
 import { euros, FRANJA_PLURAL, sinCentimos } from '../textos';
 
@@ -63,6 +63,8 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, children }: { 
       const entrada = { ...entradaDesdeEstado(e, cat, hoy, cadenas), huecos: huecosDeAjustes(e.ajustes, e.personas, fijadas) };
       const r = await motor.generar(entrada);
       if (!vivo.current) return;
+      // El hogar cambió mientras se calculaba: esta semana se hizo para otras personas (o con otras alergias).
+      if (huellaHogar(actual.current) !== huellaHogar(e)) { setFallo({ texto: 'Has cambiado el hogar mientras se preparaba la semana: créala de nuevo.', reintentar: true }); return; }
       if (r.ok) cambiar((x) => ({ ...x, semana: { creada: hoy, lunes: lunesDe(hoy), cadenas, resultado: r, fijadas: guardar, tachados: [], comprada: false } }));
       else setFallo({ texto: mensajeFallo(r, e.ajustes.presupuesto), reintentar: false });
     } catch (err) {

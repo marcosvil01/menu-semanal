@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Catalogo } from "../core";
 import { almacenNavegador, type Almacen } from "./datos/almacen";
-import { ESTADO_INICIAL, validarEstado, type EstadoApp } from "./datos/estado";
+import { ESTADO_INICIAL, huellaHogar, validarEstado, type EstadoApp } from "./datos/estado";
 import { ProveedorApp, useApp } from "./estado/contexto";
 import { crearMotor, type Motor } from "./motor/motor";
 import { Asistente } from "./pantallas/Asistente";
@@ -14,9 +14,6 @@ const DESTINOS = ["Semana", "Compra", "Más"] as const;
 type Destino = (typeof DESTINOS)[number];
 const HASH: Record<Destino, string> = { Semana: "semana", Compra: "compra", "Más": "mas" };
 const destinoDeHash = (): Destino => DESTINOS.find((d) => "#" + HASH[d] === location.hash) ?? "Semana";
-
-/** Cualquier cambio en una persona invalida la semana hecha (las reglas de edad y ración del núcleo afectan a la seguridad). */
-const huellaHogar = (e: EstadoApp) => JSON.stringify(e.personas.map((p) => [p.id, p.nombre, p.edad, p.racion, [...p.alergias].sort(), [...p.evitar].sort(), [...p.dietas].sort(), [...p.noMeGusta].sort()]));
 
 export interface PropsApp { motor?: Motor; almacen?: Almacen; cargarCatalogo?: () => Promise<Catalogo>; hoy?: string }
 
