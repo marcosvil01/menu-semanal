@@ -1,4 +1,5 @@
 import type { Catalogo, ComidaPlan, Persona, Receta } from '../../core';
+import { DIAS } from '../textos';
 import type { Clave } from './estado';
 import { cantidadConUnidad } from './lista';
 
@@ -12,6 +13,18 @@ export interface VistaReceta {
 }
 
 const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const diaDe = (d: number) => minuscula(DIAS[d] ?? '');
+/** "1,5": coma decimal y como mucho dos decimales. */
+export const num = (n: number): string => String(Math.round(n * 100) / 100).replace('.', ',');
+
+/** Si la comida es de una tanda: las sobras (no se cocina) o la que cocina por las dos (cuánto y para cuándo). */
+export function tandaDe(comida: ComidaPlan, comidas: ComidaPlan[]): { sobras: boolean; texto: string } | null {
+  if (comida.sobrasDe) return { sobras: true, texto: `Son las sobras del ${diaDe(comida.sobrasDe.dia)}: no hay que cocinar.` };
+  const sobras = comidas.find((c) => c.sobrasDe?.dia === comida.dia && c.sobrasDe.franja === comida.franja);
+  if (!sobras) return null;
+  const raciones = (c: ComidaPlan) => c.comensales.reduce((t, m) => t + m.racion, 0);
+  return { sobras: false, texto: `Cocina ${num(raciones(comida))} raciones: ${num(raciones(sobras))} son para el ${diaDe(sobras.dia)}.` };
+}
 
 /** Receta de una comida con las cantidades para todos sus comensales y lo que cambia en cada variante. `null` si la receta ya no está en el catálogo. */
 export function vistaReceta(comida: ComidaPlan, cat: Catalogo, personas: Persona[]): VistaReceta | null {

@@ -124,3 +124,36 @@ test("sin navigator.wakeLock no hay botón", async () => {
   await screen.findByRole("heading", { level: 1, name: "Lentejas con verduras" });
   expect(screen.queryByRole("button", { name: /pantalla/ })).toBeNull();
 });
+
+const tanda: NonNullable<EstadoApp["semana"]> = {
+  ...semana,
+  resultado: {
+    ...semana.resultado,
+    comidas: [
+      { dia: 0, franja: "comida", receta: "lentejas_verduras", comensales: [{ persona: "ana", variante: "base", racion: 2 }] },
+      { dia: 2, franja: "cena", receta: "lentejas_verduras", comensales, sobrasDe: { dia: 0, franja: "comida" } },
+    ],
+  },
+};
+const costes = ["lentejas", "zanahoria", "cebolla", "ajo", "tomate", "aceite_oliva", "sal"].map(precio);
+
+test("Arreglo 3: la receta de unas sobras dice que no hay que cocinar y no enseña pasos, coste ni modo cocina", async () => {
+  ponerWakeLock({ request: vi.fn() });
+  location.hash = "#receta/2-cena";
+  preparar(hecho({ semana: tanda, preciosUsuario: costes }));
+  expect(await screen.findByText("Son las sobras del lunes: no hay que cocinar.")).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Pasos" })).toBeNull();
+  expect(screen.queryByText("Sofreír la cebolla, el ajo y la zanahoria.")).toBeNull();
+  expect(screen.queryByText(/Coste por ración|Sin precio completo/)).toBeNull();
+  expect(screen.queryByRole("button", { name: /pantalla/ })).toBeNull();
+  expect(screen.getByRole("heading", { level: 2, name: "Lleva" })).toBeTruthy();
+  expect(screen.getByText("200 g")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Volver a la semana" })).toBeTruthy();
+});
+
+test("Arreglo 3: la receta que cocina la tanda dice cuántas raciones cocinar y para qué día son las otras", async () => {
+  location.hash = "#receta/0-comida";
+  preparar(hecho({ semana: tanda }));
+  expect(await screen.findByText("Cocina 2 raciones: 1 son para el miércoles.")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 2, name: "Pasos" })).toBeTruthy();
+});

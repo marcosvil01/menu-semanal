@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { frasesAlergenos } from '../datos/alergenos';
 import { hayPreciosReales } from '../datos/entrada';
-import { claveDe, vistaReceta } from '../datos/receta';
+import { claveDe, num, tandaDe, vistaReceta } from '../datos/receta';
 import { costeRacionDeSemana, textoCoste } from '../datos/semana';
 import { useApp } from '../estado/contexto';
 import { Boton } from '../ui/Boton';
 
 const soltar = async (s: WakeLockSentinel) => { try { await s.release(); } catch { /* ya estaba suelto */ } };
-const num = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
 
 export function Receta({ clave, onVolver }: { clave: string; onVolver: () => void }) {
   const { estado, cat, hoy } = useApp();
@@ -66,15 +65,18 @@ export function Receta({ clave, onVolver }: { clave: string; onVolver: () => voi
   }
 
   const { receta, raciones, ingredientes, variantes } = vista;
-  const coste = costeRacionDeSemana(estado, cat, hoy)(receta);
+  const tanda = tandaDe(comida, estado.semana?.resultado.comidas ?? []);
+  const sobras = tanda?.sobras === true; // se come lo que ya se cocinó: ni pasos, ni coste, ni modo cocina
+  const coste = sobras ? null : costeRacionDeSemana(estado, cat, hoy)(receta);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-medium">{receta.nombre}</h1>
         <p className="text-tenue">{num(raciones)} {raciones === 1 ? 'ración' : 'raciones'}</p>
-        <p className="text-tenue">{receta.tiempoMin} min</p>
-        {coste !== null ? <p className="text-tenue">Coste por ración: {textoCoste(estado, coste)}</p> : hayPreciosReales(estado) && <p className="text-tenue">Sin precio completo</p>}
+        {tanda && <p className="font-medium">{tanda.texto}</p>}
+        {!sobras && <p className="text-tenue">{receta.tiempoMin} min</p>}
+        {sobras ? null : coste !== null ? <p className="text-tenue">Coste por ración: {textoCoste(estado, coste)}</p> : hayPreciosReales(estado) && <p className="text-tenue">Sin precio completo</p>}
       </div>
 
       <div className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
@@ -83,7 +85,7 @@ export function Receta({ clave, onVolver }: { clave: string; onVolver: () => voi
       </div>
 
       <section aria-labelledby="receta-ingredientes" className="flex flex-col gap-2">
-        <h2 id="receta-ingredientes" className="text-lg font-medium">Ingredientes</h2>
+        <h2 id="receta-ingredientes" className="text-lg font-medium">{sobras ? 'Lleva' : 'Ingredientes'}</h2>
         <ul className="flex flex-col gap-1">
           {ingredientes.map((i, n) => (
             <li key={n} className="flex justify-between gap-4 rounded-2xl bg-superficie px-3 py-2">
@@ -103,15 +105,17 @@ export function Receta({ clave, onVolver }: { clave: string; onVolver: () => voi
         </section>
       )}
 
-      <section aria-labelledby="receta-pasos" className="flex flex-col gap-2">
-        <h2 id="receta-pasos" className="text-lg font-medium">Pasos</h2>
-        <ol className="flex list-decimal flex-col gap-2 pl-6 text-lg">
-          {receta.pasos.map((p, i) => <li key={i}>{p}</li>)}
-        </ol>
-      </section>
+      {!sobras && (
+        <section aria-labelledby="receta-pasos" className="flex flex-col gap-2">
+          <h2 id="receta-pasos" className="text-lg font-medium">Pasos</h2>
+          <ol className="flex list-decimal flex-col gap-2 pl-6 text-lg">
+            {receta.pasos.map((p, i) => <li key={i}>{p}</li>)}
+          </ol>
+        </section>
+      )}
 
       <div className="no-imprimir flex flex-wrap gap-2">
-        {hayWakeLock && <Boton variante="secundario" aria-pressed={activa} onClick={() => void alternar()}>{activa ? 'Apagar pantalla encendida' : 'Mantener la pantalla encendida'}</Boton>}
+        {hayWakeLock && !sobras && <Boton variante="secundario" aria-pressed={activa} onClick={() => void alternar()}>{activa ? 'Apagar pantalla encendida' : 'Mantener la pantalla encendida'}</Boton>}
         <Boton onClick={onVolver}>Volver a la semana</Boton>
       </div>
       {fallo && <p role="status" className="text-sm text-aviso">No se ha podido mantener la pantalla encendida.</p>}
