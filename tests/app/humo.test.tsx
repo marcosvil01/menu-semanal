@@ -7,6 +7,8 @@ import type { Almacen } from "../../src/app/datos/almacen";
 import { ESTADO_INICIAL } from "../../src/app/datos/estado";
 import type { Motor } from "../../src/app/motor/motor";
 import { catalogo } from "../fixtures/catalogo";
+import indexHtml from "../../index.html?raw";
+import iconoSvg from "../../public/icono.svg?raw";
 
 const motor: Motor = { generar: async () => ({ ok: false, motivo: "error", detalle: "x" }), comparar: async () => [], cerrar() {} };
 const almacenCon = (datos: unknown): Almacen => ({ leer: async () => datos, escribir: async () => {}, borrar: async () => {} });
@@ -58,8 +60,7 @@ test("el contenido y la navegación se limitan a un ancho cómodo en pantallas g
   expect(nav.firstElementChild!.className).toContain("max-w-2xl");
 });
 
-test("index.html declara un icono propio (si no, el navegador pide favicon.ico y da 404)", async () => {
-  const { readFileSync } = await import("node:fs");
-  expect(readFileSync("index.html", "utf8")).toContain('<link rel="icon" href="/icono.svg" type="image/svg+xml" />');
-  expect(readFileSync("public/icono.svg", "utf8")).toContain("<svg");
+test("index.html declara un icono propio (si no, el navegador pide favicon.ico y da 404)", () => {
+  expect(indexHtml).toContain('<link rel="icon" href="/icono.svg" type="image/svg+xml" />');
+  expect(iconoSvg).toContain("<svg");
 });
