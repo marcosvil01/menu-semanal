@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
@@ -294,4 +294,12 @@ test("alérgenos: con comensales de variantes distintas se muestra la unión con
   expect(screen.getAllByText("Contiene: leche")).toHaveLength(1); // solo la base
   expect(screen.getAllByText("Puede contener: sésamo")).toHaveLength(1);
   expect(screen.queryByText(/^Sin datos/)).toBeNull();
+});
+
+test("con semana, la barra lleva el aviso fijo de revisar la etiqueta; sin semana no", () => {
+  preparar([], estadoInicial());
+  expect(screen.queryByText("Revisa siempre la etiqueta.")).toBeNull();
+  cleanup();
+  preparar([], estadoInicial({ semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, tachados: [], comprada: false } }));
+  expect(screen.getByText("Revisa siempre la etiqueta.")).toBeTruthy();
 });

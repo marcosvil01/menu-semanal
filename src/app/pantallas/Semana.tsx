@@ -132,6 +132,7 @@ export function Semana() {
             <h2 ref={encabezado} tabIndex={-1} className="sr-only">Tu semana</h2>
             <p className="font-medium">Compra: {euros(resultado.euros)}{estado.ajustes.presupuesto !== null && ` de ${sinCentimos(estado.ajustes.presupuesto)}`}</p>
             {resultado.costeIncompleto && <p className="text-sm text-aviso">Coste incompleto: faltan precios de algunos ingredientes.</p>}
+            <p className="text-sm">Revisa siempre la etiqueta.</p>
             <p className="text-sm text-tenue">{CATEGORIA_NOMBRE.legumbre} {contar('legumbre')} · {CATEGORIA_NOMBRE.pescado} {contar('pescado')}</p>
             {avisos.length > 0 && <ul className="list-disc pl-5 text-sm text-aviso">{avisos.map((a) => <li key={a}>{a}</li>)}</ul>}
           </div>
