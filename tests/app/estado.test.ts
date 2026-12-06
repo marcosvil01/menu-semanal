@@ -9,7 +9,7 @@ const persona = (id: string, extra: Partial<Persona> = {}): Persona =>
   ({ id, nombre: id, edad: 30, racion: 1, alergias: [], evitar: [], dietas: [], noMeGusta: [], ...extra });
 
 const semana = (receta = 'yogur_miel', persona = 'ana'): SemanaGuardada => ({
-  creada: '2026-12-06T10:00:00.000Z', lunes: '2026-12-07', cadenas: ['aldi'],
+  creada: '2026-12-06', lunes: '2026-12-07', cadenas: ['aldi'],
   resultado: {
     ok: true, euros: 12.5, costeIncompleto: false, avisos: [], compra: [],
     comidas: [{ dia: 0, franja: 'desayuno', receta, comensales: [{ persona, variante: 'base', racion: 1 }] }],
@@ -113,5 +113,89 @@ describe('estado guardado', () => {
     expect(e.preciosUsuario).toHaveLength(1);
     expect(e.preciosPersonales).toEqual([{ producto, euros: 2, fecha: '2026-12-01' }]);
     expect(errores).toHaveLength(2);
+  });
+
+  it('descarta la semana si una persona actual no figura como comensal (añadida después de generar)', () => {
+    const r = validarEstado(estado({ personas: [persona('ana'), persona('luis')] }), catalogo);
+    expect(r.estado.semana).toBeNull();
+    expect(r.errores).toEqual([MSG_SEMANA]);
+  });
+
+  it('descarta la semana con lunes que no es lunes o no es fecha, creada mal formada o cadenas fuera de 1-2', () => {
+    const malas: Partial<SemanaGuardada>[] = [
+      { lunes: '2026-12-08' }, { lunes: '2026-02-30' }, { lunes: 'lunes' }, { creada: '2026-12-06T10:00:00Z' },
+      { cadenas: [] }, { cadenas: ['aldi', 'dia', 'lidl'] }, { cadenas: ['aldi', 'aldi'] },
+    ];
+    for (const mala of malas) expect(validarEstado(estado({ semana: { ...semana(), ...mala } }), catalogo).estado.semana, JSON.stringify(mala)).toBeNull();
+    expect(validarEstado(estado({ semana: { ...semana(), cadenas: ['aldi', 'dia'] } }), catalogo).estado.semana).not.toBeNull();
+  });
+
+  describe('resultado de la semana, campo a campo', () => {
+    const oferta = { producto: catalogo.productos[0]!.id, cadena: 'aldi', cantidad: 500, euros: 1.2, fuente: 'lector', fecha: '2026-12-01', antiguo: false };
+    const compra = { ingrediente: 'lentejas', necesidad: 300, envases: [{ oferta, unidades: 1 }], euros: 1.2, sobrante: 200, sinPrecio: false };
+    const con = (c: unknown, extra: object = {}) => {
+      const s = semana();
+      return { ...s, resultado: { ...s.resultado, compra: [c], ...extra } };
+    };
+    const lee = (sem: unknown) => validarEstado({ ...estado(), semana: sem }, catalogo).estado.semana;
+
+    it('acepta una compra completa y no conserva claves extra', () => {
+      const sem = lee(con({ ...compra, extra: 1 }, { raro: true }));
+      expect(sem).not.toBeNull();
+      expect(sem!.resultado.compra[0]).toEqual(compra);
+      expect(sem!.resultado).not.toHaveProperty('raro');
+    });
+
+    it.each([
+      ['ingrediente desconocido', { ...compra, ingrediente: 'fantasma' }],
+      ['necesidad negativa', { ...compra, necesidad: -1 }],
+      ['sobrante no finito', { ...compra, sobrante: Infinity }],
+      ['euros negativo', { ...compra, euros: -2 }],
+      ['sinPrecio no booleano', { ...compra, sinPrecio: 'no' }],
+      ['unidades negativas', { ...compra, envases: [{ oferta, unidades: -1 }] }],
+      ['oferta con cadena mala', { ...compra, envases: [{ oferta: { ...oferta, cadena: 'zara' }, unidades: 1 }] }],
+      ['oferta con fuente mala', { ...compra, envases: [{ oferta: { ...oferta, fuente: 'web' }, unidades: 1 }] }],
+      ['oferta sin antiguo', { ...compra, envases: [{ oferta: { ...oferta, antiguo: undefined }, unidades: 1 }] }],
+      ['oferta con euros negativos', { ...compra, envases: [{ oferta: { ...oferta, euros: -1 }, unidades: 1 }] }],
+    ])('descarta la semana: %s', (_n, c) => { expect(lee(con(c))).toBeNull(); });
+
+    it('descarta la semana con euros, costeIncompleto, avisos o sobrasDe mal', () => {
+      expect(lee(con(compra, { euros: -1 }))).toBeNull();
+      expect(lee(con(compra, { costeIncompleto: 1 }))).toBeNull();
+      expect(lee(con(compra, { avisos: [3] }))).toBeNull();
+      const s = semana();
+      const comida = (sobrasDe: unknown) => ({ ...s, resultado: { ...s.resultado, comidas: [{ ...s.resultado.comidas[0], sobrasDe }] } });
+      expect(lee(comida({ dia: 7, franja: 'cena' }))).toBeNull();
+      expect(lee(comida({ dia: 0, franja: 'merienda' }))).toBeNull();
+      expect(lee(comida({ dia: 0, franja: 'cena' }))).not.toBeNull();
+    });
+  });
+
+  it('importar basura dentro de un archivo con formato válido da estado null, no el inicial', () => {
+    const r = importarEstado('{"formato":"menu-semanal/datos","version":1,"estado":{"version":2}}', catalogo);
+    expect(r).toEqual({ estado: null, errores: [ILEGIBLE] });
+  });
+
+  it('no contamina prototipos con __proto__ / constructor en despensa y fijadas', () => {
+    const base = JSON.stringify(exportarEstado(estado(), 'x') && JSON.parse(exportarEstado(estado(), 'x')));
+    const sucio = base
+      .replace('"despensa":{', '"despensa":{"__proto__":{"polluted":1},"constructor":5,')
+      .replace('"fijadas":{', '"fijadas":{"__proto__":"yogur_miel","constructor":"yogur_miel",');
+    expect(sucio).toContain('"__proto__"');
+    const r = importarEstado(sucio, catalogo);
+    expect(({} as any).polluted).toBeUndefined();
+    expect(r.estado!.semana).toBeNull(); // clave de fijadas no válida: se descarta la semana
+    expect(Object.keys(r.estado!.despensa)).toEqual(['lentejas']);
+    expect(Object.getPrototypeOf(r.estado!.despensa)).toBe(Object.prototype);
+    expect(({} as any).polluted).toBeUndefined();
+  });
+
+  it('ajustes.comidas: un array de 7 con un elemento no booleano vuelve al inicial de esa franja', () => {
+    const cena = [true, true, true, 'no', true, true, true];
+    const { estado: e } = validarEstado({ ...estado(), ajustes: { ...ESTADO_INICIAL.ajustes, comidas: { ...ESTADO_INICIAL.ajustes.comidas, cena, desayuno: Array(7).fill(true) } } }, catalogo);
+    expect(e.ajustes.comidas.cena).toEqual(Array(7).fill(true));
+    expect(e.ajustes.comidas.desayuno).toEqual(Array(7).fill(true));
+    const comida = [false, true, true, 7, true, true, true];
+    expect(validarEstado({ ...estado(), ajustes: { ...ESTADO_INICIAL.ajustes, comidas: { ...ESTADO_INICIAL.ajustes.comidas, comida } } }, catalogo).estado.ajustes.comidas.comida).toEqual(Array(7).fill(true));
   });
 });

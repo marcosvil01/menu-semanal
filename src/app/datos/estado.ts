@@ -1,6 +1,6 @@
 import {
   ALERGENOS, leerPreciosPersonales, REGLAS_DIETA, validarPlan,
-  type Cadena, type Catalogo, type ComidaPlan, type Franja, type Persona, type PrecioLector, type PrecioUsuario, type Resultado,
+  type Cadena, type Catalogo, type Compra, type ComidaPlan, type Franja, type Oferta, type Persona, type PrecioLector, type PrecioUsuario, type Resultado,
 } from '../../core';
 
 export type Clave = `${0 | 1 | 2 | 3 | 4 | 5 | 6}-${Franja}`;
@@ -100,24 +100,71 @@ function leerAjustes(x: unknown, errores: string[]): Ajustes {
   };
 }
 
-const esComidaPlan = (c: unknown): boolean =>
-  esObjeto(c) && Number.isInteger(c.dia) && (c.dia as number) >= 0 && (c.dia as number) <= 6 && esFranja(c.franja) && typeof c.receta === 'string'
-  && esLista(c.comensales, (m) => esObjeto(m) && typeof m.persona === 'string' && typeof m.variante === 'string' && esNum(m.racion))
-  && (c.sobrasDe === undefined || (esObjeto(c.sobrasDe) && Number.isInteger(c.sobrasDe.dia) && esFranja(c.sobrasDe.franja)));
+const esNum0 = (x: unknown): x is number => esNum(x) && x >= 0;
+const esDia = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 6;
+const FUENTES: readonly Oferta['fuente'][] = ['usuario', 'lector', 'estimado', 'orientativo'];
+const esFuente = enLista(FUENTES);
+// El viaje de ida y vuelta por ISO descarta fechas imposibles que Date.parse acepta (2026-02-30).
+const lunesReal = (s: unknown): s is string => {
+  if (typeof s !== 'string' || !FECHA.test(s)) return false;
+  const t = Date.parse(s);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s && new Date(t).getUTCDay() === 1;
+};
+const cadenasSemana = (x: unknown): x is Cadena[] => Array.isArray(x) && x.length >= 1 && x.length <= 2 && x.every(esCadena) && new Set(x).size === x.length;
 
-const esCompra = (c: unknown): boolean =>
-  esObjeto(c) && typeof c.ingrediente === 'string' && esNum(c.necesidad) && esNum(c.sobrante) && typeof c.sinPrecio === 'boolean'
-  && (c.euros === null || esNum(c.euros))
-  && esLista(c.envases, (e) => esObjeto(e) && esObjeto(e.oferta) && esNum(e.unidades));
+// Los leer* reconstruyen campo a campo (nada de `as`): no sobreviven claves extra ni __proto__. null = no vale.
+function leerComida(c: unknown): ComidaPlan | null {
+  if (!esObjeto(c) || !esDia(c.dia) || !esFranja(c.franja) || typeof c.receta !== 'string' || !Array.isArray(c.comensales)) return null;
+  const comensales: ComidaPlan['comensales'] = [];
+  for (const m of c.comensales) {
+    if (!esObjeto(m) || typeof m.persona !== 'string' || typeof m.variante !== 'string' || !esNum(m.racion)) return null;
+    comensales.push({ persona: m.persona, variante: m.variante, racion: m.racion });
+  }
+  const comida: ComidaPlan = { dia: c.dia, franja: c.franja, receta: c.receta, comensales };
+  if (c.sobrasDe !== undefined) {
+    if (!esObjeto(c.sobrasDe) || !esDia(c.sobrasDe.dia) || !esFranja(c.sobrasDe.franja)) return null;
+    comida.sobrasDe = { dia: c.sobrasDe.dia, franja: c.sobrasDe.franja };
+  }
+  return comida;
+}
+
+function leerOferta(o: unknown): Oferta | null {
+  if (!esObjeto(o) || typeof o.producto !== 'string' || !esCadena(o.cadena) || !esNum0(o.cantidad) || !esNum0(o.euros)
+    || !esFuente(o.fuente) || typeof o.fecha !== 'string' || typeof o.antiguo !== 'boolean') return null;
+  return { producto: o.producto, cadena: o.cadena, cantidad: o.cantidad, euros: o.euros, fuente: o.fuente, fecha: o.fecha, antiguo: o.antiguo };
+}
+
+function leerCompra(c: unknown, ingredientes: Set<string>): Compra | null {
+  if (!esObjeto(c) || typeof c.ingrediente !== 'string' || !ingredientes.has(c.ingrediente) || !esNum0(c.necesidad) || !esNum0(c.sobrante)
+    || typeof c.sinPrecio !== 'boolean' || !(c.euros === null || esNum0(c.euros)) || !Array.isArray(c.envases)) return null;
+  const envases: Compra['envases'] = [];
+  for (const e of c.envases) {
+    const oferta = esObjeto(e) ? leerOferta(e.oferta) : null;
+    if (!oferta || !esObjeto(e) || !esNum0(e.unidades)) return null;
+    envases.push({ oferta, unidades: e.unidades });
+  }
+  return { ingrediente: c.ingrediente, necesidad: c.necesidad, envases, euros: c.euros, sobrante: c.sobrante, sinPrecio: c.sinPrecio };
+}
+
+/** Todos los elementos válidos, o null si alguno no lo es. */
+function todos<T>(x: unknown, leer: (v: unknown) => T | null): T[] | null {
+  if (!Array.isArray(x)) return null;
+  const fuera: T[] = [];
+  for (const v of x) { const r = leer(v); if (r === null) return null; fuera.push(r); }
+  return fuera;
+}
 
 /** La semana guardada, o null si falta algo, no es de esta forma o ya no es válida con las personas y el catálogo actuales. */
 function leerSemana(x: unknown, personas: Persona[], cat: Catalogo): SemanaGuardada | null {
-  if (!esObjeto(x)) return null;
+  if (!esObjeto(x) || !esObjeto(x.resultado) || !esObjeto(x.fijadas)) return null;
   const r = x.resultado;
-  if (!esTexto(x.creada) || typeof x.lunes !== 'string' || !FECHA.test(x.lunes) || !esLista(x.cadenas, esCadena)
-    || !esLista(x.tachados, (t) => typeof t === 'string') || typeof x.comprada !== 'boolean' || !esObjeto(x.fijadas)) return null;
-  if (!esObjeto(r) || r.ok !== true || !esLista(r.comidas, esComidaPlan) || !esLista(r.compra, esCompra)
-    || !esNum(r.euros) || typeof r.costeIncompleto !== 'boolean' || !esLista(r.avisos, (a) => typeof a === 'string')) return null;
+  const ingredientes = new Set(cat.ingredientes.map((i) => i.id));
+  const comidas = todos(r.comidas, leerComida);
+  const compra = todos(r.compra, (c) => leerCompra(c, ingredientes));
+  if (typeof x.creada !== 'string' || !FECHA.test(x.creada) || !lunesReal(x.lunes) || !cadenasSemana(x.cadenas)
+    || !esLista(x.tachados, (t) => typeof t === 'string') || typeof x.comprada !== 'boolean') return null;
+  if (r.ok !== true || !comidas || !compra || !esNum0(r.euros) || typeof r.costeIncompleto !== 'boolean'
+    || !esLista(r.avisos, (a) => typeof a === 'string')) return null;
 
   const recetas = new Set(cat.recetas.map((rc) => rc.id));
   const fijadas: Partial<Record<Clave, string>> = {};
@@ -125,12 +172,14 @@ function leerSemana(x: unknown, personas: Persona[], cat: Catalogo): SemanaGuard
     if (!CLAVE.test(k) || typeof v !== 'string' || !recetas.has(v)) return null;
     fijadas[k as Clave] = v;
   }
+  // Una persona añadida después de generar no puede comer una semana que nadie validó para ella.
+  if (personas.some((p) => comidas.some((c) => !c.comensales.some((m) => m.persona === p.id)))) return null;
   try {
-    if (validarPlan(r.comidas as ComidaPlan[], personas, cat).length > 0) return null;
+    if (validarPlan(comidas, personas, cat).length > 0) return null;
   } catch { return null; } // validarPlan no lanza, pero esto es la frontera de confianza
   return {
-    creada: x.creada, lunes: x.lunes, cadenas: [...(x.cadenas as Cadena[])], resultado: r as unknown as SemanaGuardada['resultado'],
-    fijadas, tachados: [...(x.tachados as string[])], comprada: x.comprada,
+    creada: x.creada, lunes: x.lunes, cadenas: [...x.cadenas], fijadas, tachados: [...(x.tachados as string[])], comprada: x.comprada,
+    resultado: { ok: true, comidas, compra, euros: r.euros, costeIncompleto: r.costeIncompleto, avisos: [...(r.avisos as string[])] },
   };
 }
 
@@ -183,5 +232,7 @@ export function importarEstado(texto: string, cat: Catalogo): { estado: EstadoAp
   if (!esObjeto(datos) || datos.formato !== 'menu-semanal/datos' || datos.version !== 1 || !esObjeto(datos.estado)) {
     return { estado: null, errores: ['El archivo no es de datos de menu-semanal (o es de otra versión).'] };
   }
-  return validarEstado(datos.estado, cat);
+  const r = validarEstado(datos.estado, cat);
+  // Si lo de dentro es ilegible, validarEstado devuelve el estado inicial: la UI no debe pisar los datos del usuario con él.
+  return r.errores[0] === MSG_ILEGIBLE ? { estado: null, errores: r.errores } : r;
 }
