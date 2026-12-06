@@ -18,7 +18,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), csp],
   worker: { format: "es" },
   optimizeDeps: { exclude: ["highs"] },
-  server: { fs: { deny: ["precios-personales.json", "precios-personales.json.bak", ".env", ".env.*"] } },
+  server: { fs: { deny: ["precios-personales.json", "precios-personales.json.bak", ".env", ".env.*", "*.{crt,pem}", "**/.git/**"] } },
   // Archivos en serie: varios optimizadores a la vez se quitan CPU y los tests con límite de tiempo fallan sin motivo.
-  test: { include: ["tests/**/*.test.{ts,tsx}"], fileParallelism: false },
+  test: { include: ["tests/**/*.test.{ts,tsx}"], fileParallelism: false, globals: true /* Testing Library limpia el DOM entre tests */ },
 });
