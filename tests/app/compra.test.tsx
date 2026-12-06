@@ -51,6 +51,14 @@ test("muestra secciones, total y precios orientativos sin precios reales", () =>
   expect(screen.getByText(/Precios orientativos/)).toBeTruthy();
 });
 
+test("sin ningún precio en la compra el total dice que faltan los precios, no 0,00 €", () => {
+  const sinPrecio: Linea = { ingrediente: "pollo", necesidad: 400, envases: [], euros: null, sobrante: 0, sinPrecio: true };
+  const e = estado();
+  preparar({ ...e, semana: { ...e.semana!, resultado: { ...e.semana!.resultado, compra: [sinPrecio], euros: 0 } } });
+  expect(screen.getByText("Total: sin precios todavía")).toBeTruthy();
+  expect(screen.queryByText(/0,00/)).toBeNull();
+});
+
 test("tachar se guarda y se recuerda al volver", async () => {
   const { u, ultimo, r, vista } = preparar(estado());
   await u.click(screen.getByRole("checkbox", { name: /Lentejas 1 kg × 1/ }));

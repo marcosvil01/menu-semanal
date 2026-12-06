@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ComparacionSuper } from '../../core';
 import { entradaDesdeEstado, hayPreciosReales } from '../datos/entrada';
-import { despensaTrasCompra, lineas, mayuscula, textoLista } from '../datos/lista';
+import { despensaTrasCompra, lineas, mayuscula, sinPrecios, textoLista } from '../datos/lista';
 import { useApp } from '../estado/contexto';
 import { CADENA_NOMBRE, euros } from '../textos';
 import { Boton } from '../ui/Boton';
@@ -67,7 +67,7 @@ export function Compra() {
     <div className="flex flex-col gap-4">
       {!reales && <p className="rounded-2xl bg-superficie p-3 text-sm text-aviso">Precios orientativos: añade los tuyos para un coste real.</p>}
       <div className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
-        <p className="font-medium">Total: {euros(total)}</p>
+        <p className="font-medium">{sinPrecios(compra) ? 'Total: sin precios todavía' : `Total: ${euros(total)}`}</p>
         {costeIncompleto && <p className="text-sm text-aviso">Coste incompleto: faltan precios de algunos ingredientes.</p>}
       </div>
 

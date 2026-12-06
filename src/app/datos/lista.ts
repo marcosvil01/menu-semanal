@@ -48,6 +48,9 @@ export function lineas(compra: Compra[], cat: Catalogo): SeccionCompra[] {
   return [...secciones].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([seccion, items]) => ({ seccion, items }));
 }
 
+/** Hay compra, pero ninguna línea tiene precio: el total sería un 0,00 € engañoso. */
+export const sinPrecios = (compra: Compra[]): boolean => compra.length > 0 && compra.every((c) => c.sinPrecio || c.euros === null);
+
 export function textoLista(compra: Compra[], cat: Catalogo): string {
   const cuerpo = lineas(compra, cat).map((s) => [mayuscula(s.seccion), ...s.items.map((i) => `- ${i.texto}`)].join('\n'));
   return ['Lista de la compra', ...cuerpo].join('\n\n');

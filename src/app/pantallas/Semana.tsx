@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ALERGENOS, alergenosDeReceta, type AlergenoId, type Catalogo, type ComidaPlan, type NivelAlergeno, type Receta } from '../../core';
 import { alternativas, clavesDeTandas, fijadasParaCambio } from '../datos/alternativas';
 import { hayPreciosReales } from '../datos/entrada';
+import { sinPrecios } from '../datos/lista';
 import type { Clave } from '../datos/estado';
 import { useApp } from '../estado/contexto';
 import { ALERGENO_NOMBRE, CATEGORIA_NOMBRE, DIAS, euros, FRANJA_NOMBRE, sinCentimos } from '../textos';
@@ -145,7 +146,7 @@ export function Semana() {
         <>
           <div className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
             <h2 ref={encabezado} tabIndex={-1} className="sr-only">Tu semana</h2>
-            <p className="font-medium">Compra: {euros(resultado.euros)}{estado.ajustes.presupuesto !== null && ` de ${sinCentimos(estado.ajustes.presupuesto)}`}</p>
+            <p className="font-medium">{sinPrecios(resultado.compra) ? 'Compra: sin precios todavía' : <>Compra: {euros(resultado.euros)}{estado.ajustes.presupuesto !== null && ` de ${sinCentimos(estado.ajustes.presupuesto)}`}</>}</p>
             {resultado.costeIncompleto && <p className="text-sm text-aviso">Coste incompleto: faltan precios de algunos ingredientes.</p>}
             <p className="text-sm">Revisa siempre la etiqueta.</p>
             <p className="text-sm text-tenue">{CATEGORIA_NOMBRE.legumbre} {contar('legumbre')} · {CATEGORIA_NOMBRE.pescado} {contar('pescado')}</p>
