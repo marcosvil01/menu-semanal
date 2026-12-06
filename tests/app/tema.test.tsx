@@ -1,19 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "../../src/app/App";
 import type { Almacen } from "../../src/app/datos/almacen";
 import { ESTADO_INICIAL, type EstadoApp } from "../../src/app/datos/estado";
 import type { Motor } from "../../src/app/motor/motor";
 import { catalogo } from "../fixtures/catalogo";
+import INDEX from "../../index.html?raw";
+import SCRIPT from "../../public/tema.js?raw"; // el script tal cual lo ejecutaría el navegador
 
 const CLARO = "#f7f9fa";
 const OSCURO = "#1f3038";
-const SCRIPT = readFileSync(resolve(process.cwd(), "public/tema.js"), "utf8");
-const INDEX = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
 
 const metas = () => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
 const colores = () => metas().map((m) => [m.getAttribute("media"), m.content]);
