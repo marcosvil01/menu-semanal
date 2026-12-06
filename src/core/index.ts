@@ -1,6 +1,6 @@
 export type * from './types';
 export type { ComidaPlan } from './cantidades';
-export type { Oferta } from './precios';
+export { ofertasEnCadenas, type Oferta } from './precios';
 export type { Compra } from './envases';
 export type { Resultado } from './generador';
 export type { EntradaGenerador } from './modelo';

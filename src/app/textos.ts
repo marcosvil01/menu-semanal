@@ -28,3 +28,6 @@ export const CATEGORIA_NOMBRE: Record<CategoriaPlato, string> = {
 /** "43,10 €": coma decimal y espacio normal (Intl metería un espacio duro). */
 export const euros = (n: number): string => `${n.toFixed(2).replace('.', ',')} €`;
 export const sinCentimos = (n: number): string => euros(n).replace(",00", "");
+
+/** Repositorio público del proyecto: de aquí cuelgan los enlaces a la documentación. */
+export const REPO_URL = 'https://github.com/marcosvil01/menu-semanal';
