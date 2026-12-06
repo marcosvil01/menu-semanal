@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Catalogo } from "../core";
 import { almacenNavegador, type Almacen } from "./datos/almacen";
 import { ESTADO_INICIAL, huellaHogar, MSG_ILEGIBLE, validarEstado, type EstadoApp } from "./datos/estado";
@@ -12,6 +12,7 @@ import { Precios } from "./pantallas/Precios";
 import { Semana } from "./pantallas/Semana";
 import { Mas } from "./pantallas/Mas";
 import { Receta } from "./pantallas/Receta";
+import { hayVersionNueva, recargarConVersionNueva, suscribirVersionNueva } from "./sw-registro";
 import { aplicarTema, olvidarTema } from "./tema";
 import { Boton } from "./ui/Boton";
 
@@ -53,6 +54,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
   // Un solo aviso: si la generación descartada ya lo dice (fallo del hogar), este sobra; otro fallo no lo tapa.
   const hogarCambiado = hogarEn === copia && !estado.semana && !fallo?.hogar;
   const tema = estado.ajustes.tema;
+  const versionNueva = useSyncExternalStore(suscribirVersionNueva, hayVersionNueva);
   useEffect(() => { aplicarTema(tema); }, [tema]);
   useEffect(() => {
     const alCambiar = () => setRuta(rutaDeHash());
@@ -91,7 +93,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
     return <>{avisos}<Asistente inicial={estado} onTerminar={terminar} onCancelar={editando ? () => setEditando(false) : undefined} enfocarAlMontar={editando || trasBorrar} /></>;
   }
   return (
-    <div className="min-h-dvh bg-fondo text-tinta pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[calc(5rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)]">
+    <div className={`min-h-dvh bg-fondo text-tinta pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] ${versionNueva ? "pb-[calc(9rem+env(safe-area-inset-bottom))]" : "pb-[calc(5rem+env(safe-area-inset-bottom))]"}`}>
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
         {avisos}
         <p role="status" className={hogarCambiado ? "rounded-2xl bg-superficie p-3 text-aviso" : undefined}>{hogarCambiado ? "Has cambiado el hogar: crea la semana de nuevo." : ""}</p>
@@ -104,6 +106,15 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
         {sub === "datos" && <Datos onVolver={() => ir("Más")} />}
         {receta === null && !sub && destino === "Más" && <Mas onEditar={() => setEditando(true)} onBorrar={onBorrar} />}
       </main>
+      {versionNueva && (
+        // Por encima de la navegación (min-h-14 más la zona segura). No interrumpe nada: si no se pulsa, la app sigue con la versión vieja.
+        <div role="status" className="no-imprimir fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] bg-acento text-acento-tinta pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+          <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-2">
+            <p>Hay una versión nueva.</p>
+            <Boton variante="secundario" onClick={recargarConVersionNueva}>Recargar</Boton>
+          </div>
+        </div>
+      )}
       <nav aria-label="Navegación principal" className="no-imprimir fixed inset-x-0 bottom-0 bg-superficie pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
         <div className="mx-auto flex w-full max-w-2xl">
           {DESTINOS.map((d) => (
