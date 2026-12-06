@@ -92,6 +92,21 @@ describe('crearMotor', () => {
     motor.cerrar();
   });
 
+  it('comparar en hasta2 con 3 súpers tiene tope de 60 s (6 resoluciones), no de 30', async () => {
+    vi.useFakeTimers();
+    FalsoWorker.callar = true;
+    const motor = crearMotor(fabrica);
+    const { cadenas: _, ...sin } = entrada;
+    let rechazado = false;
+    const p = motor.comparar(sin, ['carrefour', 'aldi', 'alcampo'], 'hasta2');
+    const visto = expect(p).rejects.toThrow('El optimizador ha tardado demasiado.').then(() => { rechazado = true; });
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(rechazado).toBe(false);
+    await vi.advanceTimersByTimeAsync(30_000);
+    await visto;
+    motor.cerrar();
+  });
+
   it('tras el tope, los demás pendientes se rechazan igual y el siguiente pedido usa un Worker nuevo', async () => {
     vi.useFakeTimers();
     FalsoWorker.callar = true;

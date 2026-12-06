@@ -8,6 +8,7 @@ export interface Motor {
 }
 
 const TOPE_MS = 30_000;
+const TOPE_RESOLUCION_MS = 10_000; // por cada resolución de una comparación
 const fabricaPorDefecto = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 
 type SinId<T> = T extends unknown ? Omit<T, 'id'> : never; // Omit sobre una unión la aplana
@@ -44,10 +45,10 @@ export function crearMotor(fabrica: () => Worker = fabricaPorDefecto): Motor {
     return w;
   };
 
-  function pedir<T extends Resultado | ComparacionSuper[]>(p: SinId<Pedido>): Promise<T> {
+  function pedir<T extends Resultado | ComparacionSuper[]>(p: SinId<Pedido>, tope = TOPE_MS): Promise<T> {
     const id = ++siguiente;
     return new Promise<T>((ok, fallo) => {
-      const reloj = setTimeout(() => reiniciar('El optimizador ha tardado demasiado.'), TOPE_MS);
+      const reloj = setTimeout(() => reiniciar('El optimizador ha tardado demasiado.'), tope);
       pendientes.set(id, { ok: ok as Pendiente['ok'], fallo, reloj });
       try { obtener().postMessage({ ...p, id }); } catch { pendientes.delete(id); clearTimeout(reloj); fallo(new Error('No se ha podido preparar el optimizador.')); }
     });
@@ -55,7 +56,10 @@ export function crearMotor(fabrica: () => Worker = fabricaPorDefecto): Motor {
 
   return {
     generar: (entrada) => pedir<Resultado>({ tipo: 'generar', entrada }),
-    comparar: (entrada, cadenas, modo) => pedir<ComparacionSuper[]>({ tipo: 'comparar', entrada, cadenas, modo }),
+    comparar: (entrada, cadenas, modo) => {
+      const n = cadenas.length, resoluciones = modo === 'uno' ? n : n + (n * (n - 1)) / 2;
+      return pedir<ComparacionSuper[]>({ tipo: 'comparar', entrada, cadenas, modo }, Math.max(TOPE_MS, resoluciones * TOPE_RESOLUCION_MS));
+    },
     cerrar() { worker?.terminate(); worker = undefined; rechazarTodos('El optimizador se ha cerrado.'); },
   };
 }

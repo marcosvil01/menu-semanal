@@ -4,7 +4,7 @@ import { ESTADO_INICIAL, type EstadoApp } from "../../src/app/datos/estado";
 import type { Compra, Oferta } from "../../src/core";
 import { catalogo } from "../fixtures/catalogo";
 
-const cat = { ...catalogo, productos: [...catalogo.productos, { id: "p-aceite", cadena: "aldi" as const, ingrediente: "aceite_oliva", nombre: "Aceite virgen extra", cantidad: 1500 }] };
+const cat = { ...catalogo, productos: [...catalogo.productos, { id: "p-aceite", cadena: "aldi" as const, ingrediente: "aceite_oliva", nombre: "Aceite virgen extra", cantidad: 1500 }, { id: "p-leche", cadena: "aldi" as const, ingrediente: "leche", nombre: "Leche entera 1 l", cantidad: 1000 }, { id: "p-sal", cadena: "aldi" as const, ingrediente: "sal", nombre: "Sal fina 1 kg", cantidad: 1000 }] };
 const of = (producto: string, cantidad: number, euros: number, fuente: Oferta["fuente"], extra: Partial<Oferta> = {}): Oferta =>
   ({ producto, cadena: "aldi", cantidad, euros, fuente, fecha: "2026-12-01", antiguo: false, ...extra });
 const compra: Compra[] = [
@@ -24,6 +24,12 @@ test("lineas agrupa por sección alfabética y redacta cada fuente", () => {
   expect(todas["huevo:0"]).toMatchObject({ texto: "Huevo 6 ud × 2", detalle: "usas 8 ud · estimado", euros: 2.4 });
   expect(todas["tomate:0"]).toMatchObject({ detalle: "usas 400 g · orientativo (de hace más de 3 semanas)" });
   expect(todas["pasta:0"]).toEqual({ id: "pasta:0", texto: "Pasta 250 g", detalle: "sin precio", euros: null });
+});
+
+test("quita del nombre del producto su cantidad con g, ml, ud, kg o l", () => {
+  const c = (ingrediente: string, producto: string, cantidad: number): Compra => ({ ingrediente, necesidad: 1, envases: [{ oferta: of(producto, cantidad, 1, "usuario"), unidades: 1 }], euros: 1, sobrante: 0, sinPrecio: false });
+  const textos = lineas([c("leche", "p-leche", 1000), c("sal", "p-sal", 1000), c("huevo", "aldi-huevo-12", 12)], cat).flatMap((x) => x.items.map((i) => i.texto));
+  expect(textos.sort()).toEqual(["Huevo 12 ud × 1", "Leche entera 1 l × 1", "Sal fina 1 kg × 1"]);
 });
 
 test("textoLista exacto con dos secciones", () => {

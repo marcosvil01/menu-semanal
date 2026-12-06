@@ -13,7 +13,7 @@ export function cantidadConUnidad(n: number, unidad: 'g' | 'ml' | 'ud'): string 
 }
 
 // Los nombres del catálogo ya acaban en su cantidad ("Sal 1000 g"): se quita para escribirla con el formato de la lista.
-const sinCantidad = (nombre: string) => nombre.replace(/\s+\d+([.,]\d+)?\s*(g|ml|ud)$/, "");
+const sinCantidad = (nombre: string) => nombre.replace(/\s+\d+([.,]\d+)?\s*(kg|g|ml|l|ud)$/, '');
 
 export const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

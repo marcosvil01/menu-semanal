@@ -47,11 +47,17 @@ function Confirmar({ onSi, onNo }: { onSi: () => void; onNo: () => void }) {
 }
 
 export function Compra() {
-  const { estado, cat, motor, hoy, cambiar } = useApp();
+  const { estado, cat, motor, hoy, cambiar, generando } = useApp();
   const [aviso, setAviso] = useState<'copiada' | 'noCopiada' | null>(null);
   const [confirmando, setConfirmando] = useState(false);
   const [comparacion, setComparacion] = useState<Comparacion>({ t: 'inactiva' });
+  const hecha = useRef<HTMLParagraphElement>(null);
+  const enfocarHecha = useRef(false);
   const { semana } = estado;
+  // Al confirmar desaparece el botón que tenía el foco: va al aviso, no a body.
+  useEffect(() => {
+    if (semana?.comprada && enfocarHecha.current) { enfocarHecha.current = false; hecha.current?.focus(); }
+  }, [semana?.comprada]);
   if (!semana) return <p className="text-tenue">Aún no hay semana: créala en Semana.</p>;
 
   const { compra, euros: total, costeIncompleto } = semana.resultado;
@@ -112,20 +118,18 @@ export function Compra() {
           <Boton variante="secundario" onClick={() => window.print()}>Imprimir</Boton>
           {!semana.comprada && <Boton variante="secundario" onClick={() => setConfirmando(true)}>Ya he comprado</Boton>}
         </div>
-        {aviso === 'copiada' && <p role="status">Lista copiada</p>}
-        {aviso === 'noCopiada' && (
-          <div role="status" className="flex flex-col gap-2">
-            <p className="text-aviso">No se ha podido copiar; selecciona el texto a mano.</p>
-            <textarea readOnly aria-label="Lista de la compra" value={texto} rows={Math.min(texto.split('\n').length, 12)} className="w-full rounded-2xl bg-superficie p-3 text-sm" />
-          </div>
-        )}
-        {semana.comprada && <p role="status" className="text-tenue">Compra hecha: lo que sobra ya está en tu despensa.</p>}
+        <p role="status" className={`empty:hidden ${aviso === 'noCopiada' ? 'text-aviso' : ''}`}>
+          {aviso === 'copiada' && 'Lista copiada'}
+          {aviso === 'noCopiada' && 'No se ha podido copiar; selecciona el texto a mano.'}
+        </p>
+        {aviso === 'noCopiada' && <textarea readOnly aria-label="Lista de la compra" value={texto} rows={Math.min(texto.split('\n').length, 12)} className="w-full rounded-2xl bg-superficie p-3 text-sm" />}
+        {semana.comprada && <p ref={hecha} tabIndex={-1} role="status" className="text-tenue outline-none">Compra hecha: lo que sobra ya está en tu despensa.</p>}
 
         <section aria-labelledby="comparar-titulo" className="flex flex-col items-start gap-2">
           <h2 id="comparar-titulo" className="text-lg font-medium">Comparar súpers</h2>
-          <Boton variante="secundario" disabled={!reales || comparacion.t === 'comparando'} onClick={() => void comparar()}>Comparar súpers</Boton>
+          <Boton variante="secundario" disabled={!reales || generando || comparacion.t === 'comparando'} onClick={() => void comparar()}>Comparar súpers</Boton>
           {!reales && <p className="text-sm text-tenue">Sin precios reales la comparación no es fiable.</p>}
-          {comparacion.t === 'comparando' && <p role="status" aria-live="polite" className="text-tenue">Comparando súpers…</p>}
+          <p role="status" aria-live="polite" className="text-tenue empty:hidden">{comparacion.t === 'comparando' && 'Comparando súpers…'}</p>
           {comparacion.t === 'fallo' && (
             <div role="alert" className="flex flex-col items-start gap-2 text-peligro">
               <p>No se ha podido comparar.</p>
@@ -136,7 +140,7 @@ export function Compra() {
         </section>
       </div>
 
-      {confirmando && <Confirmar onNo={() => setConfirmando(false)} onSi={() => { setConfirmando(false); cambiar(despensaTrasCompra); }} />}
+      {confirmando && <Confirmar onNo={() => setConfirmando(false)} onSi={() => { setConfirmando(false); enfocarHecha.current = true; cambiar(despensaTrasCompra); }} />}
     </div>
   );
 }

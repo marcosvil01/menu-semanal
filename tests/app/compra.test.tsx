@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Almacen } from "../../src/app/datos/almacen";
 import { ESTADO_INICIAL, type EstadoApp } from "../../src/app/datos/estado";
-import { ProveedorApp } from "../../src/app/estado/contexto";
+import { ProveedorApp, useApp } from "../../src/app/estado/contexto";
 import type { Motor } from "../../src/app/motor/motor";
 import { Compra } from "../../src/app/pantallas/Compra";
 import type { ComparacionSuper, Compra as Linea, Oferta } from "../../src/core";
@@ -21,11 +21,16 @@ const estado = (extra: Partial<EstadoApp> = {}): EstadoApp => ({
 });
 const conPrecios = () => estado({ preciosUsuario: [{ cadena: "aldi", ingrediente: "lentejas", euros: 1.5, cantidad: 1000, fecha: "2026-12-01" }] });
 
-function preparar(inicial: EstadoApp, comparar: Motor["comparar"] = async () => []) {
-  const motor: Motor = { generar: async () => { throw new Error("no"); }, comparar: vi.fn(comparar), cerrar() {} };
+function Lanzar() {
+  const { generar } = useApp();
+  return <button type="button" onClick={() => void generar({})}>Lanzar</button>;
+}
+
+function preparar(inicial: EstadoApp, comparar: Motor["comparar"] = async () => [], generar: Motor["generar"] = async () => { throw new Error("no"); }) {
+  const motor: Motor = { generar, comparar: vi.fn(comparar), cerrar() {} };
   const escribir = vi.fn(async (_: EstadoApp) => {});
   const alm: Almacen = { leer: async () => undefined, escribir, borrar: async () => {} };
-  const vista = (e: EstadoApp) => <ProveedorApp motor={motor} almacen={alm} cat={catalogo} hoy="2026-12-06" inicial={e}><Compra /></ProveedorApp>;
+  const vista = (e: EstadoApp) => <ProveedorApp motor={motor} almacen={alm} cat={catalogo} hoy="2026-12-06" inicial={e}><Compra /><Lanzar /></ProveedorApp>;
   const r = render(vista(inicial));
   return { motor, escribir, u: userEvent.setup(), r, vista, ultimo: () => escribir.mock.calls.at(-1)![0] };
 }
@@ -36,7 +41,7 @@ afterEach(() => { Reflect.deleteProperty(navigator, "clipboard"); });
 test("sin semana solo dice que la crees", () => {
   preparar({ ...estado(), semana: null });
   expect(screen.getByText("Aún no hay semana: créala en Semana.")).toBeTruthy();
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Copiar lista" })).toBeNull();
 });
 
 test("muestra secciones, total y precios orientativos sin precios reales", () => {
@@ -132,4 +137,32 @@ test("si comparar falla, avisa y Reintentar vuelve a probar", async () => {
   expect(await screen.findByText("No se ha podido comparar.")).toBeTruthy();
   await u.click(screen.getByRole("button", { name: "Reintentar" }));
   expect(motor.comparar).toHaveBeenCalledTimes(2);
+});
+
+test("mientras se genera la semana, comparar está desactivado", async () => {
+  let acaba!: () => void;
+  const { u } = preparar(conPrecios(), async () => [], () => new Promise((ok) => { acaba = () => ok({ ok: false, motivo: "error", detalle: "x" }); }));
+  const boton = () => screen.getByRole("button", { name: "Comparar súpers" }) as HTMLButtonElement;
+  expect(boton().disabled).toBe(false);
+  await u.click(screen.getByRole("button", { name: "Lanzar" }));
+  expect(boton().disabled).toBe(true);
+  acaba();
+  await vi.waitFor(() => expect(boton().disabled).toBe(false));
+});
+
+test("tras confirmar la compra, el foco va al aviso de compra hecha", async () => {
+  const { u } = preparar(estado());
+  await u.click(screen.getByRole("button", { name: "Ya he comprado" }));
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, ya lo he comprado" }));
+  expect(document.activeElement).toBe(screen.getByText(/^Compra hecha/));
+});
+
+test("los avisos de estado existen en el DOM antes de tener texto", async () => {
+  const { u } = preparar(conPrecios(), () => new Promise(() => {}));
+  const vacios = () => screen.getAllByRole("status").filter((s) => s.textContent === "");
+  expect(vacios()).toHaveLength(2); // copiar y comparar
+  await u.click(screen.getByRole("button", { name: "Comparar súpers" }));
+  const comparando = screen.getByText("Comparando súpers…");
+  expect(comparando.getAttribute("role")).toBe("status");
+  expect(vacios()).toHaveLength(1);
 });
