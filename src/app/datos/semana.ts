@@ -4,6 +4,7 @@ import { clavesDeTandas } from './alternativas';
 import { cadenasDe, entradaDesdeEstado, hayPreciosReales } from './entrada';
 import type { Ajustes, Clave, EstadoApp, SemanaGuardada } from './estado';
 import { claveDe } from './receta';
+import { minuscula, num } from './texto';
 
 /** Coste de una ración con el euro/unidad más barato de cada ingrediente, o null si falta algún precio (nunca se rellena con penalizaciones). Usa los súpers con los que se hizo la semana. */
 export const costeRacionDeSemana = (e: EstadoApp, cat: Catalogo, hoy: string) =>
@@ -20,8 +21,6 @@ export const totalOrientativo = (semana: SemanaGuardada): boolean => {
 
 /** Raciones que se cocinan en una comida: la suma de las de sus comensales. */
 export const racionesDe = (c: ComidaPlan): number => c.comensales.reduce((s, m) => s + m.racion, 0);
-
-const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** Por qué está este plato: lo que se puede afirmar con los datos (precio, temporada, despensa, sobras). */
 export function porQue(comida: ComidaPlan, e: EstadoApp, cat: Catalogo, hoy: string, costeRacion: (r: Receta) => number | null = costeRacionDeSemana(e, cat, hoy)): string[] {
@@ -92,6 +91,5 @@ export function mover(semana: SemanaGuardada, desde: Clave, hasta: Clave): Seman
   };
 }
 
-const num = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
 /** "1 ración", "2 raciones", "1,5 raciones". */
 export const textoRaciones = (n: number): string => `${num(n)} ${n === 1 ? 'ración' : 'raciones'}`;

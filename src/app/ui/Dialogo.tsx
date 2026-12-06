@@ -1,22 +1,10 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
+import { useTrampaFoco } from './useTrampaFoco';
 
 /** Hoja de confirmación: foco atrapado, Escape y clic fuera cierran, el foco vuelve a donde estaba. */
 export function Dialogo({ titulo, onCerrar, children }: { titulo: string; onCerrar: () => void; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const antes = document.activeElement as HTMLElement | null;
-    panel.current?.focus();
-    return () => antes?.focus();
-  }, []);
-  const teclas = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') return onCerrar();
-    if (e.key !== 'Tab' || !panel.current) return;
-    const f = [...panel.current.querySelectorAll<HTMLElement>('button:not(:disabled)')];
-    const primero = f[0], ultimo = f[f.length - 1], ahora = document.activeElement;
-    if (!primero || !ultimo) return;
-    if (e.shiftKey && (ahora === primero || ahora === panel.current)) { e.preventDefault(); ultimo.focus(); }
-    else if (!e.shiftKey && ahora === ultimo) { e.preventDefault(); primero.focus(); }
-  };
+  const teclas = useTrampaFoco(panel, onCerrar);
   return (
     <div className="fixed inset-0 z-20 flex items-end bg-tinta/40" onClick={onCerrar}>
       <div

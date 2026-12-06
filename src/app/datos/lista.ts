@@ -2,13 +2,13 @@ import { necesidades, type Cadena, type Catalogo, type Compra, type Oferta } fro
 import { CADENA_NOMBRE } from '../textos';
 import { sinHuerfanos } from './despensa';
 import type { EstadoApp } from './estado';
+import { num } from './texto';
 
 export interface LineaCompra { id: string; texto: string; detalle: string; euros: number | null }
 export interface SeccionCompra { seccion: string; items: LineaCompra[] }
 /** Lo que se compra en un súper; `cadena: null` es lo que no tiene precio y no se sabe dónde comprar. */
 export interface GrupoSuper { cadena: Cadena | null; secciones: SeccionCompra[] }
 
-const num = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
 /** "500 g", "1,5 kg", "1 l", "6 ud". */
 export function cantidadConUnidad(n: number, unidad: 'g' | 'ml' | 'ud'): string {
   if (unidad === 'g') return n >= 1000 ? `${num(n / 1000)} kg` : `${num(n)} g`;

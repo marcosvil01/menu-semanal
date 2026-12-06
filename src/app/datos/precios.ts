@@ -1,6 +1,7 @@
 import { leerPreciosPersonales, type Catalogo, type Cadena, type Ingrediente, type Oferta, type PrecioLector, type PrecioUsuario } from '../../core';
 import { euros } from '../textos';
 import type { EstadoApp } from './estado';
+import { MSG_ARCHIVO_ILEGIBLE } from './archivo';
 import { cantidadConUnidad } from './lista';
 import { leerNumero } from './numeros';
 
@@ -29,8 +30,6 @@ export const guardarPrecioUsuario = (e: EstadoApp, p: PrecioUsuario): EstadoApp 
 
 export const quitarPrecioUsuario = (e: EstadoApp, cadena: Cadena, ingrediente: string): EstadoApp =>
   ({ ...e, preciosUsuario: e.preciosUsuario.filter((x) => !mismo(cadena, ingrediente)(x)) });
-
-export const MSG_ARCHIVO_ILEGIBLE = 'No se ha podido leer el archivo.';
 
 /** Lee el texto del archivo del lector personal. Los precios con fecha imposible o posterior a `hoy` se descartan y se avisa; `fecha` es la más reciente de los que quedan. Nunca lanza. */
 export function importarPreciosPersonales(texto: string, cat: Catalogo, hoy: string): { precios: PrecioLector[]; errores: string[]; fecha: string | null } {

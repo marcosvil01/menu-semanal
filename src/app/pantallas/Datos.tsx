@@ -1,13 +1,12 @@
 import { useState, type ChangeEvent } from 'react';
 import { exportarEstado, importarEstado, type EstadoApp } from '../datos/estado';
-import { MSG_ARCHIVO_ILEGIBLE } from '../datos/precios';
+import { leerArchivo, MAX_ARCHIVO } from '../datos/archivo';
 import { useApp } from '../estado/contexto';
 import { REPO_URL } from '../textos';
 import { Boton } from '../ui/Boton';
 import { Titulo } from '../ui/Titulo';
 import { Dialogo } from '../ui/Dialogo';
 
-const MAX_ARCHIVO = 5 * 1024 * 1024;
 const AVISOS = [
   'Los precios son orientativos y de la web de cada súper: en tienda pueden cambiar.',
   'Alérgenos: revisa siempre la etiqueta.',
@@ -38,10 +37,9 @@ function Copia() {
     setFallos([]);
     setCargada(null);
     try {
-      if (archivo.size > MAX_ARCHIVO) { setFallos(['El archivo es demasiado grande.']); return; }
-      const texto = await archivo.text().catch(() => null);
-      if (texto === null) { setFallos([MSG_ARCHIVO_ILEGIBLE]); return; }
-      const r = importarEstado(texto, cat);
+      const leido = await leerArchivo(archivo, MAX_ARCHIVO);
+      if ('error' in leido) { setFallos([leido.error]); return; }
+      const r = importarEstado(leido.texto, cat);
       if (r.estado === null) setFallos(r.errores);
       // Una persona perdida cambiaría en silencio a quién se cocina (y qué alergias se respetan): mejor no cargar nada.
       else if (r.descartadas.length > 0) setFallos(['Esta copia tiene personas que no se pueden leer: no se carga.', ...r.descartadas]);

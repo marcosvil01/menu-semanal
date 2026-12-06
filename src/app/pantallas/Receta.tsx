@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { frasesAlergenos } from '../datos/alergenos';
 import { hayPreciosReales } from '../datos/entrada';
-import { claveDe, num, tandaDe, vistaReceta } from '../datos/receta';
+import { claveDe, tandaDe, vistaReceta } from '../datos/receta';
+import { num } from '../datos/texto';
 import { costeRacionDeSemana, textoCoste } from '../datos/semana';
 import { useApp } from '../estado/contexto';
 import { Boton } from '../ui/Boton';

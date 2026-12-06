@@ -2,6 +2,7 @@ import type { Catalogo, ComidaPlan, Persona, Receta } from '../../core';
 import { DIAS } from '../textos';
 import type { Clave } from './estado';
 import { cantidadConUnidad } from './lista';
+import { minuscula, num } from './texto';
 
 export const claveDe = (c: ComidaPlan) => `${c.dia}-${c.franja}` as Clave;
 
@@ -12,10 +13,7 @@ export interface VistaReceta {
   variantes: { persona: string; cambios: string[] }[];
 }
 
-const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const diaDe = (d: number) => minuscula(DIAS[d] ?? '');
-/** "1,5": coma decimal y como mucho dos decimales. */
-export const num = (n: number): string => String(Math.round(n * 100) / 100).replace('.', ',');
 
 /** Si la comida es de una tanda: las sobras (no se cocina) o la que cocina por las dos (cuánto y para cuándo). */
 export function tandaDe(comida: ComidaPlan, comidas: ComidaPlan[]): { sobras: boolean; texto: string } | null {

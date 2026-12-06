@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ofertasEnCadenas, type Cadena, type Ingrediente } from '../../core';
-import { fechaCorta, guardarPrecioUsuario, importarPreciosPersonales, leerEnvase, leerEuros, MSG_ARCHIVO_ILEGIBLE, quitarPrecioUsuario, textoPrecio } from '../datos/precios';
+import { leerArchivo, MAX_ARCHIVO } from '../datos/archivo';
+import { fechaCorta, guardarPrecioUsuario, importarPreciosPersonales, leerEnvase, leerEuros, quitarPrecioUsuario, textoPrecio } from '../datos/precios';
 import { normalizar } from '../datos/texto';
 import { useApp } from '../estado/contexto';
 import { CADENA_NOMBRE, REPO_URL } from '../textos';
@@ -9,7 +10,6 @@ import { Titulo } from '../ui/Titulo';
 import { Campo } from '../ui/Campo';
 import { Dialogo } from '../ui/Dialogo';
 
-const MAX_ARCHIVO = 5 * 1024 * 1024;
 const AYUDA_ENVASE = { g: 'En gramos, p. ej. 500 para medio kilo.', ml: 'En mililitros, p. ej. 1000 para un litro.', ud: 'En unidades, p. ej. 12 para una docena.' } as const;
 
 function Corregir({ ing, cadena, onCerrar }: { ing: Ingrediente; cadena: Cadena; onCerrar: () => void }) {
@@ -105,10 +105,9 @@ function Importar() {
     const archivo = entrada.files?.[0];
     if (!archivo) return;
     try {
-      if (archivo.size > MAX_ARCHIVO) { setResultado({ importados: null, errores: ['El archivo es demasiado grande.'] }); return; }
-      const texto = await archivo.text().catch(() => null);
-      if (texto === null) { setResultado({ importados: null, errores: [MSG_ARCHIVO_ILEGIBLE] }); return; }
-      const { precios, errores, fecha } = importarPreciosPersonales(texto, cat, hoy);
+      const leido = await leerArchivo(archivo, MAX_ARCHIVO);
+      if ('error' in leido) { setResultado({ importados: null, errores: [leido.error] }); return; }
+      const { precios, errores, fecha } = importarPreciosPersonales(leido.texto, cat, hoy);
       if (precios.length > 0 && fecha) cambiar((e) => ({ ...e, preciosPersonales: precios }));
       setResultado({ importados: precios.length > 0 && fecha ? { n: precios.length, fecha } : null, errores });
     } finally {

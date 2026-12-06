@@ -11,6 +11,7 @@ import { CATEGORIA_NOMBRE, DIAS, euros, FRANJA_NOMBRE, sinCentimos } from '../te
 import { AvisoPrecios } from '../ui/AvisoPrecios';
 import { Boton } from '../ui/Boton';
 import { Dialogo } from '../ui/Dialogo';
+import { useTrampaFoco } from '../ui/useTrampaFoco';
 
 const FRANJAS: readonly Franja[] = ['desayuno', 'comida', 'cena'];
 
@@ -29,25 +30,9 @@ function avisosDeSemana(avisos: string[]): string[] {
   });
 }
 
-const ENFOCABLES = 'button:not(:disabled)';
-
 function Hoja({ titulo, opciones, alergenos, onElegir, onCerrar }: { titulo: string; opciones: Receta[]; alergenos: (r: Receta) => string[]; onElegir: (r: Receta) => void; onCerrar: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const antes = document.activeElement as HTMLElement | null;
-    panel.current?.focus();
-    return () => antes?.focus();
-  }, []);
-  // El foco no sale de la hoja: Tab y Shift+Tab dan la vuelta entre sus botones.
-  const teclas = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') return onCerrar();
-    if (e.key !== 'Tab' || !panel.current) return;
-    const f = [...panel.current.querySelectorAll<HTMLElement>(ENFOCABLES)];
-    const primero = f[0], ultimo = f[f.length - 1], ahora = document.activeElement;
-    if (!primero || !ultimo) return;
-    if (e.shiftKey && (ahora === primero || ahora === panel.current)) { e.preventDefault(); ultimo.focus(); }
-    else if (!e.shiftKey && ahora === ultimo) { e.preventDefault(); primero.focus(); }
-  };
+  const teclas = useTrampaFoco(panel, onCerrar);
   return (
     <div className="fixed inset-0 z-20 flex items-end bg-tinta/40" onClick={onCerrar}>
       <div

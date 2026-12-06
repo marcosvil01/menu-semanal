@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { Ingrediente } from '../../core';
 import { darBasicoPorTenido, leerCantidad, marcarCaduca, ponerCantidad, quitarDeDespensa, seccionesDespensa, type FilaDespensa } from '../datos/despensa';
 import { mayuscula } from '../datos/lista';
-import { normalizar } from '../datos/texto';
+import { normalizar, num } from '../datos/texto';
 import { useApp } from '../estado/contexto';
 import { Boton } from '../ui/Boton';
 import { Titulo } from '../ui/Titulo';
@@ -10,19 +10,17 @@ import { Campo } from '../ui/Campo';
 import { Interruptor } from '../ui/Interruptor';
 import { Opcion } from '../ui/Opcion';
 
-const texto = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
-
 function Fila({ fila }: { fila: FilaDespensa }) {
   const { cambiar } = useApp();
   const { ing, cantidad, caduca } = fila;
-  const [borrador, setBorrador] = useState(texto(cantidad));
+  const [borrador, setBorrador] = useState(num(cantidad));
   const [error, setError] = useState<string | null>(null);
   const guardar = () => {
-    if (borrador === texto(cantidad)) return; // sin cambios (p. ej. 4,6 ud tras una compra): ni error ni escritura
+    if (borrador === num(cantidad)) return; // sin cambios (p. ej. 4,6 ud tras una compra): ni error ni escritura
     const r = leerCantidad(borrador, ing.unidad);
     if ('error' in r) { setError(r.error); return; }
     setError(null);
-    setBorrador(texto(r.n));
+    setBorrador(num(r.n));
     if (r.n !== cantidad) cambiar((e) => ponerCantidad(e, ing.id, r.n, ing.basico));
   };
   return (
