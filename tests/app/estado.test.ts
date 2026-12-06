@@ -60,7 +60,7 @@ describe('estado guardado', () => {
         persona('ok'), persona('a', { nombre: 'Alérgica', alergias: ['marisco_raro' as never] }),
         persona('b', { nombre: 'Cero', edad: 0 }), persona('ok', { nombre: 'Repetida' }),
         { id: 'x', nombre: '  ', edad: 3, racion: 1, alergias: [], evitar: [], dietas: [], noMeGusta: [] },
-        persona('c', { nombre: 'Rara', dietas: ['constructor' as never] }), persona('d', { nombre: 'Gusto', noMeGusta: ['no_existe'] }),
+        persona('c', { nombre: 'Rara', dietas: ['constructor' as never] }), persona('d', { nombre: 'Gusto', noMeGusta: 'lentejas' as never }),
       ],
     }, catalogo);
     expect(e.personas.map((p) => p.id)).toEqual(['ok']);
@@ -69,6 +69,18 @@ describe('estado guardado', () => {
     expect(errores[1]).toMatch(/^Se ha descartado a Cero: /);
     expect(errores[2]).toMatch(/^Se ha descartado a Repetida: /);
     expect(errores[3]).toMatch(/^Se ha descartado a una persona: /);
+  });
+
+  it('un ingrediente desconocido en noMeGusta se quita con aviso y no descarta a la persona', () => {
+    const { estado: e, errores } = validarEstado({
+      ...estado(), semana: null,
+      personas: [persona('ana', { nombre: 'Ana', noMeGusta: ['lentejas', 'no_existe', 'tampoco'] })],
+    }, catalogo);
+    expect(e.personas).toHaveLength(1);
+    expect(e.personas[0]!.noMeGusta).toEqual(['lentejas']);
+    expect(errores).toEqual(['Se han quitado de lo que no le gusta a Ana 2 ingredientes que ya no existen.']);
+    expect(validarEstado({ ...estado(), semana: null, personas: [persona('ana', { nombre: 'Ana', noMeGusta: ['no_existe'] })] }, catalogo).errores)
+      .toEqual(['Se ha quitado de lo que no le gusta a Ana 1 ingrediente que ya no existe.']);
   });
 
   it('ajustes: cada campo malo vuelve al inicial; presupuesto negativo avisa', () => {

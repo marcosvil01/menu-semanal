@@ -52,14 +52,14 @@ const esAlergeno = enLista(ALERGENOS);
 const esDieta = (x: unknown) => typeof x === 'string' && Object.hasOwn(REGLAS_DIETA, x);
 
 /** Motivo por el que la persona no vale, o null. */
-function motivoPersona(p: unknown, ingredientes: Set<string>): string | null {
+function motivoPersona(p: unknown): string | null {
   if (!esObjeto(p)) return 'no es una persona';
   if (!Number.isInteger(p.edad) || (p.edad as number) < 1 || (p.edad as number) > 120) return 'la edad debe ser un número entero de 1 a 120';
   if (!esNum(p.racion) || p.racion < 0.3 || p.racion > 2) return 'la ración debe estar entre 0,3 y 2';
   if (!esLista(p.alergias, esAlergeno)) return 'tiene una alergia que no existe';
   if (!esLista(p.evitar, esAlergeno)) return 'tiene un alérgeno a evitar que no existe';
   if (!esLista(p.dietas, esDieta)) return 'tiene una dieta que no existe';
-  if (!esLista(p.noMeGusta, (v) => typeof v === 'string' && ingredientes.has(v))) return 'tiene un ingrediente desconocido en lo que no le gusta';
+  if (!esLista(p.noMeGusta, (v) => typeof v === 'string')) return 'lo que no le gusta no es una lista de ingredientes';
   return null;
 }
 
@@ -72,11 +72,15 @@ function leerPersonas(x: unknown, ingredientes: Set<string>, errores: string[]):
       : !esTexto(p.id) ? 'le falta el identificador'
         : !esTexto(p.nombre) ? 'le falta el nombre'
           : ids.has(p.id) ? 'su identificador está repetido'
-            : motivoPersona(p, ingredientes);
+            : motivoPersona(p);
     if (motivo !== null) { errores.push(`Se ha descartado a ${quien}: ${motivo}.`); continue; }
     const o = p as unknown as Persona;
     ids.add(o.id);
-    personas.push({ id: o.id, nombre: o.nombre, edad: o.edad, racion: o.racion, alergias: [...o.alergias], evitar: [...o.evitar], dietas: [...o.dietas], noMeGusta: [...o.noMeGusta] });
+    // Un ingrediente que ya no está en el catálogo no invalida a la persona: se quita de lo que no le gusta y se avisa.
+    const noMeGusta = o.noMeGusta.filter((i) => ingredientes.has(i));
+    const quitados = o.noMeGusta.length - noMeGusta.length;
+    if (quitados > 0) errores.push(quitados === 1 ? `Se ha quitado de lo que no le gusta a ${o.nombre} 1 ingrediente que ya no existe.` : `Se han quitado de lo que no le gusta a ${o.nombre} ${quitados} ingredientes que ya no existen.`);
+    personas.push({ id: o.id, nombre: o.nombre, edad: o.edad, racion: o.racion, alergias: [...o.alergias], evitar: [...o.evitar], dietas: [...o.dietas], noMeGusta });
   }
   return personas;
 }
