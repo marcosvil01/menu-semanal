@@ -56,6 +56,8 @@ test("sin ningún precio en la compra el total dice que faltan los precios, no 0
   const e = estado();
   preparar({ ...e, semana: { ...e.semana!, resultado: { ...e.semana!.resultado, compra: [sinPrecio], euros: 0 } } });
   expect(screen.getByText("Total: sin precios todavía")).toBeTruthy();
+  expect(screen.getByText("Sin precios: el total no cuenta.")).toBeTruthy();
+  expect(screen.queryByText(/faltan precios/)).toBeNull();
   expect(screen.queryByText(/0,00/)).toBeNull();
 });
 

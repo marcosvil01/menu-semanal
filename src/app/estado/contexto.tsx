@@ -12,6 +12,8 @@ export interface ContextoApp {
   estado: EstadoApp; cat: Catalogo; motor: Motor; hoy: string; cambiar(f: (e: EstadoApp) => EstadoApp): void;
   /** Sustituye todo el estado (copia de datos cargada) y descarta la generación en curso, que se hizo para el estado anterior. */
   reemplazar(nuevo: EstadoApp): void;
+  /** Cuántas veces se ha reemplazado el estado entero: lo que se avisó antes de la última copia ya no vale. */
+  copia: number;
   /** Genera la semana con `fijadas` y la guarda con `guardar` (por defecto las mismas: las del usuario). Los huecos de `fuera` (por defecto, los de la semana actual) no se planifican. Solo una generación a la vez: si ya hay una en marcha, no hace nada. */
   generar(fijadas: Fijadas, guardar?: Fijadas, fuera?: Clave[]): Promise<void>;
   /** Repite la última generación (mismas fijadas). */
@@ -46,6 +48,7 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, pausado, child
   const [fallo, setFallo] = useState<FalloGenerar | null>(null);
   const actual = useRef(inicial); // varios cambios seguidos parten del último, no del render anterior
   const ocupado = useRef(false);
+  const [copia, setCopia] = useState(0);
   const epoca = useRef(0); // sube al reemplazar el estado entero: lo que una generación en vuelo calculó ya no vale
   // Tras desmontar (p. ej. al borrar todos los datos) una generación en vuelo no debe escribir el estado antiguo en el almacén.
   const vivo = useRef(true);
@@ -62,6 +65,7 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, pausado, child
   const reemplazar = useCallback((nuevo: EstadoApp) => {
     if (!vivo.current || pausado?.current) return;
     epoca.current++;
+    setCopia(epoca.current);
     setFallo(null);
     cambiar(() => nuevo);
   }, [cambiar, pausado]);
@@ -111,7 +115,7 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, pausado, child
   }, [motor, cat, hoy]);
 
   const reintentar = useCallback(() => generar(...ultima.current), [generar]);
-  const valor = useMemo(() => ({ estado, cat, motor, hoy, cambiar, reemplazar, generar, reintentar, generando, fallo, comparar, comparando }), [estado, cat, motor, hoy, cambiar, reemplazar, generar, reintentar, generando, fallo, comparar, comparando]);
+  const valor = useMemo(() => ({ estado, cat, motor, hoy, cambiar, reemplazar, copia, generar, reintentar, generando, fallo, comparar, comparando }), [estado, cat, motor, hoy, cambiar, reemplazar, copia, generar, reintentar, generando, fallo, comparar, comparando]);
   return (
     <Contexto value={valor}>
       {falloGuardar && <p role="alert" className="bg-superficie p-3 text-center text-sm text-aviso">No se han podido guardar los cambios en este navegador.</p>}

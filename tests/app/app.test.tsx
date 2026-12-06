@@ -223,6 +223,7 @@ test("una generación hecha para el hogar anterior se descarta si el hogar cambi
   resolver(semana.resultado);
   await pulsar(u, "Semana");
   expect(await screen.findByText("Has cambiado el hogar mientras se preparaba la semana: créala de nuevo.")).toBeTruthy();
+  expect(screen.queryByText("Has cambiado el hogar: crea la semana de nuevo.")).toBeNull(); // un solo aviso, no dos
   expect(screen.getByRole("button", { name: "Reintentar" })).toBeTruthy();
   expect(escribir.mock.lastCall?.[0].semana).toBeNull();
   expect(escribir.mock.lastCall?.[0].personas[0].alergias).toEqual(["cacahuete"]);
@@ -310,4 +311,22 @@ test("si los datos guardados no se pudieron leer, Entendido no escribe el estado
   await userEvent.click(screen.getByRole("button", { name: "Entendido" }));
   expect(screen.queryByRole("alert")).toBeNull();
   expect(escribir).not.toHaveBeenCalled();
+});
+
+test("cargar una copia reinicia el aviso de «Has cambiado el hogar»", async () => {
+  const { u } = preparar(hecho({ semana }));
+  await screen.findByRole("navigation");
+  await pulsar(u, "Más");
+  await pulsar(u, "Editar hogar y comidas");
+  await pulsar(u, "Siguiente");
+  await u.click(within(screen.getByRole("group", { name: "Cacahuetes" })).getByRole("radio", { name: "Alergia: nunca" }));
+  for (let i = 0; i < 2; i++) await pulsar(u, "Siguiente");
+  await pulsar(u, "Crear mi semana");
+  expect(await screen.findByText("Has cambiado el hogar: crea la semana de nuevo.")).toBeTruthy();
+  location.hash = "#mas/datos";
+  const copia = JSON.stringify({ formato: "menu-semanal/datos", version: 1, exportado: "2026-12-01", estado: hecho() });
+  await u.upload(await screen.findByLabelText("Cargar copia"), new File([copia], "copia.json", { type: "application/json" }));
+  await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cargar copia" }));
+  await screen.findByText("Copia cargada.");
+  expect(screen.queryByText("Has cambiado el hogar: crea la semana de nuevo.")).toBeNull();
 });

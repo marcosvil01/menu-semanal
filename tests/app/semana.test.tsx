@@ -325,11 +325,14 @@ test("sin ningún precio en la compra no se enseña 0,00 € ni el presupuesto",
   const con = (compra: Extract<Resultado, { ok: true }>["compra"]): Partial<EstadoApp> => ({ semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: { ...buena, euros: 0, compra }, fijadas: {}, fuera: [], tachados: [], comprada: false } });
   preparar([], estadoInicial(con([sinPrecio])));
   expect(screen.getByText("Compra: sin precios todavía")).toBeTruthy();
+  expect(screen.getByText("Sin precios: el total no cuenta.")).toBeTruthy();
+  expect(screen.queryByText(/faltan precios/)).toBeNull();
   expect(screen.queryByText(/0,00/)).toBeNull();
   cleanup();
   const conPrecio = { ingrediente: "lentejas", necesidad: 400, envases: [], euros: 1.2, sobrante: 0, sinPrecio: false };
   preparar([], estadoInicial(con([sinPrecio, conPrecio])));
   expect(screen.queryByText("Compra: sin precios todavía")).toBeNull();
+  expect(screen.queryByText("Sin precios: el total no cuenta.")).toBeNull();
   expect(screen.getByText(/^Compra: .* de 60 €$/)).toBeTruthy();
 });
 

@@ -93,7 +93,7 @@ export function Compra() {
       {!reales && <p className="rounded-2xl bg-superficie p-3 text-sm text-aviso">Precios orientativos: añade los tuyos para un coste real.</p>}
       <div className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
         <p className="font-medium">{sinPrecios(compra) ? 'Total: sin precios todavía' : `Total: ${euros(total)}`}</p>
-        {costeIncompleto && <p className="text-sm text-aviso">Coste incompleto: faltan precios de algunos ingredientes.</p>}
+        {sinPrecios(compra) ? <p className="text-sm text-aviso">Sin precios: el total no cuenta.</p> : costeIncompleto && <p className="text-sm text-aviso">Coste incompleto: faltan precios de algunos ingredientes.</p>}
       </div>
 
       {grupos.map((g, k) => {

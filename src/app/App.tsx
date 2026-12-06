@@ -42,10 +42,12 @@ async function cargarCatalogoPorDefecto(): Promise<Catalogo> {
 type Carga = { t: "cargando" } | { t: "error" } | { t: "listo"; cat: Catalogo; estado: EstadoApp; errores: string[] };
 
 function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBorrar: () => Promise<void>; trasBorrar: boolean }) {
-  const { estado, cambiar } = useApp();
+  const { estado, cambiar, copia, fallo } = useApp();
   const [{ destino, receta, sub }, setRuta] = useState(rutaDeHash);
   const [editando, setEditando] = useState(false);
-  const [hogarCambiado, setHogarCambiado] = useState(false);
+  const [hogarEn, setHogarEn] = useState<number | null>(null); // `copia` en la que se cambió el hogar: al cargar una copia, el aviso ya no vale
+  // Un solo aviso: si la generación descartada ya lo dice (fallo), este sobra.
+  const hogarCambiado = hogarEn === copia && !estado.semana && !fallo;
   const tema = estado.ajustes.tema;
   useEffect(() => {
     if (tema === "sistema") delete document.documentElement.dataset.tema;
@@ -70,7 +72,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
     const terminar = (e: EstadoApp) => {
       const cambio = editando && huellaHogar(e) !== huellaHogar(estado);
       setEditando(false);
-      setHogarCambiado(cambio);
+      setHogarEn(cambio ? copia : null);
       if (!editando) ir("Semana"); // la primera vez se entra siempre por Semana, aunque la URL traiga otro hash
       // Se fusiona sobre el estado vigente, no sobre la instantánea con la que se abrió el asistente.
       cambiar((x) => ({ ...x, personas: e.personas, ajustes: e.ajustes, asistenteHecho: true, semana: cambio ? null : x.semana }));
@@ -81,7 +83,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
     <div className="min-h-dvh bg-fondo text-tinta pb-20">
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
         {avisos}
-        <p role="status" className={hogarCambiado && !estado.semana ? "rounded-2xl bg-superficie p-3 text-aviso" : undefined}>{hogarCambiado && !estado.semana ? "Has cambiado el hogar: crea la semana de nuevo." : ""}</p>
+        <p role="status" className={hogarCambiado ? "rounded-2xl bg-superficie p-3 text-aviso" : undefined}>{hogarCambiado ? "Has cambiado el hogar: crea la semana de nuevo." : ""}</p>
         {receta === null && !sub && <h1 className="text-2xl font-medium">{destino}</h1>}
         {receta !== null && <Receta key={receta} clave={receta} onVolver={() => ir("Semana")} />}
         {receta === null && destino === "Semana" && <Semana />}
