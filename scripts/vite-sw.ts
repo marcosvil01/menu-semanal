@@ -34,6 +34,8 @@ export function serviceWorker(): Plugin {
       salida = path.resolve(config.root, config.build.outDir);
     },
     closeBundle() {
+      // Vite vacía dist/ antes de construir: si ya hay un sw.js es el de public/ (el de emergencia del README) y manda sobre el normal.
+      if (fs.existsSync(path.join(salida, 'sw.js'))) return;
       const archivos = leerDist(salida).filter((a) => a.ruta !== 'sw.js');
       const version = versionDe(archivos);
       const lista = listaPrecache(archivos.map((a) => a.ruta));

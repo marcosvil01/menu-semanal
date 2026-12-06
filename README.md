@@ -99,8 +99,8 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 })()));
 ```
 
-No lo crees por adelantado: `pnpm build` genera el `dist/sw.js` de verdad, y un `public/sw.js` lo pisaría.
-Cuando la web se haya recuperado, borra ese archivo y publica de nuevo.
+No lo crees por adelantado: `pnpm build` genera `dist/sw.js` solo si no hay ya uno copiado de `public/`, y ese de
+emergencia manda sobre el normal. Cuando la web se haya recuperado, borra el archivo y publica de nuevo.
 
 ## Licencia
 
