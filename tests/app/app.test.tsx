@@ -259,3 +259,33 @@ test("si borrar falla, la app sigue guardando los cambios", async () => {
   await u.click(screen.getByRole("radio", { name: "Oscuro" }));
   expect(escribir.mock.lastCall?.[0].ajustes.tema).toBe("oscuro");
 });
+
+test("hoy se calcula en hora local y se recalcula al volver a la pestaña", async () => {
+  const dia = (d: number, h: number) => new Date(2026, 11, d, h, 30); // hora local: no depende de la zona del equipo
+  const rehecha = { ...semana.resultado };
+  const m: Motor = { ...motor, generar: async () => rehecha };
+  vi.setSystemTime(dia(6, 0));
+  try {
+    const escribir = vi.fn(async (_: EstadoApp) => {});
+    const almacen: Almacen = { leer: async () => hecho(), escribir, borrar: async () => {} };
+    render(<App motor={m} almacen={almacen} cargarCatalogo={async () => catalogo} />); // sin `hoy`
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: "Crear la semana" }));
+    await waitFor(() => expect(escribir.mock.lastCall?.[0].semana?.creada).toBe("2026-12-06")); // con toISOString saldría el 05 en zonas al este de UTC
+    vi.setSystemTime(dia(7, 9));
+    document.dispatchEvent(new Event("visibilitychange"));
+    await u.click(await screen.findByRole("button", { name: "Rehacer lo no fijado" }));
+    await waitFor(() => expect(escribir.mock.lastCall?.[0].semana?.creada).toBe("2026-12-07"));
+  } finally { vi.useRealTimers(); }
+});
+
+test("si App recibe `hoy`, manda esa fecha y no se recalcula", async () => {
+  const m: Motor = { ...motor, generar: async () => semana.resultado };
+  vi.setSystemTime(new Date(2026, 11, 20, 9, 30));
+  try {
+    const { escribir, u } = preparar(hecho(), m); // hoy = 2026-12-06
+    document.dispatchEvent(new Event("visibilitychange"));
+    await u.click(await screen.findByRole("button", { name: "Crear la semana" }));
+    await waitFor(() => expect(escribir.mock.lastCall?.[0].semana?.creada).toBe("2026-12-06"));
+  } finally { vi.useRealTimers(); }
+});

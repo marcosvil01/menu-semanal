@@ -28,6 +28,9 @@ const rutaDeHash = (): { destino: Destino; receta: string | null; sub: Sub } => 
   return { destino: DESTINOS.find((d) => "#" + HASH[d] === location.hash) ?? "Semana", receta: null, sub: null };
 };
 
+/** Hoy en hora local, yyyy-mm-dd (con toISOString, de madrugada saldría el día anterior en España). */
+const hoyLocal = () => new Date().toLocaleDateString('sv-SE');
+
 export interface PropsApp { motor?: Motor; almacen?: Almacen; cargarCatalogo?: () => Promise<Catalogo>; hoy?: string }
 
 async function cargarCatalogoPorDefecto(): Promise<Catalogo> {
@@ -109,7 +112,15 @@ export function App(props: PropsApp) {
   // Se fijan en el primer render: cambiar de motor o de almacén a mitad de sesión no tiene sentido.
   const [motor] = useState(() => props.motor ?? crearMotor());
   const [almacen] = useState(() => props.almacen ?? almacenNavegador());
-  const [hoy] = useState(() => props.hoy ?? new Date().toISOString().slice(0, 10));
+  // Con la pestaña abierta de un día para otro, `hoy` se recalcula al volver a verla; si llega por props (tests) manda esa y no se recalcula.
+  const [hoyAuto, setHoyAuto] = useState(hoyLocal);
+  useEffect(() => {
+    if (props.hoy !== undefined) return;
+    const alVolver = () => { if (document.visibilityState === 'visible') setHoyAuto(hoyLocal()); };
+    document.addEventListener('visibilitychange', alVolver);
+    return () => document.removeEventListener('visibilitychange', alVolver);
+  }, [props.hoy]);
+  const hoy = props.hoy ?? hoyAuto;
   const cargarCatalogo = props.cargarCatalogo ?? cargarCatalogoPorDefecto;
   const [carga, setCarga] = useState<Carga>({ t: "cargando" });
   const [intento, setIntento] = useState(0);
