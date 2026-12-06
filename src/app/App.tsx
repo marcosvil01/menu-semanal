@@ -12,9 +12,11 @@ import { Precios } from "./pantallas/Precios";
 import { Semana } from "./pantallas/Semana";
 import { Mas } from "./pantallas/Mas";
 import { Receta } from "./pantallas/Receta";
-import { hayVersionNueva, recargarConVersionNueva, suscribirVersionNueva } from "./sw-registro";
+import { hayVersionNueva, suscribirVersionNueva } from "./sw-registro";
 import { aplicarTema, olvidarTema } from "./tema";
 import { Boton } from "./ui/Boton";
+import { ErrorBoundary } from "./ui/ErrorBoundary";
+import { FranjaVersion } from "./ui/FranjaVersion";
 
 const DESTINOS = ["Semana", "Compra", "Más"] as const;
 type Destino = (typeof DESTINOS)[number];
@@ -43,25 +45,6 @@ async function cargarCatalogoPorDefecto(): Promise<Catalogo> {
 }
 
 type Carga = { t: "cargando" } | { t: "error" } | { t: "listo"; cat: Catalogo; estado: EstadoApp; errores: string[] };
-
-/**
- * Franja fija «Hay una versión nueva. Recargar». El contenedor `role="status"` está siempre montado y se llena solo cuando hay versión nueva,
- * para que los lectores de pantalla lo anuncien. Con navegación va por encima de ella (min-h-14 más la zona segura). No interrumpe nada:
- * si no se pulsa, la app sigue con la versión vieja.
- */
-function FranjaVersion({ hay, sobreNav = false }: { hay: boolean; sobreNav?: boolean }) {
-  const posicion = sobreNav ? "bottom-[calc(3.5rem+env(safe-area-inset-bottom))]" : "bottom-[env(safe-area-inset-bottom)]";
-  return (
-    <div role="status" className={hay ? `no-imprimir fixed inset-x-0 ${posicion} bg-acento text-acento-tinta pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]` : undefined}>
-      {hay && (
-        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-2">
-          <p>Hay una versión nueva.</p>
-          <Boton variante="secundario" onClick={recargarConVersionNueva}>Recargar</Boton>
-        </div>
-      )}
-    </div>
-  );
-}
 
 function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBorrar: () => Promise<void>; trasBorrar: boolean }) {
   const { estado, cat, cambiar, copia, fallo, reemplazar } = useApp();
@@ -116,7 +99,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
           // Solo la primera vez: al editar el hogar ya se llega a «Tus datos» desde Más.
           copia={editando ? undefined : { cat, onCargar: (e) => { reemplazar(e); ir("Semana"); } }} />
         {versionNueva && <div aria-hidden className="h-20" />}
-        <FranjaVersion hay={versionNueva} />
+        <FranjaVersion />
       </>
     );
   }
@@ -134,7 +117,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
         {sub === "datos" && <Datos onVolver={() => ir("Más")} />}
         {receta === null && !sub && destino === "Más" && <Mas onEditar={() => setEditando(true)} onBorrar={onBorrar} />}
       </main>
-      <FranjaVersion hay={versionNueva} sobreNav />
+      <FranjaVersion sobreNav />
       <nav aria-label="Navegación principal" className="no-imprimir fixed inset-x-0 bottom-0 bg-superficie pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
         <div className="mx-auto flex w-full max-w-2xl">
           {DESTINOS.map((d) => (
@@ -196,18 +179,25 @@ export function App(props: PropsApp) {
     setVez((n) => n + 1);
   }
 
-  if (carga.t === "cargando") return <p className="p-4 text-tenue">Cargando…</p>;
+  // La franja de versión nueva está en todos los estados: una versión rota no puede dejar al usuario sin salida.
+  if (carga.t === "cargando") return <><p className="p-4 text-tenue">Cargando…</p><FranjaVersion /></>;
   if (carga.t === "error") {
     return (
-      <div className="flex flex-col items-start gap-3 p-4">
-        <p role="alert">No se ha podido cargar el catálogo.</p>
-        <Boton onClick={() => setIntento((n) => n + 1)}>Reintentar</Boton>
-      </div>
+      <>
+        <div className="flex flex-col items-start gap-3 p-4">
+          <p role="alert">No se ha podido cargar el catálogo.</p>
+          <Boton onClick={() => setIntento((n) => n + 1)}>Reintentar</Boton>
+        </div>
+        <FranjaVersion />
+      </>
     );
   }
+  // Contenido monta su franja (sobre la navegación); si algo lanza al pintar, ErrorBoundary pone la suya.
   return (
-    <ProveedorApp key={vez} pausado={pausado} motor={motor} almacen={almacen} cat={carga.cat} hoy={hoy} inicial={carga.estado}>
-      <Contenido errores={carga.errores} onBorrar={borrar} trasBorrar={vez > 0} />
-    </ProveedorApp>
+    <ErrorBoundary>
+      <ProveedorApp key={vez} pausado={pausado} motor={motor} almacen={almacen} cat={carga.cat} hoy={hoy} inicial={carga.estado}>
+        <Contenido errores={carga.errores} onBorrar={borrar} trasBorrar={vez > 0} />
+      </ProveedorApp>
+    </ErrorBoundary>
   );
 }

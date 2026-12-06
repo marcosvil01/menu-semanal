@@ -6,6 +6,7 @@ import { App } from "../../src/app/App";
 import type { Almacen } from "../../src/app/datos/almacen";
 import { ESTADO_INICIAL, type EstadoApp } from "../../src/app/datos/estado";
 import type { Motor } from "../../src/app/motor/motor";
+import { ErrorBoundary } from "../../src/app/ui/ErrorBoundary";
 import { hayVersionNueva, olvidarVersionNueva, recargarConVersionNueva, registrarSW } from "../../src/app/sw-registro";
 import { catalogo } from "../fixtures/catalogo";
 
@@ -162,4 +163,41 @@ test("App: la franja también sale durante el asistente", async () => {
   await registrarSW(contenedorFalso(registroFalso({ waiting: esperaFalsa() }), CONTROLADA), recargar);
   expect(await screen.findByText("Hay una versión nueva.")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Recargar" })).toBeTruthy();
+});
+
+// ---- una versión rota no deja al usuario atrapado ----
+test("App: en el estado de error del catálogo también sale la franja de versión nueva", async () => {
+  const almacen: Almacen = { leer: async () => hecho(), escribir: async () => {}, borrar: async () => {} };
+  render(<App motor={motor} almacen={almacen} cargarCatalogo={async () => { throw new Error("x"); }} hoy="2026-12-06" />);
+  await screen.findByText("No se ha podido cargar el catálogo.");
+  await registrarSW(contenedorFalso(registroFalso({ waiting: esperaFalsa() }), CONTROLADA), recargar);
+  expect(await screen.findByText("Hay una versión nueva.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Recargar" })).toBeTruthy();
+});
+
+test("App: mientras carga el catálogo también sale la franja de versión nueva", async () => {
+  const almacen: Almacen = { leer: async () => hecho(), escribir: async () => {}, borrar: async () => {} };
+  render(<App motor={motor} almacen={almacen} cargarCatalogo={() => new Promise(() => {})} hoy="2026-12-06" />);
+  await screen.findByText("Cargando…");
+  await registrarSW(contenedorFalso(registroFalso({ waiting: esperaFalsa() }), CONTROLADA), recargar);
+  expect(await screen.findByText("Hay una versión nueva.")).toBeTruthy();
+});
+
+test("ErrorBoundary: un hijo que lanza muestra el aviso y la franja de versión nueva sigue funcionando", async () => {
+  const consola = vi.spyOn(console, "error").mockImplementation(() => {});
+  const Bomba = (): never => { throw new Error("roto"); };
+  const alRecargar = vi.fn();
+  render(<ErrorBoundary recargar={alRecargar}><Bomba /></ErrorBoundary>);
+  expect(screen.getByText("Algo ha fallado.")).toBeTruthy();
+  const u = userEvent.setup();
+  await u.click(screen.getByRole("button", { name: "Recargar página" }));
+  expect(alRecargar).toHaveBeenCalledTimes(1);
+  // La franja funciona con la app rota: llega una versión nueva y «Recargar» la aplica.
+  const waiting = esperaFalsa();
+  const c = contenedorFalso(registroFalso({ waiting }), CONTROLADA);
+  await registrarSW(c, recargar);
+  expect(await screen.findByText("Hay una versión nueva.")).toBeTruthy();
+  await u.click(screen.getByRole("button", { name: "Recargar" }));
+  expect(waiting.postMessage).toHaveBeenCalledWith({ tipo: "saltar" });
+  consola.mockRestore();
 });
