@@ -17,7 +17,7 @@ const compra: Linea[] = [
 ];
 const estado = (extra: Partial<EstadoApp> = {}): EstadoApp => ({
   ...structuredClone(ESTADO_INICIAL), asistenteHecho: true, ...extra,
-  semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: { ok: true, comidas: [], compra, euros: 3.9, costeIncompleto: false, avisos: [] }, fijadas: {}, tachados: [], comprada: false },
+  semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: { ok: true, comidas: [], compra, euros: 3.9, costeIncompleto: false, avisos: [] }, fijadas: {}, fuera: [], tachados: [], comprada: false },
 });
 const conPrecios = () => estado({ preciosUsuario: [{ cadena: "aldi", ingrediente: "lentejas", euros: 1.5, cantidad: 1000, fecha: "2026-12-01" }] });
 

@@ -11,7 +11,7 @@ import { catalogo } from "../fixtures/catalogo";
 const motor: Motor = { generar: async () => ({ ok: false, motivo: "error", detalle: "x" }), comparar: async () => [], cerrar() {} };
 const ana = { id: "ana", nombre: "Ana", edad: 30, racion: 1, alergias: [], evitar: [], dietas: [], noMeGusta: [] };
 const semana: NonNullable<EstadoApp["semana"]> = {
-  creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], fijadas: {}, tachados: [], comprada: false,
+  creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], fijadas: {}, fuera: [], tachados: [], comprada: false,
   resultado: { ok: true, comidas: [], compra: [], euros: 0, costeIncompleto: false, avisos: [] },
 };
 const hecho = (extra: Partial<EstadoApp> = {}): EstadoApp => ({ ...structuredClone(ESTADO_INICIAL), asistenteHecho: true, personas: [ana], ...extra });

@@ -9,7 +9,7 @@ const LENTO = 60_000;
 const HOY = '2026-12-06';
 const claveDe = (c: ComidaPlan) => `${c.dia}-${c.franja}` as Clave;
 const semanaCon = (resultado: Extract<Resultado, { ok: true }>): SemanaGuardada =>
-  ({ creada: HOY, lunes: '2026-11-30', cadenas: ['aldi'], resultado, fijadas: {}, tachados: [], comprada: false });
+  ({ creada: HOY, lunes: '2026-11-30', cadenas: ['aldi'], resultado, fijadas: {}, fuera: [], tachados: [], comprada: false });
 const com = (dia: number, franja: 'comida' | 'cena', receta: string, sobrasDe?: { dia: number; franja: 'comida' | 'cena' }): ComidaPlan =>
   ({ dia, franja, receta, comensales: [], ...(sobrasDe ? { sobrasDe } : {}) });
 

@@ -4,11 +4,12 @@ import { useState, type ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { Almacen } from "../../src/app/datos/almacen";
-import { ESTADO_INICIAL, type EstadoApp } from "../../src/app/datos/estado";
+import { cadenasDe, entradaDesdeEstado } from "../../src/app/datos/entrada";
+import { ESTADO_INICIAL, type Clave, type EstadoApp, type SemanaGuardada } from "../../src/app/datos/estado";
 import { ProveedorApp } from "../../src/app/estado/contexto";
 import type { Motor } from "../../src/app/motor/motor";
 import { Semana } from "../../src/app/pantallas/Semana";
-import type { EntradaGenerador, Resultado } from "../../src/core";
+import { generarSemana, type EntradaGenerador, type Resultado } from "../../src/core";
 import { catalogo } from "../fixtures/catalogo";
 import { precios } from "../fixtures/precios";
 
@@ -56,7 +57,7 @@ test("sin semana: Crear la semana llama a generar, muestra los 7 días y guarda"
   expect(screen.getByText("Compra: 47,30 € de 60 €")).toBeTruthy();
   expect(screen.getByText("Aviso de prueba")).toBeTruthy();
   expect(screen.getByText("Legumbre 1 · Pescado 1")).toBeTruthy();
-  expect(screen.getByText("Sobras del lunes")).toBeTruthy();
+  expect(screen.getAllByText("Sobras del lunes")).toHaveLength(2); // en la tarjeta y en «¿Por qué este plato?»
 });
 
 test("sin presupuesto suficiente: texto exacto con euros en coma", async () => {
@@ -180,7 +181,7 @@ test("mientras se genera, los botones están deshabilitados y cambiar de pestañ
 test("con la semana a medias, Fijar, Soltar, Cambiar y Rehacer quedan deshabilitados mientras se regenera", async () => {
   const { pausa, abrir } = diferido();
   const e = estadoInicial();
-  e.semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, tachados: [], comprada: false };
+  e.semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, fuera: [], tachados: [], comprada: false };
   const { u } = preparar([buena], e, undefined, <Semana />, catalogo, pausa);
   await u.click(screen.getByRole("button", { name: "Rehacer lo no fijado" }));
   for (const nombre of ["Fijar", "Cambiar", "Rehacer lo no fijado"]) {
@@ -193,7 +194,7 @@ test("con la semana a medias, Fijar, Soltar, Cambiar y Rehacer quedan deshabilit
 test("la hoja atrapa el foco; al elegir, el foco va al mensaje de estado", async () => {
   const { pausa, abrir } = diferido();
   const e = estadoInicial();
-  e.semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, tachados: [], comprada: false };
+  e.semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, fuera: [], tachados: [], comprada: false };
   const { u } = preparar([buena], e, undefined, <Semana />, catalogo, pausa);
   await u.click(screen.getAllByRole("button", { name: "Cambiar" })[1]!);
   const hoja = screen.getByRole("dialog");
@@ -220,7 +221,7 @@ test("la hoja atrapa el foco; al elegir, el foco va al mensaje de estado", async
 
 test("tras Cambiar solo queda fijada la elegida, no todas las comidas", async () => {
   const e = estadoInicial();
-  e.semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, tachados: [], comprada: false };
+  e.semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, fuera: [], tachados: [], comprada: false };
   const { generar, escribir, u } = preparar([buena], e);
   await u.click(screen.getAllByRole("button", { name: "Cambiar" })[1]!); // martes
   const hoja = screen.getByRole("dialog");
@@ -233,7 +234,7 @@ test("tras Cambiar solo queda fijada la elegida, no todas las comidas", async ()
   expect(Object.keys(guardado)).toEqual(["1-comida"]);
 });
 
-const semanaCon = (avisos: string[]): Partial<EstadoApp> => ({ semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: { ...buena, avisos }, fijadas: {}, tachados: [], comprada: false } });
+const semanaCon = (avisos: string[]): Partial<EstadoApp> => ({ semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: { ...buena, avisos }, fijadas: {}, fuera: [], tachados: [], comprada: false } });
 
 test("el aviso de precios orientativos del núcleo no se muestra nunca (la app pone el suyo), con o sin precios reales", () => {
   const avisos = ["Precios orientativos: revisa en tienda.", "Otro aviso"];
@@ -288,7 +289,7 @@ test("alérgenos: contiene, puede contener y sin datos, con la receta base si no
     comida(3, "no_esta", [{ persona: "ana", variante: "base" }]),
     comida(4, "c", [{ persona: "ana", variante: "base" }]),
   ];
-  const semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi" as const], resultado: { ...buena, comidas }, fijadas: {}, tachados: [], comprada: false };
+  const semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi" as const], resultado: { ...buena, comidas }, fijadas: {}, fuera: [], tachados: [], comprada: false };
   preparar([], estadoInicial({ semana }), undefined, <Semana />, chico);
   expect(screen.getAllByText("Contiene: gluten")).toHaveLength(4);
   expect(screen.getAllByText("Puede contener: sésamo")).toHaveLength(1);
@@ -300,7 +301,7 @@ test("alérgenos: con comensales de variantes distintas se muestra la unión con
   const dos = comida(0, "b", [{ persona: "ana", variante: "base" }, { persona: "luis", variante: "sin_lactosa" }]);
   const soloLuis = comida(1, "b", [{ persona: "luis", variante: "sin_lactosa" }]);
   const soloAna = comida(2, "b", [{ persona: "ana", variante: "base" }]);
-  const semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi" as const], resultado: { ...buena, comidas: [dos, soloLuis, soloAna] }, fijadas: {}, tachados: [], comprada: false };
+  const semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi" as const], resultado: { ...buena, comidas: [dos, soloLuis, soloAna] }, fijadas: {}, fuera: [], tachados: [], comprada: false };
   preparar([], estadoInicial({ semana }), undefined, <Semana />, chico);
   // base: leche contiene + sésamo trazas; sin lactosa: sésamo contiene. Unión: leche contiene y sésamo contiene (el peor).
   expect(screen.getAllByText("Contiene: leche, sésamo")).toHaveLength(1);
@@ -314,13 +315,13 @@ test("con semana, la barra lleva el aviso fijo de revisar la etiqueta; sin seman
   preparar([], estadoInicial());
   expect(screen.queryByText("Revisa siempre la etiqueta.")).toBeNull();
   cleanup();
-  preparar([], estadoInicial({ semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, tachados: [], comprada: false } }));
+  preparar([], estadoInicial({ semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, fuera: [], tachados: [], comprada: false } }));
   expect(screen.getByText("Revisa siempre la etiqueta.")).toBeTruthy();
 });
 
 test("sin ningún precio en la compra no se enseña 0,00 € ni el presupuesto", () => {
   const sinPrecio = { ingrediente: "pollo", necesidad: 400, envases: [], euros: null, sobrante: 0, sinPrecio: true };
-  const con = (compra: Extract<Resultado, { ok: true }>["compra"]): Partial<EstadoApp> => ({ semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: { ...buena, euros: 0, compra }, fijadas: {}, tachados: [], comprada: false } });
+  const con = (compra: Extract<Resultado, { ok: true }>["compra"]): Partial<EstadoApp> => ({ semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: { ...buena, euros: 0, compra }, fijadas: {}, fuera: [], tachados: [], comprada: false } });
   preparar([], estadoInicial(con([sinPrecio])));
   expect(screen.getByText("Compra: sin precios todavía")).toBeTruthy();
   expect(screen.queryByText(/0,00/)).toBeNull();
@@ -330,3 +331,142 @@ test("sin ningún precio en la compra no se enseña 0,00 € ni el presupuesto",
   expect(screen.queryByText("Compra: sin precios todavía")).toBeNull();
   expect(screen.getByText(/^Compra: .* de 60 €$/)).toBeTruthy();
 });
+
+const conSemana = (extra: Partial<EstadoApp> = {}): EstadoApp => {
+  const e = estadoInicial(extra);
+  e.semana ??= { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: {}, fuera: [], tachados: [], comprada: false };
+  return e;
+};
+// Cada comida es un <li> con su enlace a la receta: así se llega a sus botones sin depender del orden.
+const tarjeta = (clave: string) => (document.querySelector(`a[href="#receta/${clave}"]`) as HTMLElement).closest("li") as HTMLElement;
+
+test("cada comida dice sus raciones y, con precio completo, lo que cuesta; sin precios no hay coste", () => {
+  preparar([], conSemana({ preciosPersonales: precios }));
+  expect(screen.getAllByText("1 ración")).toHaveLength(7);
+  const costes = screen.getAllByText(/^\d+,\d{2} €$/);
+  expect(costes.length).toBeGreaterThan(0);
+  cleanup();
+  preparar([], conSemana());
+  expect(screen.getAllByText("1 ración")).toHaveLength(7);
+  expect(screen.queryAllByText(/^\d+,\d{2} €$/)).toHaveLength(0);
+});
+
+test("«¿Por qué este plato?» es un desplegable con las frases de porQue", async () => {
+  const { u } = preparar([], conSemana({ preciosPersonales: precios, despensa: { merluza: 300 } }));
+  expect(screen.getAllByText("¿Por qué este plato?")).toHaveLength(7);
+  const detalles = tarjeta("1-comida").querySelector("details")!;
+  expect(detalles.open).toBe(false);
+  await u.click(within(tarjeta("1-comida")).getByText("¿Por qué este plato?"));
+  expect(detalles.open).toBe(true);
+  expect(within(detalles).getByText(/^Cuesta \d+,\d{2} € por ración$/)).toBeTruthy();
+  expect(within(tarjeta("6-comida")).getByText("Sobras del lunes", { selector: "li" })).toBeTruthy();
+});
+
+test("Como fuera quita el hueco: genera sin él, lo guarda en fuera y Volver a planificar lo deshace", async () => {
+  const sinMartes = { ...buena, comidas: buena.comidas.filter((c) => c.dia !== 1) };
+  const { generar, escribir, u } = preparar([sinMartes, buena], conSemana({ semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: buena, fijadas: { "1-comida": "merluza_horno", "2-comida": "macarrones_tomate" }, fuera: [], tachados: [], comprada: false } }));
+  await u.click(within(tarjeta("1-comida")).getByRole("button", { name: "Como fuera" }));
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  const huecos = generar.mock.calls[0]![0].huecos;
+  expect(huecos.some((h) => h.dia === 1)).toBe(false);
+  // el generador recibe las comidas sueltas (sin el martes ni la tanda) y el estado guarda solo las del usuario sin el martes
+  expect(huecos.filter((h) => h.fijada).map((h) => `${h.dia}:${h.fijada}`)).toEqual(["2:macarrones_tomate", "3:pollo_horno", "4:ensalada_mixta", "5:gazpacho"]);
+  const guardada = (escribir.mock.calls.at(-1) as unknown as [EstadoApp])[0].semana!;
+  expect(guardada.fuera).toEqual(["1-comida"]);
+  expect(guardada.fijadas).toEqual({ "2-comida": "macarrones_tomate" });
+  const martes = screen.getByRole("region", { name: "Martes" });
+  expect(within(martes).getByText("Fuera de casa")).toBeTruthy();
+  expect(within(martes).queryByText("Sin comidas")).toBeNull();
+
+  await u.click(within(martes).getByRole("button", { name: "Volver a planificar" }));
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  expect(generar.mock.calls[1]![0].huecos.some((h) => h.dia === 1)).toBe(true);
+  expect((escribir.mock.calls.at(-1) as unknown as [EstadoApp])[0].semana!.fuera).toEqual([]);
+  expect(screen.queryByText("Fuera de casa")).toBeNull();
+});
+
+test("Como fuera conserva lo que ya estaba fuera al regenerar con Rehacer", async () => {
+  const e = conSemana();
+  e.semana = { ...e.semana!, resultado: { ...buena, comidas: buena.comidas.filter((c) => c.dia !== 1) }, fuera: ["1-comida"] };
+  const { generar, escribir, u } = preparar([e.semana.resultado], e);
+  await u.click(screen.getByRole("button", { name: "Rehacer lo no fijado" }));
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  expect(generar.mock.calls[0]![0].huecos.some((h) => h.dia === 1)).toBe(false);
+  expect((escribir.mock.calls.at(-1) as unknown as [EstadoApp])[0].semana!.fuera).toEqual(["1-comida"]);
+});
+
+test("Mover: la hoja lista los huecos y desactiva los que no valen con su motivo (Review Focus 3)", async () => {
+  const { generar, escribir, u } = preparar([], conSemana());
+  await u.click(within(tarjeta("1-comida")).getByRole("button", { name: "Mover" }));
+  const hoja = screen.getByRole("dialog");
+  const boton = (dia: string) => within(hoja).getByRole("button", { name: new RegExp(`^${dia}`) }) as HTMLButtonElement;
+  // la merluza (35 min) no cabe el miércoles (30 min entre semana): desactivado y con su motivo
+  expect(boton("Miércoles").disabled).toBe(true);
+  expect(within(boton("Miércoles")).getByText("Merluza al horno con patatas tarda 35 min y ese día tienes 30.")).toBeTruthy();
+  // el lunes y el domingo son una tanda
+  expect(boton("Lunes").disabled).toBe(true);
+  expect(boton("Domingo").disabled).toBe(true);
+  expect(within(hoja).getAllByText("Las comidas de una tanda no se pueden mover.")).toHaveLength(2);
+  // el sábado (60 min) sí
+  expect(boton("Sábado").disabled).toBe(false);
+  await u.click(boton("Sábado"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(generar).not.toHaveBeenCalled(); // mover no regenera
+  expect(within(screen.getByRole("region", { name: "Sábado" })).getByRole("link", { name: "Merluza al horno con patatas" })).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Martes" })).getByRole("link", { name: "Gazpacho" })).toBeTruthy();
+  const guardada = (escribir.mock.calls.at(-1) as unknown as [EstadoApp])[0].semana!;
+  expect(guardada.resultado.compra).toEqual(buena.compra);
+  expect(guardada.resultado.euros).toBe(buena.euros);
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Tu semana" }));
+});
+
+test("Mover no aparece en las comidas de una tanda, y Escape cierra la hoja sin mover nada", async () => {
+  const { escribir, u } = preparar([], conSemana());
+  expect(screen.getAllByRole("button", { name: "Mover" })).toHaveLength(5);
+  expect(within(tarjeta("0-comida")).queryByRole("button", { name: "Mover" })).toBeNull();
+  const abrir = within(tarjeta("2-comida")).getByRole("button", { name: "Mover" });
+  await u.click(abrir);
+  expect(within(screen.getByRole("dialog")).getByRole("button", { name: /^Jueves/ }) as HTMLButtonElement).toBeTruthy();
+  await u.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(abrir);
+  expect(escribir).not.toHaveBeenCalled();
+});
+
+test("mientras se regenera, Mover y Como fuera también quedan deshabilitados", async () => {
+  const { pausa, abrir } = diferido();
+  const { u } = preparar([buena], conSemana(), undefined, <Semana />, catalogo, pausa);
+  await u.click(screen.getByRole("button", { name: "Rehacer lo no fijado" }));
+  for (const nombre of ["Mover", "Como fuera"]) {
+    for (const b of screen.getAllByRole("button", { name: nombre })) expect((b as HTMLButtonElement).disabled, nombre).toBe(true);
+  }
+  abrir();
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+});
+
+test("Como fuera en el origen de una tanda, con el optimizador real: la otra mitad queda libre, sin sobras hacia el hueco fuera ni avisos de fijadas imposibles (Review Focus 4)", async () => {
+  const base = estadoInicial();
+  base.ajustes.presupuesto = null;
+  base.ajustes.comidas = structuredClone(ESTADO_INICIAL.ajustes.comidas);
+  const r = await generarSemana(entradaDesdeEstado(base, catalogo, "2026-12-06", cadenasDe(base.ajustes)));
+  expect(r.ok).toBe(true);
+  if (!r.ok) return;
+  const sobras = r.comidas.find((c) => c.sobrasDe);
+  expect(sobras, "el catálogo de prueba debe dar al menos una tanda con estos ajustes").toBeDefined();
+  const origen = `${sobras!.sobrasDe!.dia}-${sobras!.sobrasDe!.franja}` as Clave;
+  const semana: SemanaGuardada = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: r, fijadas: {}, fuera: [], tachados: [], comprada: false };
+  const escribir = vi.fn(async () => {});
+  const motor: Motor = { generar: generarSemana, comparar: async () => [], cerrar() {} };
+  const almacen: Almacen = { leer: async () => undefined, escribir, borrar: async () => {}, };
+  render(<ProveedorApp motor={motor} almacen={almacen} cat={catalogo} hoy="2026-12-06" inicial={{ ...base, semana }}><Semana /></ProveedorApp>);
+  const u = userEvent.setup();
+
+  await u.click(within(tarjeta(origen)).getByRole("button", { name: "Como fuera" }));
+  await waitFor(() => expect(escribir).toHaveBeenCalled(), { timeout: 50_000 });
+  const guardada = (escribir.mock.calls.at(-1) as unknown as [EstadoApp])[0].semana!;
+  expect(guardada.fuera).toEqual([origen]);
+  expect(guardada.resultado.comidas.some((c) => `${c.dia}-${c.franja}` === origen)).toBe(false);
+  expect(guardada.resultado.comidas.filter((c) => c.sobrasDe && `${c.sobrasDe.dia}-${c.sobrasDe.franja}` === origen)).toEqual([]);
+  expect(guardada.resultado.avisos.filter((a) => a.startsWith("No hemos podido poner"))).toEqual([]);
+  expect(screen.getAllByText("Fuera de casa")).toHaveLength(1);
+}, 60_000);

@@ -12,7 +12,7 @@ const motor: Motor = { generar: async () => ({ ok: false, motivo: "error", detal
 const ana = { id: "ana", nombre: "Ana", edad: 30, racion: 1, alergias: [], evitar: [], dietas: [], noMeGusta: [] };
 const comensales = [{ persona: "ana", variante: "base", racion: 1 }];
 const semana: NonNullable<EstadoApp["semana"]> = {
-  creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], fijadas: {}, tachados: [], comprada: false,
+  creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], fijadas: {}, fuera: [], tachados: [], comprada: false,
   resultado: {
     ok: true, compra: [], euros: 10, costeIncompleto: false, avisos: [],
     comidas: [{ dia: 0, franja: "comida", receta: "lentejas_verduras", comensales }, { dia: 1, franja: "comida", receta: "merluza_horno", comensales }],

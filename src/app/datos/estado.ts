@@ -12,6 +12,8 @@ export interface Ajustes {
 export interface SemanaGuardada {
   creada: string; lunes: string; cadenas: Cadena[]; resultado: Extract<Resultado, { ok: true }>;
   fijadas: Partial<Record<Clave, string>>; tachados: string[]; comprada: boolean;
+  /** Huecos que se comen fuera de casa: no se planifican. */
+  fuera: Clave[];
 }
 export interface EstadoApp {
   version: 1; personas: Persona[]; ajustes: Ajustes; semana: SemanaGuardada | null; despensa: Record<string, number>;
@@ -154,6 +156,9 @@ function todos<T>(x: unknown, leer: (v: unknown) => T | null): T[] | null {
   return fuera;
 }
 
+const leerFuera = (x: unknown): Clave[] =>
+  Array.isArray(x) && x.every((k) => typeof k === 'string' && CLAVE.test(k)) && new Set(x).size === x.length ? [...x as Clave[]] : [];
+
 /** La semana guardada, o null si falta algo, no es de esta forma o ya no es válida con las personas y el catálogo actuales. */
 function leerSemana(x: unknown, personas: Persona[], cat: Catalogo): SemanaGuardada | null {
   if (!esObjeto(x) || !esObjeto(x.resultado) || !esObjeto(x.fijadas)) return null;
@@ -172,13 +177,16 @@ function leerSemana(x: unknown, personas: Persona[], cat: Catalogo): SemanaGuard
     if (!CLAVE.test(k) || typeof v !== 'string' || !recetas.has(v)) return null;
     fijadas[k as Clave] = v;
   }
+  // `fuera` ausente o inválido (clave desconocida o repetida) vale como vacío, sin error.
+  const fuera = leerFuera(x.fuera);
+  if (comidas.some((c) => fuera.includes(`${c.dia}-${c.franja}` as Clave))) return null; // un hueco fuera de casa no puede tener comida
   // Una persona añadida después de generar no puede comer una semana que nadie validó para ella.
   if (personas.some((p) => comidas.some((c) => !c.comensales.some((m) => m.persona === p.id)))) return null;
   try {
     if (validarPlan(comidas, personas, cat).length > 0) return null;
   } catch { return null; } // validarPlan no lanza, pero esto es la frontera de confianza
   return {
-    creada: x.creada, lunes: x.lunes, cadenas: [...x.cadenas], fijadas, tachados: [...(x.tachados as string[])], comprada: x.comprada,
+    creada: x.creada, lunes: x.lunes, cadenas: [...x.cadenas], fijadas, fuera, tachados: [...(x.tachados as string[])], comprada: x.comprada,
     resultado: { ok: true, comidas, compra, euros: r.euros, costeIncompleto: r.costeIncompleto, avisos: [...(r.avisos as string[])] },
   };
 }

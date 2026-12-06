@@ -39,7 +39,7 @@ test("textoLista exacto con dos secciones", () => {
 
 const estado = (comprada = false): EstadoApp => ({
   ...structuredClone(ESTADO_INICIAL), despensa: { lentejas: 50 },
-  semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: { ok: true, comidas: [], compra, euros: 13.9, costeIncompleto: true, avisos: [] }, fijadas: {}, tachados: [], comprada },
+  semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: { ok: true, comidas: [], compra, euros: 13.9, costeIncompleto: true, avisos: [] }, fijadas: {}, fuera: [], tachados: [], comprada },
 });
 
 test("despensaTrasCompra suma el sobrante redondeado y dos veces es una", () => {

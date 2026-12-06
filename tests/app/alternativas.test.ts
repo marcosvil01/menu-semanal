@@ -11,7 +11,7 @@ const estado = (personas: Persona[], enSemana: string[] = []): EstadoApp => {
   const e = structuredClone(ESTADO_INICIAL);
   e.personas = personas;
   e.semana = {
-    creada: '2026-12-06', lunes: '2026-11-30', cadenas: ['aldi'], fijadas: { '0-comida': 'lentejas_verduras' }, tachados: [], comprada: false,
+    creada: '2026-12-06', lunes: '2026-11-30', cadenas: ['aldi'], fijadas: { '0-comida': 'lentejas_verduras' }, fuera: [], tachados: [], comprada: false,
     resultado: { ok: true, compra: [], euros: 0, costeIncompleto: false, avisos: [], comidas: enSemana.map((receta, i) => ({ dia: i, franja: 'cena', receta, comensales: [] })) },
   };
   return e;

@@ -14,7 +14,7 @@ const semana = (receta = 'yogur_miel', persona = 'ana'): SemanaGuardada => ({
     ok: true, euros: 12.5, costeIncompleto: false, avisos: [], compra: [],
     comidas: [{ dia: 0, franja: 'desayuno', receta, comensales: [{ persona, variante: 'base', racion: 1 }] }],
   },
-  fijadas: { '0-desayuno': receta }, tachados: [], comprada: false,
+  fijadas: { '0-desayuno': receta }, fuera: [], tachados: [], comprada: false,
 });
 
 const estado = (extra: Partial<EstadoApp> = {}): EstadoApp => ({

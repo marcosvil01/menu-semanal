@@ -7,7 +7,7 @@ import type { Clave, EstadoApp, SemanaGuardada } from './estado';
 export function alternativas(e: EstadoApp, cat: Catalogo, hoy: string, clave: Clave, max = 3): Receta[] {
   const fijadas = { ...e.semana?.fijadas };
   delete fijadas[clave];
-  const entrada = { ...entradaDesdeEstado(e, cat, hoy, cadenasDe(e.ajustes)), huecos: huecosDeAjustes(e.ajustes, e.personas, fijadas) };
+  const entrada = { ...entradaDesdeEstado(e, cat, hoy, cadenasDe(e.ajustes)), huecos: huecosDeAjustes(e.ajustes, e.personas, fijadas, e.semana?.fuera) };
   const i = entrada.huecos.findIndex((h) => `${h.dia}-${h.franja}` === clave);
   if (i < 0) return [];
   const usadas = new Set(e.semana?.resultado.comidas.map((c) => c.receta));
@@ -38,5 +38,16 @@ export function fijadasParaCambio(semana: SemanaGuardada, clave: Clave, recetaId
     if (!tandas.has(k)) fijadas[k] = c.receta;
   }
   fijadas[clave] = recetaId;
+  return fijadas;
+}
+
+/** Fijadas al pasar un hueco a «fuera» (o al volver a planificarlo): todas las comidas sueltas menos la de ese hueco; la otra mitad de una tanda queda libre. */
+export function fijadasParaFuera(semana: SemanaGuardada, clave: Clave): Partial<Record<Clave, string>> {
+  const tandas = clavesDeTandas(semana.resultado.comidas);
+  const fijadas: Partial<Record<Clave, string>> = {};
+  for (const c of semana.resultado.comidas) {
+    const k = `${c.dia}-${c.franja}` as Clave;
+    if (k !== clave && !tandas.has(k)) fijadas[k] = c.receta;
+  }
   return fijadas;
 }

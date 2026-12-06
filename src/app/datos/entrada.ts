@@ -11,9 +11,10 @@ export function lunesDe(hoy: string): string {
   return new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * DIA_MS).toISOString().slice(0, 10);
 }
 
-export function huecosDeAjustes(a: Ajustes, personas: Persona[], fijadas: Partial<Record<Clave, string>>): Hueco[] {
+/** Huecos que se planifican; los de `fuera` (se comen fuera de casa) se saltan. */
+export function huecosDeAjustes(a: Ajustes, personas: Persona[], fijadas: Partial<Record<Clave, string>>, fuera: readonly Clave[] = []): Hueco[] {
   const ids = personas.map((p) => p.id);
-  return DIAS.flatMap((dia) => FRANJAS.filter((franja) => a.comidas[franja][dia]).map((franja): Hueco => {
+  return DIAS.flatMap((dia) => FRANJAS.filter((franja) => a.comidas[franja][dia] && !fuera.includes(`${dia}-${franja}`)).map((franja): Hueco => {
     const hueco: Hueco = { dia, franja, comensales: [...ids], tiempoMax: dia < 5 ? a.tiempoEntreSemana : a.tiempoFinde };
     const fijada = fijadas[`${dia}-${franja}`];
     if (fijada !== undefined) hueco.fijada = fijada;
@@ -23,7 +24,7 @@ export function huecosDeAjustes(a: Ajustes, personas: Persona[], fijadas: Partia
 
 export function entradaDesdeEstado(e: EstadoApp, cat: Catalogo, hoy: string, cadenas: Cadena[]): EntradaGenerador {
   return {
-    cat, personas: e.personas, huecos: huecosDeAjustes(e.ajustes, e.personas, e.semana?.fijadas ?? {}), cadenas,
+    cat, personas: e.personas, huecos: huecosDeAjustes(e.ajustes, e.personas, e.semana?.fijadas ?? {}, e.semana?.fuera ?? []), cadenas,
     presupuesto: e.ajustes.presupuesto, despensa: e.despensa, caducaPronto: [], mes: Number(hoy.slice(5, 7)),
     lector: e.preciosPersonales, usuario: e.preciosUsuario, hoy,
   };

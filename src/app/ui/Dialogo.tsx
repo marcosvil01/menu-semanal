@@ -11,7 +11,7 @@ export function Dialogo({ titulo, onCerrar, children }: { titulo: string; onCerr
   const teclas = (e: KeyboardEvent) => {
     if (e.key === 'Escape') return onCerrar();
     if (e.key !== 'Tab' || !panel.current) return;
-    const f = [...panel.current.querySelectorAll<HTMLElement>('button')];
+    const f = [...panel.current.querySelectorAll<HTMLElement>('button:not(:disabled)')];
     const primero = f[0], ultimo = f[f.length - 1], ahora = document.activeElement;
     if (!primero || !ultimo) return;
     if (e.shiftKey && (ahora === primero || ahora === panel.current)) { e.preventDefault(); ultimo.focus(); }

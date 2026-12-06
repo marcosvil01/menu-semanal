@@ -10,8 +10,8 @@ export type Fijadas = Partial<Record<Clave, string>>;
 export interface FalloGenerar { texto: string; reintentar: boolean }
 export interface ContextoApp {
   estado: EstadoApp; cat: Catalogo; motor: Motor; hoy: string; cambiar(f: (e: EstadoApp) => EstadoApp): void;
-  /** Genera la semana con `fijadas` y la guarda con `guardar` (por defecto las mismas: las del usuario). Solo una generación a la vez: si ya hay una en marcha, no hace nada. */
-  generar(fijadas: Fijadas, guardar?: Fijadas): Promise<void>;
+  /** Genera la semana con `fijadas` y la guarda con `guardar` (por defecto las mismas: las del usuario). Los huecos de `fuera` (por defecto, los de la semana actual) no se planifican. Solo una generación a la vez: si ya hay una en marcha, no hace nada. */
+  generar(fijadas: Fijadas, guardar?: Fijadas, fuera?: Clave[]): Promise<void>;
   /** Repite la última generación (mismas fijadas). */
   reintentar(): Promise<void>;
   generando: boolean; fallo: FalloGenerar | null;
@@ -43,7 +43,7 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, pausado, child
   // Tras desmontar (p. ej. al borrar todos los datos) una generación en vuelo no debe escribir el estado antiguo en el almacén.
   const vivo = useRef(true);
   useEffect(() => { vivo.current = true; return () => { vivo.current = false; }; }, []);
-  const ultima = useRef<[Fijadas, Fijadas]>([{}, {}]);
+  const ultima = useRef<[Fijadas, Fijadas, Clave[] | undefined]>([{}, {}, undefined]);
   const cambiar = useCallback((f: (e: EstadoApp) => EstadoApp) => {
     if (!vivo.current || pausado?.current) return;
     const nuevo = f(actual.current);
@@ -52,21 +52,23 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, pausado, child
     (async () => { await almacen.escribir(nuevo); setFalloGuardar(false); })().catch(() => setFalloGuardar(true));
   }, [almacen, pausado]);
 
-  const generar = useCallback(async (fijadas: Fijadas, guardar: Fijadas = fijadas) => {
+  const generar = useCallback(async (fijadas: Fijadas, guardar: Fijadas = fijadas, fueraNuevo?: Clave[]) => {
     if (ocupado.current) return;
     ocupado.current = true;
-    ultima.current = [fijadas, guardar];
+    ultima.current = [fijadas, guardar, fueraNuevo];
     setGenerando(true);
     setFallo(null);
     try {
       const e = actual.current;
       const cadenas = cadenasDe(e.ajustes);
-      const entrada = { ...entradaDesdeEstado(e, cat, hoy, cadenas), huecos: huecosDeAjustes(e.ajustes, e.personas, fijadas) };
+      // Los huecos fuera de casa solo cambian si la generación sale bien: si falla, la semana guardada sigue siendo coherente.
+      const fuera = fueraNuevo ?? e.semana?.fuera ?? [];
+      const entrada = { ...entradaDesdeEstado(e, cat, hoy, cadenas), huecos: huecosDeAjustes(e.ajustes, e.personas, fijadas, fuera) };
       const r = await motor.generar(entrada);
       if (!vivo.current) return;
       // El hogar cambió mientras se calculaba: esta semana se hizo para otras personas (o con otras alergias).
       if (huellaHogar(actual.current) !== huellaHogar(e)) { setFallo({ texto: 'Has cambiado el hogar mientras se preparaba la semana: créala de nuevo.', reintentar: true }); return; }
-      if (r.ok) cambiar((x) => ({ ...x, semana: { creada: hoy, lunes: lunesDe(hoy), cadenas, resultado: r, fijadas: guardar, tachados: [], comprada: false } }));
+      if (r.ok) cambiar((x) => ({ ...x, semana: { creada: hoy, lunes: lunesDe(hoy), cadenas, resultado: r, fijadas: guardar, fuera, tachados: [], comprada: false } }));
       else setFallo({ texto: mensajeFallo(r, e.ajustes.presupuesto), reintentar: false });
     } catch (err) {
       if (!vivo.current) return;

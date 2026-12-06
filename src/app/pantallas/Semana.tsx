@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
-import type { ComidaPlan, Receta } from '../../core';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ComidaPlan, Franja, Receta } from '../../core';
 import { frasesAlergenos } from '../datos/alergenos';
-import { alternativas, clavesDeTandas, fijadasParaCambio } from '../datos/alternativas';
+import { alternativas, clavesDeTandas, fijadasParaCambio, fijadasParaFuera } from '../datos/alternativas';
 import { hayPreciosReales } from '../datos/entrada';
 import { claveDe } from '../datos/receta';
 import { sinPrecios } from '../datos/lista';
-import type { Clave } from '../datos/estado';
+import { costeRacionDeSemana, mover, porQue, puedeMover, racionesDe, textoRaciones } from '../datos/semana';
+import type { Clave, SemanaGuardada } from '../datos/estado';
 import { useApp } from '../estado/contexto';
 import { CATEGORIA_NOMBRE, DIAS, euros, FRANJA_NOMBRE, sinCentimos } from '../textos';
 import { Boton } from '../ui/Boton';
+import { Dialogo } from '../ui/Dialogo';
+
+const FRANJAS: readonly Franja[] = ['desayuno', 'comida', 'cena'];
 
 const SIN_PRECIO = /^Sin precio para (.+): no está incluido en el total.$/;
 
@@ -69,9 +73,45 @@ function Hoja({ titulo, opciones, onElegir, onCerrar }: { titulo: string; opcion
   );
 }
 
+/** Huecos a los que se puede llevar una comida; los que no valen salen desactivados con su motivo. */
+function HojaMover({ desde, semana, onElegir, onCerrar }: { desde: Clave; semana: SemanaGuardada; onElegir: (hasta: Clave) => void; onCerrar: () => void }) {
+  const { estado, cat } = useApp();
+  const recetas = new Map(cat.recetas.map((r) => [r.id, r]));
+  const nombre = (c: ComidaPlan) => recetas.get(c.receta)?.nombre ?? c.receta;
+  const quien = semana.resultado.comidas.find((c) => claveDe(c) === desde);
+  const destinos = DIAS.flatMap((dia, d) => FRANJAS.flatMap((franja) => {
+    const clave = `${d}-${franja}` as Clave;
+    const hay = semana.resultado.comidas.find((c) => claveDe(c) === clave);
+    if (clave === desde || (!hay && !estado.ajustes.comidas[franja][d] && !semana.fuera.includes(clave))) return [];
+    return [{ clave, dia, franja, hay, valido: puedeMover(semana, cat, estado.ajustes, desde, clave) }];
+  }));
+  return (
+    <Dialogo titulo={`Mover ${quien ? nombre(quien) : 'la comida'}`} onCerrar={onCerrar}>
+      <ul className="flex max-h-[60dvh] flex-col gap-2 overflow-y-auto">
+        {destinos.map(({ clave, dia, franja, hay, valido }) => (
+          <li key={clave}>
+            <button
+              type="button" disabled={!valido.ok} onClick={() => onElegir(clave)}
+              className="flex min-h-11 w-full flex-col items-start rounded-2xl bg-superficie px-4 py-2 text-left focus-visible:outline-2 focus-visible:outline-acento disabled:opacity-60"
+            >
+              <span className="font-medium">{dia} · {FRANJA_NOMBRE[franja].toLowerCase()}</span>
+              <span className="text-sm text-tenue">{hay ? nombre(hay) : semana.fuera.includes(clave) ? 'Fuera de casa' : 'Hueco libre'}</span>
+              {!valido.ok && <span className="text-sm text-aviso">{valido.motivo}</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Boton variante="secundario" onClick={onCerrar}>Cerrar</Boton>
+    </Dialogo>
+  );
+}
+
 export function Semana() {
   const { estado, cat, hoy, cambiar, generar, reintentar, generando, fallo } = useApp();
   const [cambiando, setCambiando] = useState<Clave | null>(null);
+  const [moviendo, setMoviendo] = useState<Clave | null>(null);
+  const enfocarTrasMover = useRef(false);
+  const costeRacion = useMemo(() => costeRacionDeSemana(estado, cat, hoy), [estado, cat, hoy]);
   const aviso = useRef<HTMLParagraphElement>(null);
   const encabezado = useRef<HTMLHeadingElement>(null);
   const enfocarAviso = useRef(false);
@@ -83,6 +123,10 @@ export function Semana() {
     if (generando && enfocarAviso.current) { enfocarAviso.current = false; enfocarEncabezado.current = true; aviso.current?.focus(); }
     else if (!generando && enfocarEncabezado.current) { enfocarEncabezado.current = false; encabezado.current?.focus(); }
   }, [generando]);
+  // Tras mover, la comida cambia de sitio y el botón que abrió la hoja ya no es el mismo: el foco va al encabezado.
+  useEffect(() => {
+    if (!moviendo && enfocarTrasMover.current) { enfocarTrasMover.current = false; encabezado.current?.focus(); }
+  }, [moviendo]);
 
   const alternar = (c: ComidaPlan) => cambiar((e) => {
     if (!e.semana) return e;
@@ -97,6 +141,27 @@ export function Semana() {
     enfocarAviso.current = true;
     // Al generador van las fijadas del cambio; lo que se guarda son las del usuario más la elegida.
     void generar(fijadasParaCambio(semana, clave, r.id), { ...semana.fijadas, [clave]: r.id });
+  };
+
+  const comoFuera = (clave: Clave) => {
+    if (!semana) return;
+    enfocarAviso.current = true;
+    const suyas = { ...semana.fijadas };
+    delete suyas[clave];
+    // El hueco solo pasa a «fuera» si la semana nueva sale bien; la otra mitad de una tanda queda libre.
+    void generar(fijadasParaFuera(semana, clave), suyas, [...semana.fuera, clave]);
+  };
+
+  const volverAPlanificar = (clave: Clave) => {
+    if (!semana) return;
+    enfocarAviso.current = true;
+    void generar(fijadasParaFuera(semana, clave), semana.fijadas, semana.fuera.filter((k) => k !== clave));
+  };
+
+  const hacerMover = (desde: Clave, hasta: Clave) => {
+    enfocarTrasMover.current = true;
+    setMoviendo(null);
+    cambiar((e) => (e.semana && puedeMover(e.semana, cat, e.ajustes, desde, hasta).ok ? { ...e, semana: mover(e.semana, desde, hasta) } : e));
   };
 
   const resultado = semana?.resultado;
@@ -130,28 +195,56 @@ export function Semana() {
           <Boton variante="secundario" disabled={generando} onClick={() => void generar(semana.fijadas)} className="self-start">Rehacer lo no fijado</Boton>
 
           {DIAS.map((dia, i) => {
-            const delDia = resultado.comidas.filter((c) => c.dia === i);
+            // Comidas del día y huecos que se comen fuera, por franja.
+            const filas = [
+              ...resultado.comidas.filter((c) => c.dia === i).map((c) => ({ franja: c.franja, comida: c as ComidaPlan | null })),
+              ...FRANJAS.filter((f) => semana.fuera.includes(`${i}-${f}` as Clave) && estado.ajustes.comidas[f][i]).map((franja) => ({ franja, comida: null })),
+            ].sort((a, b) => FRANJAS.indexOf(a.franja) - FRANJAS.indexOf(b.franja));
             return (
               <section key={dia} aria-labelledby={`dia-${i}`} className="flex flex-col gap-2">
                 <h2 id={`dia-${i}`} className="text-lg font-medium">{dia}</h2>
-                {delDia.length === 0 && <p className="text-sm text-tenue">Sin comidas</p>}
+                {filas.length === 0 && <p className="text-sm text-tenue">Sin comidas</p>}
                 <ul className="flex flex-col gap-2">
-                  {delDia.map((c) => {
+                  {filas.map(({ franja, comida: c }) => {
+                    if (!c) {
+                      const clave = `${i}-${franja}` as Clave;
+                      return (
+                        <li key={clave} className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
+                          <p className="text-sm text-tenue">{FRANJA_NOMBRE[franja]}</p>
+                          <p id={`nombre-${clave}`} className="font-medium">Fuera de casa</p>
+                          <div className="flex gap-2 pt-1">
+                            <Boton variante="secundario" disabled={generando} aria-describedby={`nombre-${clave}`} onClick={() => volverAPlanificar(clave)}>Volver a planificar</Boton>
+                          </div>
+                        </li>
+                      );
+                    }
                     const receta = recetas.get(c.receta);
                     const clave = claveDe(c);
                     const fijada = semana.fijadas[clave] !== undefined;
+                    const raciones = racionesDe(c);
+                    const coste = receta ? costeRacion(receta) : null;
+                    const motivos = porQue(c, estado, cat, hoy);
                     return (
                       <li key={clave} className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
                         <p className="text-sm text-tenue">{FRANJA_NOMBRE[c.franja]}</p>
                         <p id={`nombre-${clave}`} className="font-medium"><a href={`#receta/${clave}`} className="inline-flex min-h-11 items-center underline decoration-from-font underline-offset-4 focus-visible:outline-2 focus-visible:outline-acento">{receta?.nombre ?? c.receta}</a></p>
+                        <p className="text-sm text-tenue"><span>{textoRaciones(raciones)}</span>{coste !== null && <> · <span>{euros(coste * raciones)}</span></>}</p>
                         {c.sobrasDe && <p className="text-sm text-tenue">Sobras del {DIAS[c.sobrasDe.dia]!.toLowerCase()}</p>}
                         {frasesAlergenos(c, receta, cat).map((f) => <p key={f} className="text-sm">{f}</p>)}
                         {tandas.has(clave) && <p className="text-sm text-tenue">Se cocina una vez para dos comidas.</p>}
-                        <div className="flex gap-2 pt-1">
+                        <details className="text-sm">
+                          <summary className="flex min-h-11 cursor-pointer items-center focus-visible:outline-2 focus-visible:outline-acento">¿Por qué este plato?</summary>
+                          {motivos.length > 0
+                            ? <ul className="list-disc pl-5">{motivos.map((m) => <li key={m}>{m}</li>)}</ul>
+                            : <p className="text-tenue">Cumple vuestras restricciones y el tiempo que tienes ese día.</p>}
+                        </details>
+                        <div className="flex flex-wrap gap-2 pt-1">
                           {!tandas.has(clave) && (
                             <Boton variante="secundario" disabled={generando} aria-pressed={fijada} aria-describedby={`nombre-${clave}`} onClick={() => alternar(c)}>{fijada ? 'Soltar' : 'Fijar'}</Boton>
                           )}
                           <Boton variante="secundario" disabled={generando} aria-describedby={`nombre-${clave}`} onClick={() => setCambiando(clave)}>Cambiar</Boton>
+                          {!tandas.has(clave) && <Boton variante="secundario" disabled={generando} aria-describedby={`nombre-${clave}`} onClick={() => setMoviendo(clave)}>Mover</Boton>}
+                          <Boton variante="secundario" disabled={generando} aria-describedby={`nombre-${clave}`} onClick={() => comoFuera(clave)}>Como fuera</Boton>
                         </div>
                       </li>
                     );
@@ -171,6 +264,8 @@ export function Semana() {
           onCerrar={() => setCambiando(null)}
         />
       )}
+
+      {moviendo && semana && <HojaMover desde={moviendo} semana={semana} onElegir={(hasta) => hacerMover(moviendo, hasta)} onCerrar={() => setMoviendo(null)} />}
     </div>
   );
 }
