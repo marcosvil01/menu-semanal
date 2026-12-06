@@ -366,3 +366,10 @@ test("cargar una copia reinicia el aviso de «Has cambiado el hogar»", async ()
   await screen.findByText("Copia cargada.");
   expect(screen.queryByText("Has cambiado el hogar: crea la semana de nuevo.")).toBeNull();
 });
+
+test("la navegación inferior respeta el área segura del móvil con una clase, nunca con style (CSP)", async () => {
+  preparar(hecho());
+  const nav = await screen.findByRole("navigation");
+  expect(nav.className).toContain("pb-[env(safe-area-inset-bottom)]");
+  expect(nav.hasAttribute("style")).toBe(false);
+});
