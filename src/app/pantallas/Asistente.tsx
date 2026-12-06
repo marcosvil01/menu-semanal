@@ -125,17 +125,22 @@ export function Asistente({ inicial, onTerminar, onCancelar, enfocarAlMontar }: 
         <p className="text-tenue">Revisa siempre la etiqueta.</p>
         {personas.map((p) => (
           <details key={p.id} open={personas.length === 1} className="rounded-xl bg-superficie px-3">
-            <summary className="flex min-h-11 cursor-pointer flex-col justify-center py-2 focus-visible:outline-2 focus-visible:outline-acento">
-              <span className="text-lg font-medium">{p.nombre}</span>
-              <span className="text-sm text-tenue">{resumenAlergias(p)}</span>
+            <summary className="resumen min-h-11 cursor-pointer py-2 focus-visible:outline-2 focus-visible:outline-acento">
+              <span className="flex flex-col">
+                <span className="text-lg font-medium">{p.nombre}</span>
+                <span className="text-sm text-tenue">{resumenAlergias(p)}</span>
+              </span>
             </summary>
             <div className="flex flex-col gap-3 pb-3">
               <fieldset className={grupo}>
                 <legend className="font-medium">Dietas</legend>
-                {DIETAS.map((d) => (
-                  <Opcion key={d} type="checkbox" etiqueta={DIETA_NOMBRE[d]} checked={p.dietas.includes(d)} onChange={(e) => cambiarPersona(p.id, { dietas: alternar(p.dietas, d, e.target.checked) })} />
-                ))}
+                <div className="grid gap-x-2 min-[360px]:grid-cols-2">
+                  {DIETAS.map((d) => (
+                    <Opcion key={d} type="checkbox" etiqueta={DIETA_NOMBRE[d]} checked={p.dietas.includes(d)} onChange={(e) => cambiarPersona(p.id, { dietas: alternar(p.dietas, d, e.target.checked) })} />
+                  ))}
+                </div>
               </fieldset>
+              <h3 className="font-medium">Alergias</h3>
               <ul className="flex flex-col">
                 {ALERGENOS.map((a) => (
                   <li key={a} className="flex items-center justify-between gap-2">

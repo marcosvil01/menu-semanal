@@ -23,7 +23,7 @@ export function BloquePrecios({ estado, cat, etiqueta, conPresupuesto = false }:
       {faltan.length > 0 && !ninguno && <p className="text-sm text-aviso">Coste incompleto: faltan precios de algunos ingredientes.</p>}
       {faltan.length > 0 && (
         <details className="text-sm">
-          <summary className="flex min-h-11 cursor-pointer items-center focus-visible:outline-2 focus-visible:outline-acento">
+          <summary className="resumen min-h-11 cursor-pointer focus-visible:outline-2 focus-visible:outline-acento">
             {faltan.length === 1 ? '1 ingrediente sin precio' : `${faltan.length} ingredientes sin precio`}
           </summary>
           <ul className="list-disc pl-5">{faltan.map((n, i) => <li key={i}>{n}</li>)}</ul>

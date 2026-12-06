@@ -253,3 +253,42 @@ test("cada persona va en un details con su resumen; con una sola sale abierto y 
   expect(within(leo!).getByText("Alergias: gluten · Evitar: apio")).toBeTruthy();
   expect(within(ana!).getByText("Sin alergias")).toBeTruthy();
 });
+
+test("con el foco en un radio del grupo, la flecha derecha cambia la selección (teclado)", async () => {
+  const u = userEvent.setup();
+  const inicial = structuredClone(ESTADO_INICIAL);
+  inicial.personas = [persona("a", "Ana")];
+  render(<Asistente inicial={inicial} onTerminar={vi.fn()} />);
+  await siguiente(u);
+  radioDe("Gluten", "No").focus();
+  await u.keyboard("{ArrowRight}");
+  expect(radioDe("Gluten", "Evitar").checked).toBe(true);
+  expect(screen.getByText("Evitar: gluten")).toBeTruthy();
+  await u.keyboard("{ArrowRight}");
+  expect(radioDe("Gluten", "Alergia").checked).toBe(true);
+});
+
+test("cerrar y volver a abrir el details de una persona mantiene el radio marcado", async () => {
+  const u = userEvent.setup();
+  const inicial = structuredClone(ESTADO_INICIAL);
+  inicial.personas = [persona("a", "Ana")];
+  render(<Asistente inicial={inicial} onTerminar={vi.fn()} />);
+  await siguiente(u);
+  await u.click(radioDe("Soja", "Alergia"));
+  const d = screen.getByText("Ana").closest("details")!;
+  await u.click(within(d).getByText("Ana")); // cierra
+  expect(d.open).toBe(false);
+  await u.click(within(d).getByText("Ana")); // abre
+  expect(d.open).toBe(true);
+  expect(radioDe("Soja", "Alergia").checked).toBe(true);
+  expect(within(d).getByText("Alergias: soja")).toBeTruthy();
+});
+
+test("las dietas y las alergias llevan su rótulo", async () => {
+  const inicial = structuredClone(ESTADO_INICIAL);
+  inicial.personas = [persona("a", "Ana")];
+  render(<Asistente inicial={inicial} onTerminar={vi.fn()} />);
+  await siguiente(userEvent.setup());
+  expect(screen.getByRole("heading", { level: 3, name: "Alergias" })).toBeTruthy();
+  expect(screen.getByRole("group", { name: "Dietas" })).toBeTruthy();
+});

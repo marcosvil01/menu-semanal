@@ -91,7 +91,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
     return <>{avisos}<Asistente inicial={estado} onTerminar={terminar} onCancelar={editando ? () => setEditando(false) : undefined} enfocarAlMontar={editando || trasBorrar} /></>;
   }
   return (
-    <div className="min-h-dvh bg-fondo text-tinta pb-[calc(5rem+env(safe-area-inset-bottom))]">
+    <div className="min-h-dvh bg-fondo text-tinta pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[calc(5rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)]">
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
         {avisos}
         <p role="status" className={hogarCambiado ? "rounded-2xl bg-superficie p-3 text-aviso" : undefined}>{hogarCambiado ? "Has cambiado el hogar: crea la semana de nuevo." : ""}</p>
@@ -104,7 +104,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
         {sub === "datos" && <Datos onVolver={() => ir("Más")} />}
         {receta === null && !sub && destino === "Más" && <Mas onEditar={() => setEditando(true)} onBorrar={onBorrar} />}
       </main>
-      <nav aria-label="Navegación principal" className="no-imprimir fixed inset-x-0 bottom-0 bg-superficie pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label="Navegación principal" className="no-imprimir fixed inset-x-0 bottom-0 bg-superficie pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
         <div className="mx-auto flex w-full max-w-2xl">
           {DESTINOS.map((d) => (
             <button

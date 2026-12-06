@@ -39,6 +39,15 @@
   color-scheme: dark;
 }
 
+/* Casillas y radios nativos con el acento de la app (en oscuro, si no, salen grises). */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--c-acento); }
+
+/* Resumen de un <details>: chevron de texto que gira al abrir (con prefers-reduced-motion, sin transición, por la regla de abajo). */
+.resumen { display: flex; align-items: center; gap: 0.5rem; list-style: none; }
+.resumen::-webkit-details-marker { display: none; }
+.resumen::before { content: "›"; content: "›" / ""; flex: none; color: var(--c-tenue); font-size: 1.25em; line-height: 1; transition: transform 150ms ease-out; }
+details[open] > .resumen::before { transform: rotate(90deg); }
+
 @theme {
   --color-fondo: var(--c-fondo);
   --color-superficie: var(--c-superficie);

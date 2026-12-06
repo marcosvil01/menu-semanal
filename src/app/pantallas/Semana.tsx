@@ -193,7 +193,7 @@ export function Semana() {
                         <li key={clave} className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
                           <p className="text-sm text-tenue">{FRANJA_NOMBRE[franja]}</p>
                           <p id={`nombre-${clave}`} className="font-medium">Fuera de casa</p>
-                          <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2 pt-1">
+                          <div className="flex pt-1">
                             <Boton variante="secundario" tamano="pequeno" disabled={ocupado} aria-describedby={`nombre-${clave}`} onClick={() => conConfirmacion(() => volverAPlanificar(clave))}>Volver a planificar</Boton>
                           </div>
                         </li>
@@ -215,11 +215,11 @@ export function Semana() {
                         {tandas.has(clave) && <p className="text-sm text-tenue">Se cocina una vez para dos comidas.</p>}
                         {motivos.length > 0 && (
                           <details className="text-sm">
-                            <summary className="flex min-h-11 cursor-pointer items-center focus-visible:outline-2 focus-visible:outline-acento">¿Por qué este plato?</summary>
+                            <summary className="resumen min-h-11 cursor-pointer focus-visible:outline-2 focus-visible:outline-acento">¿Por qué este plato?</summary>
                             <ul className="list-disc pl-5">{motivos.map((m) => <li key={m}>{m}</li>)}</ul>
                           </details>
                         )}
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2 pt-1">
+                        <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2 pt-1">
                           {!tandas.has(clave) && (
                             <Boton variante="secundario" tamano="pequeno" disabled={generando} aria-pressed={fijada} aria-describedby={`nombre-${clave}`} onClick={() => alternar(c)}>{fijada ? 'Soltar' : 'Fijar'}</Boton>
                           )}
