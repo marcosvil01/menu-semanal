@@ -1,0 +1,159 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { App } from "../../src/app/App";
+import type { Almacen } from "../../src/app/datos/almacen";
+import { ESTADO_INICIAL, type EstadoApp } from "../../src/app/datos/estado";
+import type { Motor } from "../../src/app/motor/motor";
+import { catalogo } from "../fixtures/catalogo";
+
+const motor: Motor = { generar: async () => ({ ok: false, motivo: "error", detalle: "x" }), comparar: async () => [], cerrar() {} };
+const ana = { id: "ana", nombre: "Ana", edad: 30, racion: 1, alergias: [], evitar: [], dietas: [], noMeGusta: [] };
+const semana: NonNullable<EstadoApp["semana"]> = {
+  creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], fijadas: {}, tachados: [], comprada: false,
+  resultado: { ok: true, comidas: [], compra: [], euros: 0, costeIncompleto: false, avisos: [] },
+};
+const hecho = (extra: Partial<EstadoApp> = {}): EstadoApp => ({ ...structuredClone(ESTADO_INICIAL), asistenteHecho: true, personas: [ana], ...extra });
+
+function preparar(datos: unknown) {
+  const escribir = vi.fn(async (_: EstadoApp) => {});
+  const borrar = vi.fn(async () => {});
+  const almacen: Almacen = { leer: async () => datos, escribir, borrar };
+  render(<App motor={motor} almacen={almacen} cargarCatalogo={async () => catalogo} hoy="2026-12-06" />);
+  return { escribir, borrar, u: userEvent.setup() };
+}
+const pulsar = (u: ReturnType<typeof userEvent.setup>, nombre: string) => u.click(screen.getByRole("button", { name: nombre }));
+
+beforeEach(() => { location.hash = ""; });
+afterEach(() => { cleanup(); delete document.documentElement.dataset.tema; });
+
+test("con el almacén vacío arranca el asistente y al terminarlo se llega a Semana", async () => {
+  const { u } = preparar(undefined);
+  await screen.findByText("Paso 1 de 4");
+  await u.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana");
+  await u.type(screen.getByRole("spinbutton", { name: "Edad" }), "34");
+  await pulsar(u, "Añadir persona");
+  for (let i = 0; i < 3; i++) await pulsar(u, "Siguiente");
+  await pulsar(u, "Crear mi semana");
+  expect(await screen.findByRole("button", { name: "Crear la semana" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Semana" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("la navegación cambia aria-current y el hash", async () => {
+  const { u } = preparar(hecho());
+  await screen.findByRole("navigation");
+  await pulsar(u, "Compra");
+  expect(screen.getByRole("button", { name: "Compra" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("button", { name: "Semana" }).getAttribute("aria-current")).toBeNull();
+  expect(location.hash).toBe("#compra");
+  await pulsar(u, "Más");
+  expect(location.hash).toBe("#mas");
+  await pulsar(u, "Semana");
+  expect(location.hash).toBe("#semana");
+});
+
+test("al arrancar, el hash elige el destino; uno desconocido abre Semana", async () => {
+  location.hash = "#mas";
+  preparar(hecho());
+  await screen.findByRole("navigation");
+  expect(screen.getByRole("button", { name: "Más" }).getAttribute("aria-current")).toBe("page");
+  cleanup();
+  location.hash = "#nada";
+  preparar(hecho());
+  await screen.findByRole("navigation");
+  expect(screen.getByRole("button", { name: "Semana" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("atrás y adelante del navegador (hashchange) cambian de destino", async () => {
+  preparar(hecho());
+  await screen.findByRole("navigation");
+  location.hash = "#compra";
+  await waitFor(() => expect(screen.getByRole("button", { name: "Compra" }).getAttribute("aria-current")).toBe("page"));
+});
+
+test("el tema se guarda y se aplica con data-tema; Sistema lo quita", async () => {
+  const { u, escribir } = preparar(hecho());
+  await screen.findByRole("navigation");
+  await pulsar(u, "Más");
+  await u.click(screen.getByRole("radio", { name: "Oscuro" }));
+  expect(document.documentElement.dataset.tema).toBe("oscuro");
+  expect(escribir.mock.lastCall?.[0].ajustes.tema).toBe("oscuro");
+  await u.click(screen.getByRole("radio", { name: "Claro" }));
+  expect(document.documentElement.dataset.tema).toBe("claro");
+  await u.click(screen.getByRole("radio", { name: "Sistema" }));
+  expect(document.documentElement.dataset.tema).toBeUndefined();
+});
+
+test("un tema guardado se aplica al arrancar", async () => {
+  const e = hecho();
+  e.ajustes.tema = "oscuro";
+  preparar(e);
+  await screen.findByRole("navigation");
+  expect(document.documentElement.dataset.tema).toBe("oscuro");
+});
+
+test("Borrar todos mis datos: Cancelar no borra; confirmar vacía el almacén y vuelve al asistente", async () => {
+  const e = hecho();
+  e.ajustes.tema = "oscuro";
+  const { u, borrar } = preparar(e);
+  await screen.findByRole("navigation");
+  await pulsar(u, "Más");
+  await pulsar(u, "Borrar todos mis datos");
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(borrar).not.toHaveBeenCalled();
+
+  await pulsar(u, "Borrar todos mis datos");
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, borrar todo" }));
+  expect(await screen.findByText("Paso 1 de 4")).toBeTruthy();
+  expect(borrar).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(document.documentElement.dataset.tema).toBeUndefined();
+});
+
+test("si borrar falla, el diálogo avisa y no se pierde nada", async () => {
+  const { u, borrar } = preparar(hecho());
+  borrar.mockRejectedValueOnce(new Error("x"));
+  await screen.findByRole("navigation");
+  await pulsar(u, "Más");
+  await pulsar(u, "Borrar todos mis datos");
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, borrar todo" }));
+  expect(await screen.findByText("No se han podido borrar los datos.")).toBeTruthy();
+  expect(screen.getByRole("dialog")).toBeTruthy();
+});
+
+test("Editar hogar: cambiar una alergia descarta la semana y avisa", async () => {
+  const { u, escribir } = preparar(hecho({ semana }));
+  await screen.findByRole("navigation");
+  expect(screen.queryByRole("button", { name: "Crear la semana" })).toBeNull(); // la semana sobrevivió a la lectura
+  await pulsar(u, "Más");
+  await pulsar(u, "Editar hogar y comidas");
+  expect(screen.getByText("Paso 1 de 4")).toBeTruthy();
+  await pulsar(u, "Siguiente");
+  await u.click(within(screen.getByRole("group", { name: "Cacahuetes" })).getByRole("radio", { name: "Alergia: nunca" }));
+  for (let i = 0; i < 2; i++) await pulsar(u, "Siguiente");
+  await pulsar(u, "Crear mi semana");
+  expect(await screen.findByText("Has cambiado el hogar: crea la semana de nuevo.")).toBeTruthy();
+  expect(escribir.mock.lastCall?.[0].semana).toBeNull();
+  expect(escribir.mock.lastCall?.[0].personas[0].alergias).toEqual(["cacahuete"]);
+  await pulsar(u, "Semana");
+  expect(screen.getByRole("button", { name: "Crear la semana" })).toBeTruthy();
+});
+
+test("Editar hogar: si solo cambian los ajustes, la semana se conserva; Cancelar vuelve sin tocar nada", async () => {
+  const { u, escribir } = preparar(hecho({ semana }));
+  await screen.findByRole("navigation");
+  await pulsar(u, "Más");
+  await pulsar(u, "Editar hogar y comidas");
+  await pulsar(u, "Cancelar");
+  expect(screen.getByRole("button", { name: "Más" }).getAttribute("aria-current")).toBe("page");
+  expect(escribir).not.toHaveBeenCalled();
+
+  await pulsar(u, "Editar hogar y comidas");
+  for (let i = 0; i < 3; i++) await pulsar(u, "Siguiente");
+  await pulsar(u, "Crear mi semana");
+  expect(await screen.findByRole("button", { name: "Más" })).toBeTruthy();
+  expect(escribir.mock.lastCall?.[0].semana).not.toBeNull();
+  expect(screen.queryByText("Has cambiado el hogar: crea la semana de nuevo.")).toBeNull();
+});

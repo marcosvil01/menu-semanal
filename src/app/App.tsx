@@ -7,10 +7,16 @@ import { crearMotor, type Motor } from "./motor/motor";
 import { Asistente } from "./pantallas/Asistente";
 import { Compra } from "./pantallas/Compra";
 import { Semana } from "./pantallas/Semana";
+import { Mas } from "./pantallas/Mas";
 import { Boton } from "./ui/Boton";
 
 const DESTINOS = ["Semana", "Compra", "Más"] as const;
 type Destino = (typeof DESTINOS)[number];
+const HASH: Record<Destino, string> = { Semana: "semana", Compra: "compra", "Más": "mas" };
+const destinoDeHash = (): Destino => DESTINOS.find((d) => "#" + HASH[d] === location.hash) ?? "Semana";
+
+/** Lo que invalida una semana ya hecha: quién come y qué no puede o quiere comer. */
+const huellaHogar = (e: EstadoApp) => JSON.stringify(e.personas.map((p) => [p.id, [...p.alergias].sort(), [...p.evitar].sort(), [...p.dietas].sort()]));
 
 export interface PropsApp { motor?: Motor; almacen?: Almacen; cargarCatalogo?: () => Promise<Catalogo>; hoy?: string }
 
@@ -22,9 +28,22 @@ async function cargarCatalogoPorDefecto(): Promise<Catalogo> {
 
 type Carga = { t: "cargando" } | { t: "error" } | { t: "listo"; cat: Catalogo; estado: EstadoApp; errores: string[] };
 
-function Contenido({ errores }: { errores: string[] }) {
+function Contenido({ errores, onBorrar }: { errores: string[]; onBorrar: () => Promise<void> }) {
   const { estado, cambiar } = useApp();
-  const [destino, setDestino] = useState<Destino>("Semana");
+  const [destino, setDestino] = useState<Destino>(destinoDeHash);
+  const [editando, setEditando] = useState(false);
+  const [hogarCambiado, setHogarCambiado] = useState(false);
+  const tema = estado.ajustes.tema;
+  useEffect(() => {
+    if (tema === "sistema") delete document.documentElement.dataset.tema;
+    else document.documentElement.dataset.tema = tema;
+  }, [tema]);
+  useEffect(() => {
+    const alCambiar = () => setDestino(destinoDeHash());
+    window.addEventListener("hashchange", alCambiar);
+    return () => window.removeEventListener("hashchange", alCambiar);
+  }, []);
+  const ir = (d: Destino) => { setDestino(d); location.hash = HASH[d]; };
   const [vistos, setVistos] = useState(false);
   const avisos = !vistos && errores.length > 0 && (
     <div role="alert" className="flex flex-col items-start gap-2 rounded-2xl bg-superficie p-3 text-aviso">
@@ -32,14 +51,24 @@ function Contenido({ errores }: { errores: string[] }) {
       <Boton variante="secundario" onClick={() => setVistos(true)}>Entendido</Boton>
     </div>
   );
-  if (!estado.asistenteHecho) return <>{avisos}<Asistente inicial={estado} onTerminar={(e) => cambiar(() => e)} /></>;
+  if (!estado.asistenteHecho || editando) {
+    const terminar = (e: EstadoApp) => {
+      const cambio = editando && huellaHogar(e) !== huellaHogar(estado);
+      setEditando(false);
+      setHogarCambiado(cambio);
+      cambiar(() => (cambio ? { ...e, semana: null } : e)); // validarEstado descartaría igualmente una semana que una persona nueva no tiene validada
+    };
+    return <>{avisos}<Asistente inicial={estado} onTerminar={terminar} onCancelar={editando ? () => setEditando(false) : undefined} /></>;
+  }
   return (
     <div className="min-h-dvh bg-fondo text-tinta pb-20">
       <main className="flex flex-col gap-4 p-4">
         {avisos}
+        {hogarCambiado && !estado.semana && <p role="status" className="rounded-2xl bg-superficie p-3 text-aviso">Has cambiado el hogar: crea la semana de nuevo.</p>}
         <h1 className="text-2xl font-medium">{destino}</h1>
         {destino === "Semana" && <Semana />}
         {destino === "Compra" && <Compra />}
+        {destino === "Más" && <Mas onEditar={() => setEditando(true)} onBorrar={onBorrar} />}
       </main>
       <nav aria-label="Navegación principal" className="no-imprimir fixed inset-x-0 bottom-0 flex bg-superficie">
         {DESTINOS.map((d) => (
@@ -47,7 +76,7 @@ function Contenido({ errores }: { errores: string[] }) {
             key={d}
             type="button"
             aria-current={d === destino ? "page" : undefined}
-            onClick={() => setDestino(d)}
+            onClick={() => ir(d)}
             className="min-h-14 flex-1 text-tenue aria-[current=page]:font-medium aria-[current=page]:text-acento focus-visible:outline-2 focus-visible:outline-acento"
           >
             {d}
@@ -66,6 +95,7 @@ export function App(props: PropsApp) {
   const cargarCatalogo = props.cargarCatalogo ?? cargarCatalogoPorDefecto;
   const [carga, setCarga] = useState<Carga>({ t: "cargando" });
   const [intento, setIntento] = useState(0);
+  const [vez, setVez] = useState(0); // cambia al borrar los datos para empezar de cero
 
   useEffect(() => {
     let vivo = true;
@@ -80,6 +110,13 @@ export function App(props: PropsApp) {
     return () => { vivo = false; };
   }, [intento]);
 
+  async function borrar() {
+    await almacen.borrar();
+    location.hash = HASH.Semana;
+    setCarga((c) => (c.t === "listo" ? { ...c, estado: structuredClone(ESTADO_INICIAL), errores: [] } : c));
+    setVez((n) => n + 1);
+  }
+
   if (carga.t === "cargando") return <p className="p-4 text-tenue">Cargando…</p>;
   if (carga.t === "error") {
     return (
@@ -90,8 +127,8 @@ export function App(props: PropsApp) {
     );
   }
   return (
-    <ProveedorApp motor={motor} almacen={almacen} cat={carga.cat} hoy={hoy} inicial={carga.estado}>
-      <Contenido errores={carga.errores} />
+    <ProveedorApp key={vez} motor={motor} almacen={almacen} cat={carga.cat} hoy={hoy} inicial={carga.estado}>
+      <Contenido errores={carga.errores} onBorrar={borrar} />
     </ProveedorApp>
   );
 }

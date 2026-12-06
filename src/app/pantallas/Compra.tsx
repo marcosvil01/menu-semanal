@@ -5,6 +5,7 @@ import { despensaTrasCompra, lineas, mayuscula, textoLista } from '../datos/list
 import { useApp } from '../estado/contexto';
 import { CADENA_NOMBRE, euros } from '../textos';
 import { Boton } from '../ui/Boton';
+import { Dialogo } from '../ui/Dialogo';
 
 type Comparacion = { t: 'inactiva' } | { t: 'comparando' } | { t: 'fallo' } | { t: 'lista'; filas: string[] };
 
@@ -15,34 +16,12 @@ const filaDe = (c: ComparacionSuper): string => {
 };
 
 function Confirmar({ onSi, onNo }: { onSi: () => void; onNo: () => void }) {
-  const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const antes = document.activeElement as HTMLElement | null;
-    panel.current?.focus();
-    return () => antes?.focus();
-  }, []);
-  const teclas = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') return onNo();
-    if (e.key !== 'Tab' || !panel.current) return;
-    const f = [...panel.current.querySelectorAll<HTMLElement>('button')];
-    const primero = f[0], ultimo = f[f.length - 1], ahora = document.activeElement;
-    if (!primero || !ultimo) return;
-    if (e.shiftKey && (ahora === primero || ahora === panel.current)) { e.preventDefault(); ultimo.focus(); }
-    else if (!e.shiftKey && ahora === ultimo) { e.preventDefault(); primero.focus(); }
-  };
   return (
-    <div className="fixed inset-0 z-20 flex items-end bg-tinta/40" onClick={onNo}>
-      <div
-        ref={panel} role="dialog" aria-modal="true" aria-labelledby="confirmar-titulo" tabIndex={-1}
-        onClick={(e) => e.stopPropagation()} onKeyDown={teclas}
-        className="flex w-full flex-col gap-3 rounded-t-3xl bg-fondo p-4 outline-none"
-      >
-        <h2 id="confirmar-titulo" className="text-lg font-medium">¿Ya has hecho esta compra?</h2>
-        <p className="text-tenue">Lo que sobre de cada envase se añadirá a tu despensa.</p>
-        <Boton onClick={onSi}>Sí, ya lo he comprado</Boton>
-        <Boton variante="secundario" onClick={onNo}>Cancelar</Boton>
-      </div>
-    </div>
+    <Dialogo titulo="¿Ya has hecho esta compra?" onCerrar={onNo}>
+      <p className="text-tenue">Lo que sobre de cada envase se añadirá a tu despensa.</p>
+      <Boton onClick={onSi}>Sí, ya lo he comprado</Boton>
+      <Boton variante="secundario" onClick={onNo}>Cancelar</Boton>
+    </Dialogo>
   );
 }
 

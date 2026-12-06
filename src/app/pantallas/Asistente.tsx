@@ -29,7 +29,7 @@ function Seleccion({ etiqueta, valor, onCambio }: { etiqueta: string; valor: num
   );
 }
 
-export function Asistente({ inicial, onTerminar }: { inicial: EstadoApp; onTerminar: (e: EstadoApp) => void }) {
+export function Asistente({ inicial, onTerminar, onCancelar }: { inicial: EstadoApp; onTerminar: (e: EstadoApp) => void; onCancelar?: () => void }) {
   const [paso, setPaso] = useState(0);
   const [personas, setPersonas] = useState<Persona[]>(inicial.personas);
   const [ajustes, setAjustes] = useState(() => structuredClone(inicial.ajustes));
@@ -202,7 +202,10 @@ export function Asistente({ inicial, onTerminar }: { inicial: EstadoApp; onTermi
       <h2 id="titulo-paso" ref={titulo} tabIndex={-1} className="text-2xl font-medium outline-none">{PASOS[paso]}</h2>
       {cuerpo}
       <div className="mt-2 flex justify-between gap-3">
-        {paso > 0 ? <Boton variante="secundario" onClick={() => { setErrores({}); setPaso(paso - 1); }}>Atrás</Boton> : <span />}
+        <div className="flex gap-3">
+          {paso > 0 && <Boton variante="secundario" onClick={() => { setErrores({}); setPaso(paso - 1); }}>Atrás</Boton>}
+          {onCancelar && <Boton variante="secundario" onClick={onCancelar}>Cancelar</Boton>}
+        </div>
         <Boton onClick={siguiente}>{paso === PASOS.length - 1 ? 'Crear mi semana' : 'Siguiente'}</Boton>
       </div>
     </section>
