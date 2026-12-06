@@ -5,7 +5,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import type { Almacen } from "../../src/app/datos/almacen";
 import { ESTADO_INICIAL, type EstadoApp } from "../../src/app/datos/estado";
 import { ProveedorApp, useApp } from "../../src/app/estado/contexto";
-import type { Motor } from "../../src/app/motor/motor";
+import { ErrorMotor, type Motor } from "../../src/app/motor/motor";
 import { Compra } from "../../src/app/pantallas/Compra";
 import type { ComparacionSuper, Compra as Linea, Oferta } from "../../src/core";
 import { catalogo } from "../fixtures/catalogo";
@@ -204,4 +204,11 @@ test("mientras se compara, Comparar súpers queda desactivado y generar no hace 
   sale([]);
   await waitFor(() => expect((screen.getByRole("button", { name: "Comparar súpers" }) as HTMLButtonElement).disabled).toBe(false));
   expect(motor.comparar).toHaveBeenCalledOnce();
+});
+
+test("comparar: el tope de tiempo se dice en claro y un fallo cualquiera no enseña su texto", async () => {
+  const { u } = preparar(conPrecios(), async () => { throw new ErrorMotor("El optimizador ha tardado demasiado.", true); });
+  await u.click(screen.getByRole("button", { name: "Comparar súpers" }));
+  expect(await screen.findByText("Ha tardado demasiado. Vuelve a intentarlo.")).toBeTruthy();
+  expect(screen.queryByText(/optimizador/)).toBeNull();
 });

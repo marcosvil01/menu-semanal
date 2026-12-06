@@ -7,7 +7,7 @@ import type { Almacen } from "../../src/app/datos/almacen";
 import { cadenasDe, entradaDesdeEstado } from "../../src/app/datos/entrada";
 import { ESTADO_INICIAL, type Clave, type EstadoApp, type SemanaGuardada } from "../../src/app/datos/estado";
 import { ProveedorApp, useApp } from "../../src/app/estado/contexto";
-import type { Motor } from "../../src/app/motor/motor";
+import { ErrorMotor, type Motor } from "../../src/app/motor/motor";
 import { Semana } from "../../src/app/pantallas/Semana";
 import { generarSemana, type ComparacionSuper, type EntradaGenerador, type Resultado } from "../../src/core";
 import { catalogo } from "../fixtures/catalogo";
@@ -67,18 +67,19 @@ test("sin presupuesto suficiente: texto exacto con euros en coma", async () => {
 });
 
 test("pocas recetas y error del núcleo", async () => {
-  const { u } = preparar([{ ok: false, motivo: "pocas_recetas", franja: "cena", disponibles: 3, necesarias: 5 }, { ok: false, motivo: "error", detalle: "Algo falló dentro." }]);
+  const { u } = preparar([{ ok: false, motivo: "pocas_recetas", franja: "cena", disponibles: 3, necesarias: 5 }, { ok: false, motivo: "error", detalle: "TypeError: x is undefined" }]);
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));
   expect(await screen.findByText("Solo hay 3 recetas posibles para cenas con vuestras restricciones; hacen falta 5.")).toBeTruthy();
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));
-  expect(await screen.findByText("Algo falló dentro.")).toBeTruthy();
+  expect(await screen.findByText("No hemos podido generar la semana. Vuelve a intentarlo.")).toBeTruthy();
+  expect(screen.queryByText(/TypeError/)).toBeNull();
   expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
 });
 
 test("un motor que rechaza muestra el mensaje y Reintentar vuelve a llamar", async () => {
   const { generar, u } = preparar([new Error("Se rompió el worker.")]);
   await u.click(screen.getByRole("button", { name: "Crear la semana" }));
-  expect(await screen.findByText("No hemos podido preparar la semana. Se rompió el worker.")).toBeTruthy();
+  expect(await screen.findByText("No hemos podido generar la semana. Vuelve a intentarlo.")).toBeTruthy();
   await u.click(screen.getByRole("button", { name: "Reintentar" }));
   expect(generar).toHaveBeenCalledTimes(2);
   expect(await dias()).toHaveLength(7);
@@ -496,7 +497,7 @@ test("Como fuera en el origen de una tanda, con el optimizador real: la otra mit
 test("Como fuera con un motor que falla: fuera no cambia, no sale «Fuera de casa» y Reintentar repite la petición con fuera", async () => {
   const { generar, escribir, u } = preparar([new Error("Se rompió el worker.")], conSemana());
   await u.click(within(tarjeta("1-comida")).getByRole("button", { name: "Como fuera" }));
-  expect(await screen.findByText("No hemos podido preparar la semana. Se rompió el worker.")).toBeTruthy();
+  expect(await screen.findByText("No hemos podido generar la semana. Vuelve a intentarlo.")).toBeTruthy();
   expect(screen.queryByText("Fuera de casa")).toBeNull();
   expect(escribir).not.toHaveBeenCalled(); // la semana guardada sigue siendo la de antes, con su fuera: []
   expect(within(tarjeta("1-comida")).getByRole("link", { name: "Merluza al horno con patatas" })).toBeTruthy();
@@ -603,4 +604,12 @@ test("sin la compra hecha no se pide confirmación", async () => {
   await u.click(screen.getByRole("button", { name: "Rehacer lo no fijado" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   await waitFor(() => expect(generar).toHaveBeenCalledOnce());
+});
+
+test("el tope de tiempo del motor sale como «Ha tardado demasiado», sin el texto técnico", async () => {
+  const { u } = preparar([new ErrorMotor("El optimizador ha tardado demasiado.", true)]);
+  await u.click(screen.getByRole("button", { name: "Crear la semana" }));
+  expect(await screen.findByText("Ha tardado demasiado. Vuelve a intentarlo.")).toBeTruthy();
+  expect(screen.queryByText(/optimizador/)).toBeNull();
+  expect(screen.getByRole("button", { name: "Reintentar" })).toBeTruthy();
 });

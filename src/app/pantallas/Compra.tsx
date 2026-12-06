@@ -4,10 +4,11 @@ import { hayPreciosReales } from '../datos/entrada';
 import { despensaTrasCompra, lineasPorSuper, lineas, mayuscula, sinPrecios, textoLista, type SeccionCompra } from '../datos/lista';
 import { useApp } from '../estado/contexto';
 import { CADENA_NOMBRE, euros } from '../textos';
+import { ErrorMotor, textoFalloMotor } from '../motor/motor';
 import { Boton } from '../ui/Boton';
 import { Dialogo } from '../ui/Dialogo';
 
-type Comparacion = { t: 'inactiva' } | { t: 'fallo' } | { t: 'lista'; filas: string[] };
+type Comparacion = { t: 'inactiva' } | { t: 'fallo'; texto: string } | { t: 'lista'; filas: string[] };
 
 const filaDe = (c: ComparacionSuper): string => {
   const quien = c.cadenas.map((x) => CADENA_NOMBRE[x]).join(' + ');
@@ -83,7 +84,7 @@ export function Compra() {
     try {
       const r = await compararSupers();
       if (r) setComparacion({ t: 'lista', filas: r.map(filaDe) });
-    } catch { setComparacion({ t: 'fallo' }); }
+    } catch (err) { setComparacion({ t: 'fallo', texto: err instanceof ErrorMotor && err.tiempo ? textoFalloMotor(err) : 'No se ha podido comparar.' }); }
   };
   const reales = hayPreciosReales(estado);
 
@@ -126,7 +127,7 @@ export function Compra() {
           <p role="status" aria-live="polite" className="text-tenue empty:hidden">{comparando && 'Comparando súpers…'}</p>
           {comparacion.t === 'fallo' && (
             <div role="alert" className="flex flex-col items-start gap-2 text-peligro">
-              <p>No se ha podido comparar.</p>
+              <p>{comparacion.texto}</p>
               <Boton variante="secundario" onClick={() => void comparar()}>Reintentar</Boton>
             </div>
           )}

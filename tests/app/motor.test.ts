@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { atender, type Contestacion, type Pedido } from '../../src/app/motor/protocolo';
-import { crearMotor } from '../../src/app/motor/motor';
+import { crearMotor, ErrorMotor } from '../../src/app/motor/motor';
 import type { EntradaGenerador } from '../../src/core';
 import type { Franja, Hueco, Persona } from '../../src/core/types';
 import { catalogo } from '../fixtures/catalogo';
@@ -87,8 +87,11 @@ describe('crearMotor', () => {
     const motor = crearMotor(fabrica);
     const p = motor.generar(entrada);
     const visto = expect(p).rejects.toThrow('El optimizador ha tardado demasiado.');
+    const error = p.catch((e: unknown) => e);
     await vi.advanceTimersByTimeAsync(30_000);
     await visto;
+    expect(await error).toMatchObject({ tiempo: true });
+    expect(await error).toBeInstanceOf(ErrorMotor);
     motor.cerrar();
   });
 

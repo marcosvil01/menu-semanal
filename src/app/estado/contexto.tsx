@@ -3,7 +3,7 @@ import type { Catalogo, ComparacionSuper, Resultado } from '../../core';
 import type { Almacen } from '../datos/almacen';
 import { cadenasDe, entradaDesdeEstado, huecosDeAjustes, lunesDe } from '../datos/entrada';
 import { huellaHogar, type Clave, type EstadoApp } from '../datos/estado';
-import type { Motor } from '../motor/motor';
+import { textoFalloMotor, type Motor } from '../motor/motor';
 import { euros, FRANJA_PLURAL, sinCentimos } from '../textos';
 
 export type Fijadas = Partial<Record<Clave, string>>;
@@ -33,7 +33,7 @@ export function useApp(): ContextoApp {
 function mensajeFallo(r: Exclude<Resultado, { ok: true }>, presupuesto: number | null): string {
   if (r.motivo === 'presupuesto') return `Con ${sinCentimos(presupuesto ?? 0)} no llega: lo más barato que encontramos es ${euros(r.minimo)}.`;
   if (r.motivo === 'pocas_recetas') return `Solo hay ${r.disponibles} recetas posibles para ${FRANJA_PLURAL[r.franja]} con vuestras restricciones; hacen falta ${r.necesarias}.`;
-  return r.detalle;
+  return textoFalloMotor(null); // el detalle del núcleo es técnico: no se enseña
 }
 
 /** Guarda en el almacén tras cada cambio; si guardar falla, la app sigue y avisa. */
@@ -87,7 +87,7 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, pausado, child
       else setFallo({ texto: mensajeFallo(r, e.ajustes.presupuesto), reintentar: false });
     } catch (err) {
       if (!vivo.current || epoca.current !== mia) return;
-      setFallo({ texto: `No hemos podido preparar la semana. ${err instanceof Error ? err.message : ''}`.trim(), reintentar: true });
+      setFallo({ texto: textoFalloMotor(err), reintentar: true });
     } finally {
       ocupado.current = false;
       setGenerando(false);
