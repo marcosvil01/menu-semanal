@@ -43,7 +43,7 @@ test("desde Semana, pulsar el plato abre su receta con los pasos", async () => {
   const pasos = screen.getAllByRole("listitem").filter((li) => li.closest("ol"));
   expect(pasos.map((p) => p.textContent)).toEqual(["Sofreír la cebolla, el ajo y la zanahoria.", "Añadir el tomate, las lentejas y agua; cocer 30 minutos.", "Rectificar de sal."]);
   expect(screen.getByRole("button", { name: "Semana" }).getAttribute("aria-current")).toBe("page");
-  expect(screen.queryByText(/Coste por ración/)).toBeNull(); // sin precios reales no se inventa
+  expect(screen.queryByText(/Coste por ración|Sin precio completo/)).toBeNull(); // sin precios reales no se muestra nada
 });
 
 test("Volver a la semana vuelve a #semana", async () => {
@@ -59,6 +59,7 @@ test("sin semana o con una comida que no existe: aviso y Volver a la semana", as
   location.hash = "#receta/5-cena";
   const u = preparar(hecho({ semana }));
   expect(await screen.findByText("No encontramos esa comida.")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Semana" }).getAttribute("aria-current")).toBe("page");
   await u.click(screen.getByRole("button", { name: "Volver a la semana" }));
   expect(location.hash).toBe("#semana");
@@ -68,10 +69,20 @@ test("sin semana o con una comida que no existe: aviso y Volver a la semana", as
   expect(await screen.findByText("No encontramos esa comida.")).toBeTruthy();
 });
 
-test("con precios reales se muestra el coste por ración", async () => {
+const precio = (ingrediente: string) => ({ cadena: "aldi" as const, ingrediente, euros: 1, cantidad: 1000, fecha: "2026-12-01" });
+
+test("con precios de todos los ingredientes se muestra el coste por ración", async () => {
   location.hash = "#receta/0-comida";
-  preparar(hecho({ semana, preciosUsuario: [{ cadena: "aldi", ingrediente: "lentejas", euros: 1, cantidad: 1000, fecha: "2026-12-01" }] }));
-  expect(await screen.findByText(/Coste por ración/)).toBeTruthy();
+  const todos = ["lentejas", "zanahoria", "cebolla", "ajo", "tomate", "aceite_oliva", "sal"].map(precio);
+  preparar(hecho({ semana, preciosUsuario: todos }));
+  expect(await screen.findByText("Coste por ración: 0,37 €")).toBeTruthy();
+});
+
+test("con precios solo de algunos ingredientes no se inventa el coste: Sin precio completo", async () => {
+  location.hash = "#receta/0-comida";
+  preparar(hecho({ semana, preciosUsuario: [precio("lentejas")] }));
+  expect(await screen.findByText("Sin precio completo")).toBeTruthy();
+  expect(screen.queryByText(/Coste por ración/)).toBeNull();
 });
 
 test("modo cocina: pide la pantalla encendida, la suelta al pulsar otra vez y al salir", async () => {

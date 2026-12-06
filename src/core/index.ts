@@ -4,6 +4,7 @@ export type { Oferta } from './precios';
 export type { Compra } from './envases';
 export type { Resultado } from './generador';
 export type { EntradaGenerador } from './modelo';
+export { costeRacionCompleto } from './modelo';
 export { ALERGENOS, alergenosDeReceta } from './alergenos';
 export { REGLAS_DIETA } from './dietas';
 export { necesidades, racionPorEdad } from './cantidades';

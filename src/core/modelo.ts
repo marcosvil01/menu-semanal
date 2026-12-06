@@ -75,6 +75,28 @@ export function costeRacionDe(e: EntradaGenerador): (r: Receta) => number {
   };
 }
 
+/** Coste de una ración con el euro/unidad más barato de cada ingrediente, o null si algún ingrediente no opcional no tiene oferta (sin penalizaciones). Con memoria. */
+export function costeRacionCompleto(e: EntradaGenerador): (r: Receta) => number | null {
+  const euroPorUnidad = new Map<string, number>();
+  const coste = new Map<string, number | null>();
+  return (r) => {
+    if (!coste.has(r.id)) {
+      let total: number | null = 0;
+      for (const l of r.ingredientes) {
+        if (!euroPorUnidad.has(l.ingrediente)) {
+          const os = ofertasEnCadenas(l.ingrediente, e.cadenas, e.cat, e.lector, e.usuario, e.hoy).filter((o) => o.cantidad > 0);
+          euroPorUnidad.set(l.ingrediente, os.length ? Math.min(...os.map((o) => o.euros / o.cantidad)) : NaN);
+        }
+        const u = euroPorUnidad.get(l.ingrediente)!;
+        if (Number.isNaN(u)) { if (l.opcional) continue; total = null; break; }
+        total += l.cantidadPorRacion * u;
+      }
+      coste.set(r.id, total);
+    }
+    return coste.get(r.id)!;
+  };
+}
+
 const MAX_CANDIDATAS = 40, MIN_POR_CATEGORIA = 6;
 
 // shortcut: con más de MAX_CANDIDATAS recetas posibles en un hueco entran la fijada, las MIN_POR_CATEGORIA más baratas de cada categoría

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { costeRacionDe } from '../../core/modelo';
+import { costeRacionCompleto } from '../../core';
 import { frasesAlergenos } from '../datos/alergenos';
 import { cadenasDe, entradaDesdeEstado, hayPreciosReales } from '../datos/entrada';
 import { claveDe, vistaReceta } from '../datos/receta';
@@ -59,6 +59,7 @@ export function Receta({ clave, onVolver }: { clave: string; onVolver: () => voi
   if (!comida || !vista) {
     return (
       <div className="flex flex-col items-start gap-3">
+        <h1 className="text-2xl font-medium">Receta</h1>
         <p role="status">No encontramos esa comida.</p>
         <Boton onClick={onVolver}>Volver a la semana</Boton>
       </div>
@@ -66,7 +67,7 @@ export function Receta({ clave, onVolver }: { clave: string; onVolver: () => voi
   }
 
   const { receta, raciones, ingredientes, variantes } = vista;
-  const coste = hayPreciosReales(estado) ? costeRacionDe(entradaDesdeEstado(estado, cat, hoy, cadenasDe(estado.ajustes)))(receta) : null;
+  const coste = hayPreciosReales(estado) ? costeRacionCompleto(entradaDesdeEstado(estado, cat, hoy, cadenasDe(estado.ajustes)))(receta) : undefined;
 
   return (
     <div className="flex flex-col gap-4">
@@ -74,19 +75,19 @@ export function Receta({ clave, onVolver }: { clave: string; onVolver: () => voi
         <h1 className="text-2xl font-medium">{receta.nombre}</h1>
         <p className="text-tenue">{num(raciones)} {raciones === 1 ? 'ración' : 'raciones'}</p>
         <p className="text-tenue">{receta.tiempoMin} min</p>
-        {coste !== null && <p className="text-tenue">Coste por ración: {euros(coste)}</p>}
+        {coste !== undefined && <p className="text-tenue">{coste === null ? 'Sin precio completo' : `Coste por ración: ${euros(coste)}`}</p>}
       </div>
 
       <div className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
-        {frasesAlergenos(comida, receta, cat).map((f) => <p key={f} className="text-sm">{f}</p>)}
+        {frasesAlergenos(comida, receta, cat).map((f, n) => <p key={n} className="text-sm">{f}</p>)}
         <p className="text-sm">Revisa siempre la etiqueta.</p>
       </div>
 
       <section aria-labelledby="receta-ingredientes" className="flex flex-col gap-2">
         <h2 id="receta-ingredientes" className="text-lg font-medium">Ingredientes</h2>
         <ul className="flex flex-col gap-1">
-          {ingredientes.map((i) => (
-            <li key={i.texto} className="flex justify-between gap-4 rounded-2xl bg-superficie px-3 py-2">
+          {ingredientes.map((i, n) => (
+            <li key={n} className="flex justify-between gap-4 rounded-2xl bg-superficie px-3 py-2">
               <span>{i.texto}</span>
               <span className="text-tenue">{i.cantidad}</span>
             </li>
@@ -98,7 +99,7 @@ export function Receta({ clave, onVolver }: { clave: string; onVolver: () => voi
         <section aria-labelledby="receta-variantes" className="flex flex-col gap-2">
           <h2 id="receta-variantes" className="text-lg font-medium">Variantes</h2>
           <ul className="flex flex-col gap-1">
-            {variantes.flatMap((v) => v.cambios.map((c) => <li key={c}>{c}</li>))}
+            {variantes.flatMap((v, n) => v.cambios.map((c, m) => <li key={`${n}-${m}`}>{c}</li>))}
           </ul>
         </section>
       )}
