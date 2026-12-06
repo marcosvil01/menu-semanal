@@ -30,3 +30,6 @@ export function entradaDesdeEstado(e: EstadoApp, cat: Catalogo, hoy: string, cad
 }
 
 export const hayPreciosReales = (e: EstadoApp): boolean => e.preciosPersonales.length > 0 || e.preciosUsuario.length > 0;
+
+/** Súpers con los que se genera: el primero, o los dos primeros en modo `hasta2`. */
+export const cadenasDe = (a: Ajustes): Cadena[] => (a.modoSupers === 'uno' ? [a.cadenas[0]!] : a.cadenas.slice(0, 2));

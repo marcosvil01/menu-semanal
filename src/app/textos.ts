@@ -1,4 +1,4 @@
-import type { AlergenoId, Cadena, DietaId, Franja } from '../core';
+import type { AlergenoId, Cadena, CategoriaPlato, DietaId, Franja } from '../core';
 
 export const ALERGENO_NOMBRE: Record<AlergenoId, string> = {
   gluten: 'Gluten', crustaceos: 'Crustáceos', huevo: 'Huevo', pescado: 'Pescado', cacahuete: 'Cacahuetes',
@@ -18,3 +18,12 @@ export const CADENA_NOMBRE: Record<Cadena, string> = {
 export const FRANJA_NOMBRE: Record<Franja, string> = { desayuno: 'Desayuno', comida: 'Comida', cena: 'Cena' };
 
 export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] as const;
+
+export const FRANJA_PLURAL: Record<Franja, string> = { desayuno: 'desayunos', comida: 'comidas', cena: 'cenas' };
+
+export const CATEGORIA_NOMBRE: Record<CategoriaPlato, string> = {
+  legumbre: 'Legumbre', pescado: 'Pescado', carne: 'Carne', huevo: 'Huevo', pasta_arroz: 'Pasta y arroz', verdura: 'Verdura', sopa: 'Sopa', desayuno: 'Desayuno',
+};
+
+/** "43,10 €": coma decimal y espacio normal (Intl metería un espacio duro). */
+export const euros = (n: number): string => `${n.toFixed(2).replace('.', ',')} €`;
