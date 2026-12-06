@@ -228,7 +228,7 @@ test("alérgenos: un radiogroup «{alérgeno} para {persona}» por fila, con los
   expect(radioDe("Gluten", "No").checked).toBe(true);
 });
 
-test("cada persona va en un details con su resumen; con una sola sale abierto y con varias, cerrados", async () => {
+test("cada persona va en un details con su resumen; con una sola sale abierto y con varias, solo el primero abierto", async () => {
   const u = userEvent.setup();
   const una = structuredClone(ESTADO_INICIAL);
   una.personas = [persona("a", "Ana", { alergias: ["leche", "huevo"], evitar: ["soja"] })];
@@ -244,14 +244,14 @@ test("cada persona va en un details con su resumen; con una sola sale abierto y 
   render(<Asistente inicial={varias} onTerminar={vi.fn()} />);
   await siguiente(u);
   const [ana, leo] = [...document.querySelectorAll("details")];
-  expect([ana!.open, leo!.open]).toEqual([false, false]);
-  expect(within(ana!).getByText("Sin alergias")).toBeTruthy();
+  expect([ana!.open, leo!.open]).toEqual([true, false]);
+  expect(within(ana!).getByText("Sin alergias marcadas")).toBeTruthy();
   expect(within(leo!).getByText("Evitar: apio")).toBeTruthy();
   await u.click(within(leo!).getByText("Leo"));
   expect(leo!.open).toBe(true);
   await u.click(radioDe("Gluten", "Alergia", "Leo"));
   expect(within(leo!).getByText("Alergias: gluten · Evitar: apio")).toBeTruthy();
-  expect(within(ana!).getByText("Sin alergias")).toBeTruthy();
+  expect(within(ana!).getByText("Sin alergias marcadas")).toBeTruthy();
 });
 
 test("con el foco en un radio del grupo, la flecha derecha cambia la selección (teclado)", async () => {

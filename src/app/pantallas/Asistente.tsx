@@ -25,11 +25,11 @@ function leerPresupuesto(texto: string): number | null | undefined {
 }
 
 const alternar = <T,>(lista: T[], v: T, on: boolean) => (on ? [...lista.filter((x) => x !== v), v] : lista.filter((x) => x !== v));
-/** "Alergias: huevo, leche · Evitar: soja", o "Sin alergias". */
-const resumenAlergias = (p: Persona): string => {
+/** "Alergias: huevo, leche · Evitar: soja", o "Sin alergias" ("Sin alergias marcadas" con varias personas, donde el resumen es lo que se ve con el detalle cerrado). */
+const resumenAlergias = (p: Persona, varias: boolean): string => {
   const lista = (ids: AlergenoId[]) => ALERGENOS.filter((a) => ids.includes(a)).map((a) => ALERGENO_NOMBRE[a].toLowerCase()).join(', ');
   const partes = [p.alergias.length > 0 && `Alergias: ${lista(p.alergias)}`, p.evitar.length > 0 && `Evitar: ${lista(p.evitar)}`].filter(Boolean);
-  return partes.length > 0 ? partes.join(' · ') : 'Sin alergias';
+  return partes.length > 0 ? partes.join(' · ') : varias ? 'Sin alergias marcadas' : 'Sin alergias';
 };
 const nivelDe = (p: Persona, a: AlergenoId): Nivel => (p.alergias.includes(a) ? 'nunca' : p.evitar.includes(a) ? 'evitar' : 'no');
 
@@ -126,12 +126,12 @@ export function Asistente({ inicial, onTerminar, onCancelar, enfocarAlMontar, co
     cuerpo = (
       <>
         <p className="text-tenue">Revisa siempre la etiqueta.</p>
-        {personas.map((p) => (
-          <details key={p.id} open={personas.length === 1} className="rounded-xl bg-superficie px-3">
+        {personas.map((p, i) => (
+          <details key={p.id} open={i === 0} className="rounded-xl bg-superficie px-3">
             <summary className="resumen min-h-11 cursor-pointer py-2 focus-visible:outline-2 focus-visible:outline-acento">
               <span className="flex flex-col">
                 <span className="text-lg font-medium">{p.nombre}</span>
-                <span className="text-sm text-tenue">{resumenAlergias(p)}</span>
+                <span className="text-sm text-tenue">{resumenAlergias(p, personas.length > 1)}</span>
               </span>
             </summary>
             <div className="flex flex-col gap-3 pb-3">
