@@ -92,10 +92,20 @@ test("Arreglo 7: la fecha más reciente ignora las que no son fechas reales o so
   expect(importarPreciosPersonales(JSON.stringify(archivo), catalogo, "2026-12-01").fecha).toBe("2026-12-01"); // hoy cuenta
 });
 
-test("Arreglo 7: si ninguna fecha vale, no se importa nada y se dice", () => {
+test("fechas imposibles o posteriores a hoy: se descartan una a una y se avisa", () => {
+  const archivo = crearArchivoPrecios([
+    { producto: "aldi-lentejas-500", euros: 1.7, fecha: "2026-12-01" },
+    { producto: "carrefour-lentejas-500", euros: 2, fecha: "2026-02-30" },
+    { producto: "aldi-garbanzos-500", euros: 2, fecha: "2999-01-01" },
+  ], "2026-12-05");
+  const r = importarPreciosPersonales(JSON.stringify(archivo), catalogo, "2026-12-06");
+  expect(r.precios.map((p) => p.producto)).toEqual(["aldi-lentejas-500"]);
+  expect(r.errores).toEqual(["Se han descartado 2 precios con fecha no válida."]);
+  expect(r.fecha).toBe("2026-12-01");
+});
+
+test("si ninguna fecha vale, no se importa nada y se dice", () => {
   const archivo = crearArchivoPrecios([{ producto: "aldi-lentejas-500", euros: 1.7, fecha: "2026-99-99" }], "2026-12-05");
   const r = importarPreciosPersonales(JSON.stringify(archivo), catalogo, "2026-12-06");
-  expect(r.precios).toEqual([]);
-  expect(r.fecha).toBeNull();
-  expect(r.errores).toEqual(["Ninguno de los precios tiene una fecha válida: no se importa nada."]);
+  expect(r).toEqual({ precios: [], errores: ["Se ha descartado 1 precio con fecha no válida."], fecha: null });
 });

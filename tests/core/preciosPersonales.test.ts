@@ -79,3 +79,27 @@ describe('leerPreciosPersonales', () => {
     expect(r.errores[20]).toBe('… y 30 más');
   });
 });
+
+describe('leerPreciosPersonales con hoy', () => {
+  const bueno = { producto: A, euros: 1.1, fecha: '2026-12-03' };
+  it('descarta una a una las fechas imposibles o posteriores a hoy y lo cuenta', () => {
+    const r = leerPreciosPersonales(archivo([bueno, { producto: B, euros: 2, fecha: '2026-02-30' }, { producto: B, euros: 2, fecha: '2999-01-01' }]), catalogo, '2026-12-06');
+    expect(r).toEqual({ precios: [bueno], errores: ['Se han descartado 2 precios con fecha no válida.'] });
+  });
+
+  it('un precio con fecha mala no tapa al bueno del mismo producto', () => {
+    const r = leerPreciosPersonales(archivo([bueno, { producto: A, euros: 9, fecha: '2999-01-01' }]), catalogo, '2026-12-06');
+    expect(r.precios).toEqual([bueno]);
+  });
+
+  it('hoy vale y, con 1, se dice en singular', () => {
+    const hoy = { producto: A, euros: 1.1, fecha: '2026-12-06' };
+    expect(leerPreciosPersonales(archivo([hoy]), catalogo, '2026-12-06')).toEqual({ precios: [hoy], errores: [] });
+    expect(leerPreciosPersonales(archivo([{ ...hoy, fecha: '2026-12-07' }]), catalogo, '2026-12-06').errores).toEqual(['Se ha descartado 1 precio con fecha no válida.']);
+  });
+
+  it('sin hoy no se comprueba la fecha (como al validar el estado guardado)', () => {
+    const futuro = { producto: A, euros: 1.1, fecha: '2999-01-01' };
+    expect(leerPreciosPersonales(archivo([futuro]), catalogo)).toEqual({ precios: [futuro], errores: [] });
+  });
+});

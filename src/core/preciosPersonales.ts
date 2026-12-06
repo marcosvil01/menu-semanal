@@ -26,10 +26,14 @@ export function crearArchivoPrecios(precios: PrecioLector[], hoy: string): Archi
   return { formato: 'menu-semanal/precios', version: 1, generado: hoy, precios: ultimosPorProducto(precios) };
 }
 
+// El viaje de ida y vuelta por ISO descarta fechas imposibles que Date.parse acepta (2026-02-30).
+const fechaReal = (f: string) => !Number.isNaN(Date.parse(f)) && new Date(Date.parse(f)).toISOString().slice(0, 10) === f;
+
 const esObjeto = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
-/** Lee un archivo de precios que trae el usuario. Nunca lanza: descarta lo que no cumple y lo cuenta en `errores`. Deja una entrada por producto (la más reciente). */
-export function leerPreciosPersonales(datos: unknown, cat: Catalogo): { precios: PrecioLector[]; errores: string[] } {
+/** Lee un archivo de precios que trae el usuario. Nunca lanza: descarta lo que no cumple y lo cuenta en `errores`. Deja una entrada por producto (la más reciente).
+ * Con `hoy` (yyyy-mm-dd) también se descartan, una a una y antes de elegir la más reciente, las fechas imposibles o posteriores a hoy. */
+export function leerPreciosPersonales(datos: unknown, cat: Catalogo, hoy?: string): { precios: PrecioLector[]; errores: string[] } {
   if (!esObjeto(datos) || datos.formato !== 'menu-semanal/precios' || datos.version !== 1) {
     return { precios: [], errores: [FORMATO_NO_VALIDO] };
   }
@@ -42,6 +46,7 @@ export function leerPreciosPersonales(datos: unknown, cat: Catalogo): { precios:
   const conocidos = new Set(cat.productos.map((p) => p.id));
   const precios: PrecioLector[] = [];
   const errores: string[] = [];
+  let sinFecha = 0;
   entradas.forEach((e: unknown, i) => {
     const motivo = !esObjeto(e)
       ? 'no es un objeto'
@@ -52,7 +57,8 @@ export function leerPreciosPersonales(datos: unknown, cat: Catalogo): { precios:
           : typeof e.fecha !== 'string' || !FECHA.test(e.fecha)
             ? 'fecha debe ser yyyy-mm-dd'
             : null;
-    if (motivo === null) precios.push({ producto: (e as PrecioLector).producto, euros: (e as PrecioLector).euros, fecha: (e as PrecioLector).fecha });
+    if (motivo === null && hoy !== undefined && (!fechaReal((e as PrecioLector).fecha) || (e as PrecioLector).fecha > hoy)) sinFecha++;
+    else if (motivo === null) precios.push({ producto: (e as PrecioLector).producto, euros: (e as PrecioLector).euros, fecha: (e as PrecioLector).fecha });
     else errores.push(`Entrada ${i}: ${motivo}`);
   });
 
@@ -61,5 +67,6 @@ export function leerPreciosPersonales(datos: unknown, cat: Catalogo): { precios:
     errores.length = MAX_ERRORES;
     errores.push(`… y ${resto} más`);
   }
+  if (sinFecha > 0) errores.push(sinFecha === 1 ? 'Se ha descartado 1 precio con fecha no válida.' : `Se han descartado ${sinFecha} precios con fecha no válida.`);
   return { precios: ultimosPorProducto(precios), errores };
 }
