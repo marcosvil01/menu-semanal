@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { Catalogo, Resultado } from '../../core';
 import type { Almacen } from '../datos/almacen';
 import { cadenasDe, entradaDesdeEstado, huecosDeAjustes, lunesDe } from '../datos/entrada';
@@ -32,7 +32,8 @@ function mensajeFallo(r: Exclude<Resultado, { ok: true }>, presupuesto: number |
 }
 
 /** Guarda en el almacén tras cada cambio; si guardar falla, la app sigue y avisa. */
-export function ProveedorApp({ motor, almacen, cat, hoy, inicial, children }: { motor: Motor; almacen: Almacen; cat: Catalogo; hoy: string; inicial: EstadoApp; children: ReactNode }) {
+/** `pausado` a true congela los cambios (no se aplican ni se guardan): se usa mientras se borran todos los datos para que nada los reescriba. */
+export function ProveedorApp({ motor, almacen, cat, hoy, inicial, pausado, children }: { motor: Motor; almacen: Almacen; cat: Catalogo; hoy: string; inicial: EstadoApp; pausado?: RefObject<boolean>; children: ReactNode }) {
   const [estado, setEstado] = useState(inicial);
   const [falloGuardar, setFalloGuardar] = useState(false);
   const [generando, setGenerando] = useState(false);
@@ -44,12 +45,12 @@ export function ProveedorApp({ motor, almacen, cat, hoy, inicial, children }: { 
   useEffect(() => { vivo.current = true; return () => { vivo.current = false; }; }, []);
   const ultima = useRef<[Fijadas, Fijadas]>([{}, {}]);
   const cambiar = useCallback((f: (e: EstadoApp) => EstadoApp) => {
-    if (!vivo.current) return;
+    if (!vivo.current || pausado?.current) return;
     const nuevo = f(actual.current);
     actual.current = nuevo;
     setEstado(nuevo);
     (async () => { await almacen.escribir(nuevo); setFalloGuardar(false); })().catch(() => setFalloGuardar(true));
-  }, [almacen]);
+  }, [almacen, pausado]);
 
   const generar = useCallback(async (fijadas: Fijadas, guardar: Fijadas = fijadas) => {
     if (ocupado.current) return;

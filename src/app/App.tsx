@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Catalogo } from "../core";
 import { almacenNavegador, type Almacen } from "./datos/almacen";
 import { ESTADO_INICIAL, huellaHogar, validarEstado, type EstadoApp } from "./datos/estado";
@@ -95,6 +95,8 @@ export function App(props: PropsApp) {
   const [carga, setCarga] = useState<Carga>({ t: "cargando" });
   const [intento, setIntento] = useState(0);
   const [vez, setVez] = useState(0); // cambia al borrar los datos para empezar de cero
+  const pausado = useRef(false); // mientras se borra, el proveedor no escribe: una generación que acabe a medias no puede deshacer el borrado
+  useEffect(() => { pausado.current = false; }, [vez]); // el proveedor nuevo ya está montado
 
   useEffect(() => {
     let vivo = true;
@@ -110,7 +112,8 @@ export function App(props: PropsApp) {
   }, [intento]);
 
   async function borrar() {
-    await almacen.borrar();
+    pausado.current = true;
+    try { await almacen.borrar(); } catch (e) { pausado.current = false; throw e; }
     location.hash = HASH.Semana;
     setCarga((c) => (c.t === "listo" ? { ...c, estado: structuredClone(ESTADO_INICIAL), errores: [] } : c));
     setVez((n) => n + 1);
@@ -126,7 +129,7 @@ export function App(props: PropsApp) {
     );
   }
   return (
-    <ProveedorApp key={vez} motor={motor} almacen={almacen} cat={carga.cat} hoy={hoy} inicial={carga.estado}>
+    <ProveedorApp key={vez} pausado={pausado} motor={motor} almacen={almacen} cat={carga.cat} hoy={hoy} inicial={carga.estado}>
       <Contenido errores={carga.errores} onBorrar={borrar} trasBorrar={vez > 0} />
     </ProveedorApp>
   );

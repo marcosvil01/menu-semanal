@@ -227,3 +227,35 @@ test("una generación hecha para el hogar anterior se descarta si el hogar cambi
   expect(escribir.mock.lastCall?.[0].semana).toBeNull();
   expect(escribir.mock.lastCall?.[0].personas[0].alergias).toEqual(["cacahuete"]);
 });
+
+test("una generación que termina mientras el borrado está en curso no vuelve a escribir los datos", async () => {
+  let resolver: (r: Awaited<ReturnType<Motor["generar"]>>) => void = () => {};
+  const lento: Motor = { ...motor, generar: () => new Promise((res) => { resolver = res; }) };
+  const { u, escribir, borrar } = preparar(hecho(), lento);
+  let acabarBorrado: () => void = () => {};
+  borrar.mockImplementationOnce(() => new Promise<void>((res) => { acabarBorrado = res; }));
+  await screen.findByRole("navigation");
+  await pulsar(u, "Crear la semana");
+  await pulsar(u, "Más");
+  await pulsar(u, "Borrar todos mis datos");
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, borrar todo" }));
+  resolver(semana.resultado); // termina con el borrado a medias
+  await new Promise((r) => setTimeout(r, 20));
+  acabarBorrado();
+  await screen.findByText("Paso 1 de 4");
+  await new Promise((r) => setTimeout(r, 20));
+  expect(escribir).not.toHaveBeenCalled();
+});
+
+test("si borrar falla, la app sigue guardando los cambios", async () => {
+  const { u, borrar, escribir } = preparar(hecho());
+  borrar.mockRejectedValueOnce(new Error("x"));
+  await screen.findByRole("navigation");
+  await pulsar(u, "Más");
+  await pulsar(u, "Borrar todos mis datos");
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, borrar todo" }));
+  await screen.findByText("No se han podido borrar los datos.");
+  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" }));
+  await u.click(screen.getByRole("radio", { name: "Oscuro" }));
+  expect(escribir.mock.lastCall?.[0].ajustes.tema).toBe("oscuro");
+});
