@@ -36,13 +36,19 @@ export const quitarPrecioUsuario = (e: EstadoApp, cadena: Cadena, ingrediente: s
 
 export const MSG_ARCHIVO_ILEGIBLE = 'No se ha podido leer el archivo.';
 
-/** Lee el texto del archivo del lector personal. `fecha` es la más reciente de los precios válidos. Nunca lanza. */
-export function importarPreciosPersonales(texto: string, cat: Catalogo): { precios: PrecioLector[]; errores: string[]; fecha: string | null } {
+const FECHA_ISO = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+// El viaje de ida y vuelta por ISO descarta fechas imposibles que Date.parse acepta (2026-02-30).
+const fechaReal = (f: string) => FECHA_ISO.test(f) && !Number.isNaN(Date.parse(f)) && new Date(Date.parse(f)).toISOString().slice(0, 10) === f;
+
+/** Lee el texto del archivo del lector personal. `fecha` es la más reciente de los precios válidos que no sean de después de `hoy` ni de una fecha imposible. Nunca lanza. */
+export function importarPreciosPersonales(texto: string, cat: Catalogo, hoy: string): { precios: PrecioLector[]; errores: string[]; fecha: string | null } {
   let datos: unknown;
   try { datos = JSON.parse(texto); } catch { return { precios: [], errores: [MSG_ARCHIVO_ILEGIBLE], fecha: null }; }
   const { precios, errores } = leerPreciosPersonales(datos, cat);
   if (precios.length === 0 && errores.length === 0) errores.push('El archivo no tiene precios.');
-  const fecha = precios.reduce<string | null>((a, p) => (a === null || p.fecha > a ? p.fecha : a), null);
+  const fecha = precios.reduce<string | null>((a, p) => (!fechaReal(p.fecha) || p.fecha > hoy || (a !== null && p.fecha <= a) ? a : p.fecha), null);
+  // Con todas las fechas inservibles no se sabe de cuándo son: mejor no importar nada que dar por buenos precios sin fecha.
+  if (precios.length > 0 && fecha === null) return { precios: [], errores: [...errores, 'Ninguno de los precios tiene una fecha válida: no se importa nada.'], fecha: null };
   return { precios, errores, fecha };
 }
 

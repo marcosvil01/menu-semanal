@@ -97,7 +97,7 @@ function Buscador() {
 interface Resultado { importados: { n: number; fecha: string } | null; errores: string[] }
 
 function Importar() {
-  const { estado, cat, cambiar } = useApp();
+  const { estado, cat, hoy, cambiar } = useApp();
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [quitando, setQuitando] = useState(false);
   const importar = async (ev: ChangeEvent<HTMLInputElement>) => {
@@ -108,7 +108,7 @@ function Importar() {
       if (archivo.size > MAX_ARCHIVO) { setResultado({ importados: null, errores: ['El archivo es demasiado grande.'] }); return; }
       const texto = await archivo.text().catch(() => null);
       if (texto === null) { setResultado({ importados: null, errores: [MSG_ARCHIVO_ILEGIBLE] }); return; }
-      const { precios, errores, fecha } = importarPreciosPersonales(texto, cat);
+      const { precios, errores, fecha } = importarPreciosPersonales(texto, cat, hoy);
       if (precios.length > 0 && fecha) cambiar((e) => ({ ...e, preciosPersonales: precios }));
       setResultado({ importados: precios.length > 0 && fecha ? { n: precios.length, fecha } : null, errores });
     } finally {

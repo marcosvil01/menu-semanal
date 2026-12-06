@@ -1,4 +1,4 @@
-import { costeRacionCompleto, type Catalogo, type ComidaPlan } from '../../core';
+import { costeRacionCompleto, type Catalogo, type ComidaPlan, type Receta } from '../../core';
 import { DIAS, euros, FRANJA_NOMBRE } from '../textos';
 import { clavesDeTandas } from './alternativas';
 import { cadenasDe, entradaDesdeEstado, hayPreciosReales } from './entrada';
@@ -24,11 +24,11 @@ export const racionesDe = (c: ComidaPlan): number => c.comensales.reduce((s, m) 
 const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** Por qué está este plato: lo que se puede afirmar con los datos (precio, temporada, despensa, sobras). */
-export function porQue(comida: ComidaPlan, e: EstadoApp, cat: Catalogo, hoy: string): string[] {
+export function porQue(comida: ComidaPlan, e: EstadoApp, cat: Catalogo, hoy: string, costeRacion: (r: Receta) => number | null = costeRacionDeSemana(e, cat, hoy)): string[] {
   const receta = cat.recetas.find((r) => r.id === comida.receta);
   const frases: string[] = [];
   if (receta) {
-    const coste = costeRacionDeSemana(e, cat, hoy)(receta);
+    const coste = comida.sobrasDe ? null : costeRacion(receta); // lo de las sobras ya se pagó al cocinar
     if (coste !== null) frases.push(`Cuesta ${textoCoste(e, coste)} por ración`);
     const ingredientes = new Map(cat.ingredientes.map((i) => [i.id, i]));
     const mes = Number(hoy.slice(5, 7));

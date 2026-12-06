@@ -230,7 +230,7 @@ export function Semana() {
                     const fijada = semana.fijadas[clave] !== undefined;
                     const raciones = racionesDe(c);
                     const coste = receta && !c.sobrasDe ? costeRacion(receta) : null; // la tanda se cuenta entera en el hueco que cocina
-                    const motivos = porQue(c, estado, cat, hoy);
+                    const motivos = porQue(c, estado, cat, hoy, costeRacion);
                     return (
                       <li key={clave} className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
                         <p className="text-sm text-tenue">{FRANJA_NOMBRE[c.franja]}</p>

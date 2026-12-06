@@ -204,3 +204,22 @@ describe('totalOrientativo', () => {
     expect(totalOrientativo(conOfertas('usuario', 'lector'))).toBe(false);
   });
 });
+
+describe('porQue con el coste ya calculado', () => {
+  it('usa el costeRacion que recibe en vez de recalcularlo', () => {
+    const llamadas: string[] = [];
+    const coste = (r: { id: string }) => { llamadas.push(r.id); return 2.5; };
+    const frases = porQue(com(2, 'comida', 'garbanzos_espinacas'), estado({ preciosPersonales: precios }), catalogo, HOY, coste);
+    expect(frases[0]).toBe('Cuesta 2,50 € por ración');
+    expect(llamadas).toEqual(['garbanzos_espinacas']);
+  });
+
+  it('una comida de sobras no dice cuánto cuesta por ración ni calcula nada', () => {
+    const llamadas: string[] = [];
+    const coste = (r: { id: string }) => { llamadas.push(r.id); return 2.5; };
+    const frases = porQue(com(6, 'comida', 'lentejas_verduras', { dia: 0, franja: 'comida' }), estado({ preciosPersonales: precios }), catalogo, HOY, coste);
+    expect(frases.some((f) => f.startsWith('Cuesta'))).toBe(false);
+    expect(frases).toContain('Sobras del lunes');
+    expect(llamadas).toEqual([]);
+  });
+});
