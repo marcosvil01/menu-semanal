@@ -12,7 +12,7 @@ export function Interruptor({ nombre, activo, onCambio }: { nombre: string; acti
       />
       <span
         aria-hidden="true"
-        className="grid size-11 place-items-center rounded-full bg-superficie text-transparent peer-checked:bg-acento peer-checked:text-acento-tinta peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-acento"
+        className="grid size-11 place-items-center rounded-full border border-tenue bg-superficie text-transparent peer-checked:border-acento peer-checked:bg-acento peer-checked:text-acento-tinta peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-acento"
       >
         ✓
       </span>

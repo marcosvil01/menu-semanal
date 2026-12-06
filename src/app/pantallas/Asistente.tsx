@@ -22,7 +22,7 @@ function Seleccion({ etiqueta, valor, onCambio }: { etiqueta: string; valor: num
   return (
     <label className="flex flex-col gap-1 font-medium">
       {etiqueta}
-      <select value={valor} onChange={(e) => onCambio(Number(e.target.value))} className="min-h-11 rounded-xl bg-superficie px-3 font-normal text-tinta focus-visible:outline-2 focus-visible:outline-acento">
+      <select value={valor} onChange={(e) => onCambio(Number(e.target.value))} className="min-h-11 rounded-xl border border-tenue bg-superficie px-3 font-normal text-tinta focus-visible:outline-2 focus-visible:outline-acento">
         {TIEMPOS.map((t) => <option key={t} value={t}>{t} min</option>)}
       </select>
     </label>
@@ -38,7 +38,8 @@ export function Asistente({ inicial, onTerminar }: { inicial: EstadoApp; onTermi
   const [presupuesto, setPresupuesto] = useState(inicial.ajustes.presupuesto === null ? '' : String(inicial.ajustes.presupuesto));
   const [errores, setErrores] = useState<Record<string, string>>({});
   const titulo = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { titulo.current?.focus(); }, [paso]);
+  const pasoPrevio = useRef(paso);
+  useEffect(() => { if (pasoPrevio.current !== paso) { pasoPrevio.current = paso; titulo.current?.focus(); } }, [paso]);
 
   const cambiarPersona = (id: string, cambio: Partial<Persona>) => setPersonas((ps) => ps.map((p) => (p.id === id ? { ...p, ...cambio } : p)));
   const ajustar = (cambio: Partial<typeof ajustes>) => setAjustes((a) => ({ ...a, ...cambio }));
@@ -80,7 +81,7 @@ export function Asistente({ inicial, onTerminar }: { inicial: EstadoApp; onTermi
     if (paso < PASOS.length - 1) { setPaso(paso + 1); return; }
     onTerminar({
       ...inicial, personas, asistenteHecho: true,
-      ajustes: { ...ajustes, presupuesto: presupuesto.trim() === '' ? null : Number(presupuesto), modoSupers: ajustes.cadenas.length > 1 ? 'hasta2' : 'uno' },
+      ajustes: { ...ajustes, presupuesto: presupuesto.trim() === '' ? null : Number(presupuesto), modoSupers: ajustes.cadenas.length > 1 ? ajustes.modoSupers : 'uno' },
     });
   }
 
@@ -140,7 +141,7 @@ export function Asistente({ inicial, onTerminar }: { inicial: EstadoApp; onTermi
         <table className="w-full">
           <thead>
             <tr>
-              <td />
+              <th scope="col"><span className="sr-only">Día</span></th>
               {FRANJAS.map((f) => <th key={f} scope="col" className="text-sm font-medium text-tenue">{FRANJA_NOMBRE[f]}</th>)}
             </tr>
           </thead>
@@ -172,13 +173,21 @@ export function Asistente({ inicial, onTerminar }: { inicial: EstadoApp; onTermi
           etiqueta="Presupuesto semanal (€)" type="number" inputMode="decimal" min={0} step="any" value={presupuesto}
           ayuda="Déjalo vacío si no quieres poner límite." error={errores.presupuesto} onChange={(e) => setPresupuesto(e.target.value)}
         />
-        <fieldset className={grupo} aria-describedby={errores.cadenas ? 'error-cadenas' : undefined}>
+        <fieldset className={grupo} aria-describedby={errores.cadenas ? 'ayuda-cadenas error-cadenas' : 'ayuda-cadenas'}>
           <legend className="font-medium">Súpers que tienes cerca</legend>
+          <p id="ayuda-cadenas" className="text-sm text-tenue">El primero que marques es tu súper principal.</p>
           {CADENAS.map((c: Cadena) => (
-            <Opcion key={c} type="checkbox" etiqueta={CADENA_NOMBRE[c]} checked={ajustes.cadenas.includes(c)} onChange={(e) => ajustar({ cadenas: alternar(ajustes.cadenas, c, e.target.checked) })} />
+            <Opcion key={c} type="checkbox" etiqueta={CADENA_NOMBRE[c]} nota={ajustes.cadenas[0] === c ? '(principal)' : undefined} checked={ajustes.cadenas.includes(c)} onChange={(e) => ajustar({ cadenas: alternar(ajustes.cadenas, c, e.target.checked) })} />
           ))}
           {errores.cadenas && <p id="error-cadenas" role="alert" className="text-sm text-peligro">{errores.cadenas}</p>}
         </fieldset>
+        {ajustes.cadenas.length > 1 && (
+          <fieldset className={grupo}>
+            <legend className="font-medium">¿Cómo quieres comprar?</legend>
+            <Opcion type="radio" name="modo-supers" etiqueta="Todo en un súper" checked={ajustes.modoSupers === 'uno'} onChange={() => ajustar({ modoSupers: 'uno' })} />
+            <Opcion type="radio" name="modo-supers" etiqueta="Repartir entre dos si sale más barato" checked={ajustes.modoSupers === 'hasta2'} onChange={() => ajustar({ modoSupers: 'hasta2' })} />
+          </fieldset>
+        )}
         <Campo
           etiqueta="Código postal (opcional)" inputMode="numeric" maxLength={5} autoComplete="postal-code" value={ajustes.codigoPostal}
           error={errores.codigoPostal} onChange={(e) => ajustar({ codigoPostal: e.target.value })}

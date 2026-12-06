@@ -94,3 +94,91 @@ test("código postal de 5 cifras u opcional", async () => {
   await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
   expect(onTerminar.mock.calls[0][0].ajustes).toMatchObject({ codigoPostal: "28001", presupuesto: null });
 });
+
+const irAlPaso4 = async (u: ReturnType<typeof userEvent.setup>) => {
+  await u.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana");
+  await u.type(screen.getByRole("spinbutton", { name: "Edad" }), "34");
+  await siguiente(u); await siguiente(u); await siguiente(u);
+};
+
+test("con dos súpers aparece el modo de compra; con uno no", async () => {
+  const { onTerminar, u } = preparar();
+  await irAlPaso4(u);
+  expect(screen.queryByRole("group", { name: "¿Cómo quieres comprar?" })).toBeNull();
+  expect(screen.getByText("El primero que marques es tu súper principal.")).toBeTruthy();
+  expect(screen.getByText("(principal)")).toBeTruthy();
+  await u.click(screen.getByRole("checkbox", { name: "Carrefour" }));
+  const modo = screen.getByRole("group", { name: "¿Cómo quieres comprar?" });
+  expect((within(modo).getByRole("radio", { name: "Todo en un súper" }) as HTMLInputElement).checked).toBe(true);
+  await u.click(within(modo).getByRole("radio", { name: "Repartir entre dos si sale más barato" }));
+  await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
+  expect(onTerminar.mock.calls[0][0].ajustes).toMatchObject({ modoSupers: "hasta2", cadenas: ["aldi", "carrefour"] });
+});
+
+test("con un solo súper se guarda 'uno' aunque el modo inicial sea 'hasta2'", async () => {
+  const onTerminar = vi.fn();
+  const inicial = structuredClone(ESTADO_INICIAL);
+  inicial.ajustes.modoSupers = "hasta2";
+  render(<Asistente inicial={inicial} onTerminar={onTerminar} />);
+  const u = userEvent.setup();
+  await irAlPaso4(u);
+  await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
+  expect(onTerminar.mock.calls[0][0].ajustes.modoSupers).toBe("uno");
+});
+
+const radioDe = (alergeno: string, nombre: string) => within(screen.getByRole("group", { name: alergeno })).getByRole("radio", { name: nombre }) as HTMLInputElement;
+
+test("la alergia marcada se conserva al ir y volver, y llega al estado final", async () => {
+  const { onTerminar, u } = preparar();
+  await u.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana");
+  await u.type(screen.getByRole("spinbutton", { name: "Edad" }), "34");
+  await siguiente(u);
+  await u.click(radioDe("Cacahuetes", "Alergia: nunca"));
+  await siguiente(u); await siguiente(u);
+  expect(screen.getByText("Paso 4 de 4")).toBeTruthy();
+  await u.click(screen.getByRole("button", { name: "Atrás" }));
+  await u.click(screen.getByRole("button", { name: "Atrás" }));
+  expect(radioDe("Cacahuetes", "Alergia: nunca").checked).toBe(true);
+  await siguiente(u); await siguiente(u);
+  await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
+  expect(onTerminar.mock.calls[0][0].personas[0].alergias).toContain("cacahuete");
+});
+
+test("nunca -> evitar -> no deja el alérgeno fuera de alergias y de evitar", async () => {
+  const { onTerminar, u } = preparar();
+  await u.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana");
+  await u.type(screen.getByRole("spinbutton", { name: "Edad" }), "34");
+  await siguiente(u);
+  await u.click(radioDe("Soja", "Alergia: nunca"));
+  await u.click(radioDe("Soja", "Evitar si se puede"));
+  await u.click(radioDe("Soja", "No"));
+  expect(radioDe("Soja", "No").checked).toBe(true);
+  await siguiente(u); await siguiente(u);
+  await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
+  const p = onTerminar.mock.calls[0][0].personas[0];
+  expect(p.alergias).not.toContain("soja");
+  expect(p.evitar).not.toContain("soja");
+});
+
+test("una persona que ya traía alergia a la leche la conserva", async () => {
+  const onTerminar = vi.fn();
+  const inicial = structuredClone(ESTADO_INICIAL);
+  inicial.personas = [{ id: "p1", nombre: "Leo", edad: 8, racion: 0.7, alergias: ["leche"], evitar: [], dietas: [], noMeGusta: [] }];
+  render(<Asistente inicial={inicial} onTerminar={onTerminar} />);
+  const u = userEvent.setup();
+  await siguiente(u);
+  expect(radioDe("Leche", "Alergia: nunca").checked).toBe(true);
+  await siguiente(u); await siguiente(u);
+  await u.click(screen.getByRole("button", { name: "Crear mi semana" }));
+  expect(onTerminar.mock.calls[0][0].personas[0]).toMatchObject({ id: "p1", alergias: ["leche"] });
+});
+
+test("el foco no se mueve al título al montar, solo al cambiar de paso", async () => {
+  const { u } = preparar();
+  const titulo = screen.getByRole("heading", { name: "Quién come" });
+  expect(document.activeElement).not.toBe(titulo);
+  await u.type(screen.getByRole("textbox", { name: "Nombre" }), "Ana");
+  await u.type(screen.getByRole("spinbutton", { name: "Edad" }), "34");
+  await siguiente(u);
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Alergias y dietas" }));
+});

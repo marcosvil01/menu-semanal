@@ -13,9 +13,9 @@ export function Campo({ etiqueta, error, ayuda, ...props }: InputHTMLAttributes<
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedby}
-        className="min-h-11 rounded-xl bg-superficie px-3 text-tinta focus-visible:outline-2 focus-visible:outline-acento aria-invalid:outline-2 aria-invalid:outline-peligro"
+        className="min-h-11 rounded-xl border border-tenue bg-superficie px-3 text-tinta focus-visible:outline-2 focus-visible:outline-acento aria-invalid:outline-2 aria-invalid:outline-peligro"
       />
-      {error && <p id={`${id}-error`} className="text-sm text-peligro">{error}</p>}
+      {error && <p id={`${id}-error`} role="alert" className="text-sm text-peligro">{error}</p>}
     </div>
   );
 }
