@@ -40,6 +40,13 @@ sitemaps públicos, con las mismas pausas y la misma parada ante bloqueos) y esc
 `candidatos-<cadena>.json` con hasta 3 URLs de producto posibles por ingrediente, para que las
 revises a mano. No lo publiques: está en `.gitignore`.
 
+## Tus datos
+
+La app no tiene servidor: tus personas, tu semana, tu despensa y tus precios se guardan solo en
+este navegador (IndexedDB) y no se envían a ningún sitio. En Más > Tus datos puedes descargar una
+copia (`menu-semanal-<fecha>.json`) y cargarla después, en este u otro navegador; cargarla
+sustituye lo que hubiera. Si borras los datos del navegador sin copia, se pierden.
+
 ## Licencia
 
 MIT

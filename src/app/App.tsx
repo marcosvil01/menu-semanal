@@ -6,6 +6,7 @@ import { ProveedorApp, useApp } from "./estado/contexto";
 import { crearMotor, type Motor } from "./motor/motor";
 import { Asistente } from "./pantallas/Asistente";
 import { Compra } from "./pantallas/Compra";
+import { Datos } from "./pantallas/Datos";
 import { Despensa } from "./pantallas/Despensa";
 import { Precios } from "./pantallas/Precios";
 import { Semana } from "./pantallas/Semana";
@@ -17,9 +18,9 @@ const DESTINOS = ["Semana", "Compra", "Más"] as const;
 type Destino = (typeof DESTINOS)[number];
 const HASH: Record<Destino, string> = { Semana: "semana", Compra: "compra", "Más": "mas" };
 const PREFIJO_RECETA = "#receta/";
-const SUBRUTAS = { "#mas/despensa": "despensa", "#mas/precios": "precios" } as const;
+const SUBRUTAS = { "#mas/despensa": "despensa", "#mas/precios": "precios", "#mas/datos": "datos" } as const;
 type Sub = (typeof SUBRUTAS)[keyof typeof SUBRUTAS] | null;
-/** `#receta/<día>-<franja>` cuelga de Semana y `#mas/despensa` y `#mas/precios` de Más: allí se marca la navegación. */
+/** `#receta/<día>-<franja>` cuelga de Semana y `#mas/despensa`, `#mas/precios` y `#mas/datos` de Más: allí se marca la navegación. */
 const rutaDeHash = (): { destino: Destino; receta: string | null; sub: Sub } => {
   if (location.hash.startsWith(PREFIJO_RECETA)) return { destino: "Semana", receta: location.hash.slice(PREFIJO_RECETA.length), sub: null };
   const sub = (SUBRUTAS as Record<string, Sub>)[location.hash];
@@ -82,6 +83,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
         {receta === null && destino === "Compra" && <Compra />}
         {sub === "despensa" && <Despensa onVolver={() => ir("Más")} />}
         {sub === "precios" && <Precios onVolver={() => ir("Más")} />}
+        {sub === "datos" && <Datos onVolver={() => ir("Más")} />}
         {receta === null && !sub && destino === "Más" && <Mas onEditar={() => setEditando(true)} onBorrar={onBorrar} />}
       </main>
       <nav aria-label="Navegación principal" className="no-imprimir fixed inset-x-0 bottom-0 bg-superficie">

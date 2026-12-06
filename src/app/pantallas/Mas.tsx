@@ -37,6 +37,7 @@ export function Mas({ onEditar, onBorrar }: { onEditar: () => void; onBorrar: ()
       <div className="flex flex-col items-start gap-3">
         <a href="#mas/despensa" className={ENLACE}>Despensa</a>
         <a href="#mas/precios" className={ENLACE}>Precios</a>
+        <a href="#mas/datos" className={ENLACE}>Tus datos</a>
       </div>
       <div className="flex flex-col items-start gap-3">
         <Boton variante="secundario" onClick={onEditar}>Editar hogar y comidas</Boton>
