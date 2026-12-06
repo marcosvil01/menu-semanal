@@ -233,18 +233,32 @@ test("tras Cambiar solo queda fijada la elegida, no todas las comidas", async ()
   expect(Object.keys(guardado)).toEqual(["1-comida"]);
 });
 
-test("con precios reales se quitan los avisos de precios orientativos del núcleo; sin ellos se dejan", () => {
-  const conAviso = { ...buena, avisos: ["Precios orientativos: revisa en tienda.", "Otro aviso"] };
-  const semana = { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi" as const], resultado: conAviso, fijadas: {}, tachados: [], comprada: false };
-  preparar([], estadoInicial({ semana, preciosPersonales: precios }));
+const semanaCon = (avisos: string[]): Partial<EstadoApp> => ({ semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: { ...buena, avisos }, fijadas: {}, tachados: [], comprada: false } });
+
+test("el aviso de precios orientativos del núcleo no se muestra nunca (la app pone el suyo), con o sin precios reales", () => {
+  const avisos = ["Precios orientativos: revisa en tienda.", "Otro aviso"];
+  preparar([], estadoInicial({ ...semanaCon(avisos), preciosPersonales: precios }));
   expect(screen.getByText("Otro aviso")).toBeTruthy();
   expect(screen.queryByText("Precios orientativos: revisa en tienda.")).toBeNull();
+  cleanup();
+  preparar([], estadoInicial(semanaCon(avisos)));
+  expect(screen.getByText("Otro aviso")).toBeTruthy();
+  expect(screen.queryByText("Precios orientativos: revisa en tienda.")).toBeNull();
+  expect(screen.getAllByText(/Precios orientativos/)).toHaveLength(1); // solo el de la app
 });
 
-test("sin precios reales el aviso del núcleo se muestra", () => {
-  const conAviso = { ...buena, avisos: ["Precios orientativos: revisa en tienda."] };
-  preparar([], estadoInicial({ semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: conAviso, fijadas: {}, tachados: [], comprada: false } }));
-  expect(screen.getByText("Precios orientativos: revisa en tienda.")).toBeTruthy();
+test("los avisos «Sin precio para X» se juntan en una sola línea y el resto se deja tal cual", () => {
+  preparar([], estadoInicial(semanaCon([
+    "Menú calculado con el método simple.",
+    "Sin precio para Pollo: no está incluido en el total.",
+    "Sin precio para Calabacín: no está incluido en el total.",
+    "Sin precio para Sal fina: no está incluido en el total.",
+    "No hemos podido poner Gazpacho el Lunes (comida): no encaja en ese hueco (comensales, tiempo o franja).",
+  ])));
+  expect(screen.getByText("Sin precio (no cuentan en el total): Pollo, Calabacín, Sal fina.")).toBeTruthy();
+  expect(screen.queryByText(/^Sin precio para/)).toBeNull();
+  expect(screen.getByText("Menú calculado con el método simple.")).toBeTruthy();
+  expect(screen.getByText(/^No hemos podido poner Gazpacho/)).toBeTruthy();
 });
 
 // Catálogo pequeño con los casos de alérgenos que el fixture no tiene.

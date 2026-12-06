@@ -34,6 +34,21 @@ function frasesAlergenos(c: ComidaPlan, receta: Receta | undefined, cat: Catalog
   });
 }
 
+const SIN_PRECIO = /^Sin precio para (.+): no está incluido en el total.$/;
+
+/** Sin el aviso de precios orientativos del núcleo (la app pone el suyo) y con los «Sin precio para X» juntos en una línea, donde estaba el primero. */
+function avisosDeSemana(avisos: string[]): string[] {
+  const sinPrecio = avisos.flatMap((a) => SIN_PRECIO.exec(a)?.[1] ?? []);
+  let puesto = false;
+  return avisos.flatMap((a) => {
+    if (a.startsWith('Precios orientativos')) return [];
+    if (!SIN_PRECIO.test(a)) return [a];
+    if (puesto) return [];
+    puesto = true;
+    return [`Sin precio (no cuentan en el total): ${sinPrecio.join(', ')}.`];
+  });
+}
+
 const ENFOCABLES = 'button:not(:disabled)';
 
 function Hoja({ titulo, opciones, onElegir, onCerrar }: { titulo: string; opciones: Receta[]; onElegir: (r: Receta) => void; onCerrar: () => void }) {
@@ -112,7 +127,7 @@ export function Semana() {
   const recetas = new Map(cat.recetas.map((r) => [r.id, r]));
   const tandas = resultado ? clavesDeTandas(resultado.comidas) : new Set<Clave>();
   const contar = (categoria: 'legumbre' | 'pescado') => resultado?.comidas.filter((c) => c.franja !== 'desayuno' && !c.sobrasDe && recetas.get(c.receta)?.categoria === categoria).length ?? 0;
-  const avisos = (resultado?.avisos ?? []).filter((a) => !(hayPreciosReales(estado) && a.startsWith('Precios orientativos')));
+  const avisos = avisosDeSemana(resultado?.avisos ?? []);
 
   return (
     <div className="flex flex-col gap-4">
