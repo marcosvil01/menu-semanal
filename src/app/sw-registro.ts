@@ -34,6 +34,16 @@ export function recargarConVersionNueva() {
   else recargarPagina();
 }
 
+/**
+ * «Recargar página» cuando la app ha fallado al pintar. Si ya hay una versión nueva esperando, igual que la franja. Si no, se busca una
+ * (el arreglo puede estar publicado y el navegador aún no haberlo mirado) y se recarga; sin red o sin SW, se recarga igualmente.
+ */
+export async function recargarDesdeFallo() {
+  if (hay) { recargarConVersionNueva(); return; }
+  await registro?.update().catch(() => {});
+  recargarPagina();
+}
+
 /** Al volver a la pestaña se buscan versiones nuevas: una PWA abierta días no navega y el navegador no preguntaría. */
 function alVolver() {
   if (document.visibilityState === 'visible') registro?.update().catch(() => {}); // sin red no pasa nada

@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { recargarDesdeFallo } from "../sw-registro";
 import { FranjaVersion } from "./FranjaVersion";
 import { Boton } from "./Boton";
 
@@ -16,7 +17,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; recargar?: (
       <>
         <div className="flex flex-col items-start gap-3 p-4">
           <p role="alert">Algo ha fallado.</p>
-          <Boton onClick={this.props.recargar ?? (() => location.reload())}>Recargar página</Boton>
+          <Boton onClick={this.props.recargar ?? (() => void recargarDesdeFallo())}>Recargar página</Boton>
         </div>
         <FranjaVersion />
       </>

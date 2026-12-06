@@ -7,7 +7,7 @@ import type { Almacen } from "../../src/app/datos/almacen";
 import { ESTADO_INICIAL, type EstadoApp } from "../../src/app/datos/estado";
 import type { Motor } from "../../src/app/motor/motor";
 import { ErrorBoundary } from "../../src/app/ui/ErrorBoundary";
-import { hayVersionNueva, olvidarVersionNueva, recargarConVersionNueva, registrarSW } from "../../src/app/sw-registro";
+import { hayVersionNueva, olvidarVersionNueva, recargarConVersionNueva, recargarDesdeFallo, registrarSW } from "../../src/app/sw-registro";
 import { catalogo } from "../fixtures/catalogo";
 
 type Oyente = () => void;
@@ -209,4 +209,41 @@ test("la franja: «Recargar» tiene un anillo de foco que contrasta con el fondo
   const clases = (await screen.findByRole("button", { name: "Recargar" })).className.split(/\s+/);
   expect(clases).toContain("focus-visible:outline-acento-tinta");
   expect(clases).not.toContain("focus-visible:outline-acento"); // el anillo del acento sobre bg-acento no se vería
+});
+
+test("recargarDesdeFallo: sin versión nueva, busca una y luego recarga (en ese orden)", async () => {
+  const orden: string[] = [];
+  const reg = registroFalso();
+  reg.update = vi.fn(async () => { orden.push("update"); });
+  await registrarSW(contenedorFalso(reg, CONTROLADA), () => { orden.push("recarga"); });
+  await recargarDesdeFallo();
+  expect(orden).toEqual(["update", "recarga"]);
+});
+
+test("recargarDesdeFallo: si la búsqueda falla (sin red), recarga igualmente", async () => {
+  const reg = registroFalso();
+  reg.update = vi.fn(async () => { throw new Error("sin red"); });
+  await registrarSW(contenedorFalso(reg, CONTROLADA), recargar);
+  await recargarDesdeFallo();
+  expect(recargar).toHaveBeenCalledTimes(1);
+});
+
+test("recargarDesdeFallo: con una versión nueva en espera hace lo mismo que la franja", async () => {
+  const waiting = esperaFalsa();
+  await registrarSW(contenedorFalso(registroFalso({ waiting }), CONTROLADA), recargar);
+  await recargarDesdeFallo();
+  expect(waiting.postMessage).toHaveBeenCalledWith({ tipo: "saltar" });
+  expect(recargar).not.toHaveBeenCalled(); // recarga cuando la versión nueva toma el mando
+});
+
+test("ErrorBoundary: «Recargar página» busca una versión nueva antes de recargar", async () => {
+  const consola = vi.spyOn(console, "error").mockImplementation(() => {});
+  const reg = registroFalso();
+  await registrarSW(contenedorFalso(reg, CONTROLADA), recargar);
+  const Bomba = (): never => { throw new Error("roto"); };
+  render(<ErrorBoundary><Bomba /></ErrorBoundary>);
+  await userEvent.setup().click(screen.getByRole("button", { name: "Recargar página" }));
+  await vi.waitFor(() => expect(recargar).toHaveBeenCalledTimes(1));
+  expect(reg.update).toHaveBeenCalledTimes(1);
+  consola.mockRestore();
 });
