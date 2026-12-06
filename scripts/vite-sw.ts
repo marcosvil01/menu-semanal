@@ -27,15 +27,19 @@ function leerDist(dir: string, base = dir): ArchivoDist[] {
 
 export function serviceWorker(): Plugin {
   let salida = 'dist';
+  let emergencia = false; // hay un public/sw.js: es el de emergencia del README y manda sobre el generado
   return {
     name: 'service-worker',
     apply: 'build',
     configResolved(config) {
       salida = path.resolve(config.root, config.build.outDir);
+      emergencia = config.publicDir !== '' && fs.existsSync(path.join(config.publicDir, 'sw.js')); // publicDir es '' si está desactivada
     },
     closeBundle() {
-      // Vite vacía dist/ antes de construir: si ya hay un sw.js es el de public/ (el de emergencia del README) y manda sobre el normal.
-      if (fs.existsSync(path.join(salida, 'sw.js'))) return;
+      if (emergencia) {
+        console.warn('public/sw.js presente: no se genera el service worker (modo emergencia)');
+        return; // Vite ya lo ha copiado a dist/
+      }
       const archivos = leerDist(salida).filter((a) => a.ruta !== 'sw.js');
       const version = versionDe(archivos);
       const lista = listaPrecache(archivos.map((a) => a.ruta));
