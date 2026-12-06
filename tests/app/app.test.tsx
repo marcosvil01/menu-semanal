@@ -104,7 +104,7 @@ test("un tema guardado se aplica al arrancar", async () => {
   e.ajustes.tema = "oscuro";
   preparar(e);
   await screen.findByRole("navigation");
-  expect(document.documentElement.dataset.tema).toBe("oscuro");
+  await waitFor(() => expect(document.documentElement.dataset.tema).toBe("oscuro")); // lo pone un useEffect pasivo, que puede llegar después del findBy
 });
 
 test("Borrar todos mis datos: Cancelar no borra; confirmar vacía el almacén y vuelve al asistente", async () => {
@@ -123,9 +123,9 @@ test("Borrar todos mis datos: Cancelar no borra; confirmar vacía el almacén y 
   expect(await screen.findByText("Paso 1 de 4")).toBeTruthy();
   expect(borrar).toHaveBeenCalledOnce();
   expect(screen.queryByRole("navigation")).toBeNull();
-  expect(document.documentElement.dataset.tema).toBeUndefined();
+  await waitFor(() => expect(document.documentElement.dataset.tema).toBeUndefined()); // quitar data-tema y enfocar el título son efectos pasivos
   expect(escribir).not.toHaveBeenCalled();
-  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Quién come" }));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Quién come" })));
 });
 
 test("una generación en vuelo no escribe el estado antiguo después de borrar", async () => {

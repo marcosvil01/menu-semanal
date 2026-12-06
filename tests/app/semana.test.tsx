@@ -230,7 +230,8 @@ test("la hoja atrapa el foco; al elegir, el foco va al mensaje de estado", async
   expect(document.activeElement).toBe(screen.getByRole("status"));
   abrir();
   await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
-  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Tu semana" })); // el estado desaparece: el foco no cae en body
+  // El estado desaparece y el foco no cae en body; lo mueve un useEffect pasivo tras acabar la generación (fuera de act), puede llegar después del waitFor.
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Tu semana" })));
 });
 
 test("tras Cambiar solo queda fijada la elegida, no todas las comidas", async () => {

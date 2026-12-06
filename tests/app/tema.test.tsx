@@ -78,8 +78,11 @@ function preparar(estado: EstadoApp) {
 test("al cargar el estado, el tema guardado se refleja en localStorage y en los theme-color", async () => {
   preparar(hecho("oscuro"));
   await screen.findByRole("navigation");
-  expect(localStorage.getItem("menu-tema")).toBe("oscuro");
-  expect(metas().map((m) => m.content)).toEqual([OSCURO, OSCURO]);
+  // aplicarTema corre en un useEffect pasivo: findBy resuelve en cuanto aparece la navegación y el efecto puede llegar después.
+  await waitFor(() => {
+    expect(localStorage.getItem("menu-tema")).toBe("oscuro");
+    expect(metas().map((m) => m.content)).toEqual([OSCURO, OSCURO]);
+  });
 });
 
 test("cada cambio de tema en Más escribe o quita la clave y mueve los theme-color; Sistema los devuelve a su media", async () => {
@@ -102,18 +105,21 @@ test("cada cambio de tema en Más escribe o quita la clave y mueve los theme-col
 test("Borrar todos mis datos quita la clave del tema", async () => {
   const u = preparar(hecho("oscuro"));
   await screen.findByRole("navigation");
-  expect(localStorage.getItem("menu-tema")).toBe("oscuro");
+  await waitFor(() => expect(localStorage.getItem("menu-tema")).toBe("oscuro")); // lo escribe un useEffect pasivo
   await u.click(screen.getByRole("button", { name: "Más" }));
   await u.click(screen.getByRole("button", { name: "Borrar todos mis datos" }));
   await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, borrar todo" }));
   await screen.findByText("Paso 1 de 4");
-  await waitFor(() => expect(localStorage.getItem("menu-tema")).toBeNull());
-  expect(colores()).toEqual(ESCRITO);
+  // La clave la quita borrar() al momento, pero los theme-color vuelven a su media en el useEffect pasivo del tema.
+  await waitFor(() => {
+    expect(localStorage.getItem("menu-tema")).toBeNull();
+    expect(colores()).toEqual(ESCRITO);
+  });
 });
 
 test("si localStorage no deja escribir, la app sigue con el tema", async () => {
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("lleno"); });
   preparar(hecho("oscuro"));
   await screen.findByRole("navigation");
-  expect(document.documentElement.dataset.tema).toBe("oscuro");
+  await waitFor(() => expect(document.documentElement.dataset.tema).toBe("oscuro")); // lo pone un useEffect pasivo
 });
