@@ -676,3 +676,15 @@ test("Arreglo 5: con semana guardada el aviso sale de la semana, no de los preci
   preparar([], estadoInicial({ semana: semanaConFuente("usuario") }));
   expect(screen.queryByText(/Precios orientativos/)).toBeNull();
 });
+
+test("la hoja de «Cambiar» respeta las zonas seguras (abajo y a los lados) con clases, nunca con style (CSP)", async () => {
+  const { u } = preparar([buena]);
+  await u.click(screen.getByRole("button", { name: "Crear la semana" }));
+  await dias();
+  await u.click(screen.getAllByRole("button", { name: "Cambiar" })[0]!);
+  const hoja = screen.getByRole("dialog");
+  expect(hoja.className).toContain("pb-[calc(1rem+env(safe-area-inset-bottom))]");
+  expect(hoja.className).toContain("pl-[calc(1rem+env(safe-area-inset-left))]");
+  expect(hoja.className).toContain("pr-[calc(1rem+env(safe-area-inset-right))]");
+  expect(hoja.hasAttribute("style")).toBe(false);
+});

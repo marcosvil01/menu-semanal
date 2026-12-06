@@ -10,7 +10,7 @@ export function Dialogo({ titulo, onCerrar, children }: { titulo: string; onCerr
       <div
         ref={panel} role="dialog" aria-modal="true" aria-labelledby="dialogo-titulo" tabIndex={-1}
         onClick={(e) => e.stopPropagation()} onKeyDown={teclas}
-        className="flex w-full flex-col gap-3 rounded-t-3xl bg-fondo p-4 outline-none"
+        className="flex max-h-[85dvh] w-full flex-col gap-3 overflow-y-auto rounded-t-3xl bg-fondo p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] outline-none"
       >
         <h2 id="dialogo-titulo" className="text-lg font-medium">{titulo}</h2>
         {children}

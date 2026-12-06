@@ -26,7 +26,7 @@ function Hoja({ titulo, opciones, alergenos, onElegir, onCerrar }: { titulo: str
       <div
         ref={panel} role="dialog" aria-modal="true" aria-labelledby="hoja-titulo" tabIndex={-1}
         onClick={(e) => e.stopPropagation()} onKeyDown={teclas}
-        className="flex max-h-[80dvh] w-full flex-col gap-3 overflow-y-auto rounded-t-3xl bg-fondo p-4 outline-none"
+        className="flex max-h-[80dvh] w-full flex-col gap-3 overflow-y-auto rounded-t-3xl bg-fondo p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] outline-none"
       >
         <h2 id="hoja-titulo" className="text-lg font-medium">{titulo}</h2>
         {opciones.length === 0 && <p className="text-tenue">No hay otras recetas posibles para este hueco.</p>}
