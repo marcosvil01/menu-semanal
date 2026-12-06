@@ -32,11 +32,14 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      # Puerta antes de publicar: si falla el tipado o los tests, no se despliega.
-      # El e2e no se repite aquí: ya corre en ci.yml con el mismo push.
+      # Puerta antes de publicar: si falla el tipado, los tests o el e2e, no se despliega.
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+      - run: pnpm exec playwright install --with-deps chromium
+      # El webServer de Playwright vuelve a construir y sirve ese build real con `vite preview`.
+      - run: pnpm e2e
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
