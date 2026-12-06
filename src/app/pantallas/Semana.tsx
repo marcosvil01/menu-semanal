@@ -3,32 +3,20 @@ import type { ComidaPlan, Franja, Receta } from '../../core';
 import { frasesAlergenos } from '../datos/alergenos';
 import { alternativas, clavesDeTandas, fijadasParaCambio, fijadasParaFuera, frasesDeAlternativa } from '../datos/alternativas';
 import { claveDe } from '../datos/receta';
-import { sinPrecios } from '../datos/lista';
 import { costeRacionDeSemana, mover, porQue, puedeMover, racionesDe, textoCoste, textoRaciones } from '../datos/semana';
 import type { Clave, SemanaGuardada } from '../datos/estado';
 import { useApp } from '../estado/contexto';
-import { CATEGORIA_NOMBRE, DIAS, euros, FRANJA_NOMBRE, sinCentimos } from '../textos';
+import { CATEGORIA_NOMBRE, DIAS, FRANJA_NOMBRE } from '../textos';
 import { AvisoPrecios } from '../ui/AvisoPrecios';
 import { Boton } from '../ui/Boton';
+import { BloquePrecios } from '../ui/BloquePrecios';
 import { Dialogo } from '../ui/Dialogo';
 import { useTrampaFoco } from '../ui/useTrampaFoco';
 
 const FRANJAS: readonly Franja[] = ['desayuno', 'comida', 'cena'];
 
-const SIN_PRECIO = /^Sin precio para (.+): no está incluido en el total.$/;
-
-/** Sin el aviso de precios orientativos del núcleo (la app pone el suyo) y con los «Sin precio para X» juntos en una línea, donde estaba el primero. */
-function avisosDeSemana(avisos: string[]): string[] {
-  const sinPrecio = avisos.flatMap((a) => SIN_PRECIO.exec(a)?.[1] ?? []);
-  let puesto = false;
-  return avisos.flatMap((a) => {
-    if (a.startsWith('Precios orientativos')) return [];
-    if (!SIN_PRECIO.test(a)) return [a];
-    if (puesto) return [];
-    puesto = true;
-    return [`Sin precio (no cuentan en el total): ${sinPrecio.join(', ')}.`];
-  });
-}
+/** Sin los avisos de precios del núcleo («Precios orientativos…», «Sin precio para X…»): la app los dice en el bloque de precios, con su lista plegable. */
+const avisosDeSemana = (avisos: string[]): string[] => avisos.filter((a) => !a.startsWith('Precios orientativos') && !a.startsWith('Sin precio para '));
 
 function Hoja({ titulo, opciones, alergenos, onElegir, onCerrar }: { titulo: string; opciones: Receta[]; alergenos: (r: Receta) => string[]; onElegir: (r: Receta) => void; onCerrar: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -164,7 +152,7 @@ export function Semana() {
 
   return (
     <div className="flex flex-col gap-4">
-      <AvisoPrecios estado={estado} />
+      {!semana && <AvisoPrecios estado={estado} />}
       {generando && <p ref={aviso} tabIndex={-1} role="status" aria-live="polite" className="text-tenue outline-none">Preparando tu semana…</p>}
       {fallo && (
         <div role="alert" className="flex flex-col items-start gap-2 rounded-2xl bg-superficie p-3 text-peligro">
@@ -176,13 +164,14 @@ export function Semana() {
 
       {resultado && semana && (
         <>
-          <div className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
+          <div className="flex flex-col gap-3">
             <h2 ref={encabezado} tabIndex={-1} className="sr-only">Tu semana</h2>
-            <p className="font-medium">{sinPrecios(resultado.compra) ? 'Compra: sin precios todavía' : <>Compra: {euros(resultado.euros)}{estado.ajustes.presupuesto !== null && ` de ${sinCentimos(estado.ajustes.presupuesto)}`}</>}</p>
-            {sinPrecios(resultado.compra) ? <p className="text-sm text-aviso">Sin precios: el total no cuenta.</p> : resultado.costeIncompleto && <p className="text-sm text-aviso">Coste incompleto: faltan precios de algunos ingredientes.</p>}
-            <p className="text-sm">Revisa siempre la etiqueta.</p>
-            <p className="text-sm text-tenue">{CATEGORIA_NOMBRE.legumbre} {contar('legumbre')} · {CATEGORIA_NOMBRE.pescado} {contar('pescado')}</p>
-            {avisos.length > 0 && <ul className="list-disc pl-5 text-sm text-aviso">{avisos.map((a) => <li key={a}>{a}</li>)}</ul>}
+            <BloquePrecios estado={estado} cat={cat} etiqueta="Compra" conPresupuesto />
+            <div className="flex flex-col gap-1">
+              <p className="text-sm">Revisa siempre la etiqueta.</p>
+              <p className="text-sm text-tenue">{CATEGORIA_NOMBRE.legumbre} {contar('legumbre')} · {CATEGORIA_NOMBRE.pescado} {contar('pescado')}</p>
+              {avisos.length > 0 && <ul className="list-disc pl-5 text-sm text-aviso">{avisos.map((a) => <li key={a}>{a}</li>)}</ul>}
+            </div>
           </div>
           <Boton variante="secundario" disabled={ocupado} onClick={() => conConfirmacion(() => void generar(semana.fijadas))} className="self-start">Rehacer lo no fijado</Boton>
 

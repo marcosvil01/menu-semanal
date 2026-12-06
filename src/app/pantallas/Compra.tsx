@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ComparacionSuper } from '../../core';
 import { hayPreciosReales } from '../datos/entrada';
-import { despensaTrasCompra, lineasPorSuper, lineas, mayuscula, sinPrecios, textoLista, type SeccionCompra } from '../datos/lista';
+import { despensaTrasCompra, lineasPorSuper, lineas, mayuscula, textoLista, type SeccionCompra } from '../datos/lista';
 import { useApp } from '../estado/contexto';
 import { CADENA_NOMBRE, euros } from '../textos';
 import { ErrorMotor, textoFalloMotor } from '../motor/motor';
-import { AvisoPrecios } from '../ui/AvisoPrecios';
+import { BloquePrecios } from '../ui/BloquePrecios';
 import { Boton } from '../ui/Boton';
 import { Dialogo } from '../ui/Dialogo';
 
@@ -64,7 +64,7 @@ export function Compra() {
   }, [semana?.comprada]);
   if (!semana) return <p className="text-tenue">Aún no hay semana: créala en Semana.</p>;
 
-  const { compra, euros: total, costeIncompleto } = semana.resultado;
+  const { compra } = semana.resultado;
   // Con dos súpers la lista va agrupada por súper (los de la semana, no los de los ajustes de ahora).
   const porSuper = semana.cadenas.length > 1;
   const grupos = porSuper ? lineasPorSuper(compra, cat, semana.cadenas) : [{ cadena: null, secciones: lineas(compra, cat) }];
@@ -91,11 +91,7 @@ export function Compra() {
 
   return (
     <div className="flex flex-col gap-4">
-      <AvisoPrecios estado={estado} />
-      <div className="flex flex-col gap-1 rounded-2xl bg-superficie p-3">
-        <p className="font-medium">{sinPrecios(compra) ? 'Total: sin precios todavía' : `Total: ${euros(total)}`}</p>
-        {sinPrecios(compra) ? <p className="text-sm text-aviso">Sin precios: el total no cuenta.</p> : costeIncompleto && <p className="text-sm text-aviso">Coste incompleto: faltan precios de algunos ingredientes.</p>}
-      </div>
+      <BloquePrecios estado={estado} cat={cat} etiqueta="Total" />
 
       {grupos.map((g, k) => {
         const lista = (nivel: 2 | 3) => g.secciones.map((s, n) => <Seccion key={s.seccion} s={s} id={`seccion-${k}-${n}`} nivel={nivel} tachados={tachados} onTachar={tachar} />);

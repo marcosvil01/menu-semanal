@@ -63,7 +63,7 @@ test("sin semana: Crear la semana llama a generar, muestra los 7 días y guarda"
   expect(screen.getByRole("heading", { level: 2, name: "Lunes" })).toBeTruthy();
   const guardado = (escribir.mock.calls[0] as unknown as [EstadoApp])[0].semana!;
   expect(guardado).toMatchObject({ creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], comprada: false });
-  expect(screen.getByText("Compra: 47,30 € de 60 €")).toBeTruthy();
+  expect(screen.getByText("Compra: 47,30 € de 60 € (orientativo)")).toBeTruthy(); // buena no trae compra: sin ofertas, el total es orientativo
   expect(screen.getByText("Aviso de prueba")).toBeTruthy();
   expect(screen.getByText("Legumbre 1 · Pescado 1")).toBeTruthy();
   expect(screen.getAllByText("Sobras del lunes (ya contado)")).toHaveLength(1); // una sola línea visible en la tarjeta
@@ -262,16 +262,21 @@ test("el aviso de precios orientativos del núcleo no se muestra nunca (la app p
   expect(screen.getAllByText(/Precios orientativos/)).toHaveLength(1); // solo el de la app
 });
 
-test("los avisos «Sin precio para X» se juntan en una sola línea y el resto se deja tal cual", () => {
-  preparar([], estadoInicial(semanaCon([
+test("los avisos «Sin precio para X» del núcleo no se repiten: los ingredientes sin precio van en la lista plegable del bloque y el resto de avisos se deja tal cual", async () => {
+  const sin = (ingrediente: string) => ({ ingrediente, necesidad: 400, envases: [], euros: null, sobrante: 0, sinPrecio: true });
+  const e = estadoInicial(semanaCon([
     "Menú calculado con el método simple.",
     "Sin precio para Pollo: no está incluido en el total.",
     "Sin precio para Calabacín: no está incluido en el total.",
-    "Sin precio para Sal fina: no está incluido en el total.",
     "No hemos podido poner Gazpacho el Lunes (comida): no encaja en ese hueco (comensales, tiempo o franja).",
-  ])));
-  expect(screen.getByText("Sin precio (no cuentan en el total): Pollo, Calabacín, Sal fina.")).toBeTruthy();
+  ]));
+  e.semana!.resultado = { ...e.semana!.resultado, compra: [sin("pollo"), sin("calabacin")] } as typeof buena;
+  const { u } = preparar([], e);
   expect(screen.queryByText(/^Sin precio para/)).toBeNull();
+  expect(screen.queryByText(/Sin precio .no cuentan/)).toBeNull();
+  await u.click(screen.getByText("2 ingredientes sin precio"));
+  expect(screen.getByText("Pollo", { selector: "li" })).toBeTruthy();
+  expect(screen.getByText("Calabacín", { selector: "li" })).toBeTruthy();
   expect(screen.getByText("Menú calculado con el método simple.")).toBeTruthy();
   expect(screen.getByText(/^No hemos podido poner Gazpacho/)).toBeTruthy();
 });
@@ -337,16 +342,17 @@ test("sin ningún precio en la compra no se enseña 0,00 € ni el presupuesto",
   const sinPrecio = { ingrediente: "pollo", necesidad: 400, envases: [], euros: null, sobrante: 0, sinPrecio: true };
   const con = (compra: Extract<Resultado, { ok: true }>["compra"]): Partial<EstadoApp> => ({ semana: { creada: "2026-12-06", lunes: "2026-11-30", cadenas: ["aldi"], resultado: { ...buena, euros: 0, compra }, fijadas: {}, fuera: [], tachados: [], comprada: false } });
   preparar([], estadoInicial(con([sinPrecio])));
-  expect(screen.getByText("Compra: sin precios todavía")).toBeTruthy();
-  expect(screen.getByText("Sin precios: el total no cuenta.")).toBeTruthy();
+  expect(screen.getByText("Sin precios todavía")).toBeTruthy();
+  expect(screen.getByText("1 ingrediente sin precio")).toBeTruthy();
+  expect(screen.queryByText("Sin precios: el total no cuenta.")).toBeNull();
   expect(screen.queryByText(/faltan precios/)).toBeNull();
   expect(screen.queryByText(/0,00/)).toBeNull();
   cleanup();
   const conPrecio = { ingrediente: "lentejas", necesidad: 400, envases: [], euros: 1.2, sobrante: 0, sinPrecio: false };
   preparar([], estadoInicial(con([sinPrecio, conPrecio])));
-  expect(screen.queryByText("Compra: sin precios todavía")).toBeNull();
-  expect(screen.queryByText("Sin precios: el total no cuenta.")).toBeNull();
-  expect(screen.getByText(/^Compra: .* de 60 €$/)).toBeTruthy();
+  expect(screen.queryByText("Sin precios todavía")).toBeNull();
+  expect(screen.getByText("Coste incompleto: faltan precios de algunos ingredientes.")).toBeTruthy();
+  expect(screen.getByText(/^Compra: .* de 60 €/)).toBeTruthy();
 });
 
 const conSemana = (extra: Partial<EstadoApp> = {}): EstadoApp => {

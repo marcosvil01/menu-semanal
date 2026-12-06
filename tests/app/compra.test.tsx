@@ -47,16 +47,17 @@ test("sin semana solo dice que la crees", () => {
 test("muestra secciones, total y el aviso de precios orientativos cuando la semana los usa", () => {
   preparar(conFuente("orientativo"));
   expect(screen.getByRole("heading", { level: 2, name: "Legumbres, arroz y pasta" })).toBeTruthy();
-  expect(screen.getByText("Total: 3,90 €")).toBeTruthy();
-  expect(screen.getByText(/Precios orientativos/)).toBeTruthy();
+  expect(screen.getByText("Total: 3,90 € (orientativo)")).toBeTruthy();
+  expect(screen.getAllByText(/Precios orientativos/)).toHaveLength(1);
 });
 
 test("sin ningún precio en la compra el total dice que faltan los precios, no 0,00 €", () => {
   const sinPrecio: Linea = { ingrediente: "pollo", necesidad: 400, envases: [], euros: null, sobrante: 0, sinPrecio: true };
   const e = estado();
   preparar({ ...e, semana: { ...e.semana!, resultado: { ...e.semana!.resultado, compra: [sinPrecio], euros: 0 } } });
-  expect(screen.getByText("Total: sin precios todavía")).toBeTruthy();
-  expect(screen.getByText("Sin precios: el total no cuenta.")).toBeTruthy();
+  expect(screen.getByText("Sin precios todavía")).toBeTruthy();
+  expect(screen.getByText("1 ingrediente sin precio")).toBeTruthy();
+  expect(screen.queryByText("Sin precios: el total no cuenta.")).toBeNull();
   expect(screen.queryByText(/faltan precios/)).toBeNull();
   expect(screen.queryByText(/0,00/)).toBeNull();
 });
