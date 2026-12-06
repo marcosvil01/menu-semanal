@@ -17,6 +17,8 @@ export interface SemanaGuardada {
 }
 export interface EstadoApp {
   version: 1; personas: Persona[]; ajustes: Ajustes; semana: SemanaGuardada | null; despensa: Record<string, number>;
+  /** Ingredientes de la despensa (cantidad > 0) que conviene gastar antes. */
+  caducaPronto: string[];
   preciosUsuario: PrecioUsuario[]; preciosPersonales: PrecioLector[]; asistenteHecho: boolean;
 }
 
@@ -35,7 +37,7 @@ export const ESTADO_INICIAL: EstadoApp = {
     comidas: { desayuno: Array(7).fill(false), comida: Array(7).fill(true), cena: Array(7).fill(true) },
     tiempoEntreSemana: 30, tiempoFinde: 60, codigoPostal: '', tema: 'sistema',
   },
-  semana: null, despensa: {}, preciosUsuario: [], preciosPersonales: [], asistenteHecho: false,
+  semana: null, despensa: {}, caducaPronto: [], preciosUsuario: [], preciosPersonales: [], asistenteHecho: false,
 };
 
 type Obj = Record<string, unknown>;
@@ -218,12 +220,14 @@ export function validarEstado(datos: unknown, cat: Catalogo): { estado: EstadoAp
   if (esObjeto(datos.despensa)) {
     for (const [id, n] of Object.entries(datos.despensa)) if (ingredientes.has(id) && esNum(n) && n >= 0) despensa[id] = n;
   }
+  // Solo ids del catálogo, sin repetir y que sigan en la despensa con algo; si no, vacío sin error.
+  const caducaPronto = Array.isArray(datos.caducaPronto) ? [...new Set(datos.caducaPronto.filter((id): id is string => typeof id === 'string' && Object.hasOwn(despensa, id) && despensa[id]! > 0))] : [];
   const precios = leerPreciosPersonales({ formato: 'menu-semanal/precios', version: 1, generado: '', precios: datos.preciosPersonales ?? [] }, cat);
   errores.push(...precios.errores.map((e) => `Precios personales: ${e}`));
 
   return {
     estado: {
-      version: 1, personas, ajustes, semana, despensa, preciosUsuario: leerPreciosUsuario(datos.preciosUsuario, ingredientes, errores),
+      version: 1, personas, ajustes, semana, despensa, caducaPronto, preciosUsuario: leerPreciosUsuario(datos.preciosUsuario, ingredientes, errores),
       preciosPersonales: precios.precios, asistenteHecho: datos.asistenteHecho === true && personas.length > 0,
     },
     errores,

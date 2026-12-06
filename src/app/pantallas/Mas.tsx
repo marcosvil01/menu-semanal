@@ -4,6 +4,8 @@ import { Boton } from '../ui/Boton';
 import { Dialogo } from '../ui/Dialogo';
 import { Opcion } from '../ui/Opcion';
 
+/** Enlace con el aspecto de un botón secundario. */
+const ENLACE = 'inline-flex min-h-11 items-center rounded-full bg-superficie px-5 font-medium text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento';
 const TEMAS = [['sistema', 'Sistema'], ['claro', 'Claro'], ['oscuro', 'Oscuro']] as const;
 
 function ConfirmarBorrado({ onBorrar, onNo }: { onBorrar: () => Promise<void>; onNo: () => void }) {
@@ -32,6 +34,9 @@ export function Mas({ onEditar, onBorrar }: { onEditar: () => void; onBorrar: ()
           />
         ))}
       </fieldset>
+      <div className="flex flex-col items-start gap-3">
+        <a href="#mas/despensa" className={ENLACE}>Despensa</a>
+      </div>
       <div className="flex flex-col items-start gap-3">
         <Boton variante="secundario" onClick={onEditar}>Editar hogar y comidas</Boton>
         <Boton variante="secundario" onClick={() => setBorrando(true)}>Borrar todos mis datos</Boton>

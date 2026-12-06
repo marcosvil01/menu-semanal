@@ -6,6 +6,7 @@ import { ProveedorApp, useApp } from "./estado/contexto";
 import { crearMotor, type Motor } from "./motor/motor";
 import { Asistente } from "./pantallas/Asistente";
 import { Compra } from "./pantallas/Compra";
+import { Despensa } from "./pantallas/Despensa";
 import { Semana } from "./pantallas/Semana";
 import { Mas } from "./pantallas/Mas";
 import { Receta } from "./pantallas/Receta";
@@ -15,10 +16,12 @@ const DESTINOS = ["Semana", "Compra", "Más"] as const;
 type Destino = (typeof DESTINOS)[number];
 const HASH: Record<Destino, string> = { Semana: "semana", Compra: "compra", "Más": "mas" };
 const PREFIJO_RECETA = "#receta/";
-/** `#receta/<día>-<franja>` cuelga de Semana: allí se marca la navegación. */
-const rutaDeHash = (): { destino: Destino; receta: string | null } => {
-  if (location.hash.startsWith(PREFIJO_RECETA)) return { destino: "Semana", receta: location.hash.slice(PREFIJO_RECETA.length) };
-  return { destino: DESTINOS.find((d) => "#" + HASH[d] === location.hash) ?? "Semana", receta: null };
+const HASH_DESPENSA = "#mas/despensa";
+/** `#receta/<día>-<franja>` cuelga de Semana y `#mas/despensa` de Más: allí se marca la navegación. */
+const rutaDeHash = (): { destino: Destino; receta: string | null; despensa: boolean } => {
+  if (location.hash.startsWith(PREFIJO_RECETA)) return { destino: "Semana", receta: location.hash.slice(PREFIJO_RECETA.length), despensa: false };
+  if (location.hash === HASH_DESPENSA) return { destino: "Más", receta: null, despensa: true };
+  return { destino: DESTINOS.find((d) => "#" + HASH[d] === location.hash) ?? "Semana", receta: null, despensa: false };
 };
 
 export interface PropsApp { motor?: Motor; almacen?: Almacen; cargarCatalogo?: () => Promise<Catalogo>; hoy?: string }
@@ -33,7 +36,7 @@ type Carga = { t: "cargando" } | { t: "error" } | { t: "listo"; cat: Catalogo; e
 
 function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBorrar: () => Promise<void>; trasBorrar: boolean }) {
   const { estado, cambiar } = useApp();
-  const [{ destino, receta }, setRuta] = useState(rutaDeHash);
+  const [{ destino, receta, despensa }, setRuta] = useState(rutaDeHash);
   const [editando, setEditando] = useState(false);
   const [hogarCambiado, setHogarCambiado] = useState(false);
   const tema = estado.ajustes.tema;
@@ -46,7 +49,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
     window.addEventListener("hashchange", alCambiar);
     return () => window.removeEventListener("hashchange", alCambiar);
   }, []);
-  const ir = (d: Destino) => { setRuta({ destino: d, receta: null }); location.hash = HASH[d]; };
+  const ir = (d: Destino) => { setRuta({ destino: d, receta: null, despensa: false }); location.hash = HASH[d]; };
   const [vistos, setVistos] = useState(false);
   const avisos = !vistos && errores.length > 0 && (
     <div role="alert" className="flex flex-col items-start gap-2 rounded-2xl bg-superficie p-3 text-aviso">
@@ -70,11 +73,12 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
         {avisos}
         <p role="status" className={hogarCambiado && !estado.semana ? "rounded-2xl bg-superficie p-3 text-aviso" : undefined}>{hogarCambiado && !estado.semana ? "Has cambiado el hogar: crea la semana de nuevo." : ""}</p>
-        {receta === null && <h1 className="text-2xl font-medium">{destino}</h1>}
+        {receta === null && !despensa && <h1 className="text-2xl font-medium">{destino}</h1>}
         {receta !== null && <Receta key={receta} clave={receta} onVolver={() => ir("Semana")} />}
         {receta === null && destino === "Semana" && <Semana />}
         {receta === null && destino === "Compra" && <Compra />}
-        {receta === null && destino === "Más" && <Mas onEditar={() => setEditando(true)} onBorrar={onBorrar} />}
+        {despensa && <Despensa onVolver={() => ir("Más")} />}
+        {receta === null && !despensa && destino === "Más" && <Mas onEditar={() => setEditando(true)} onBorrar={onBorrar} />}
       </main>
       <nav aria-label="Navegación principal" className="no-imprimir fixed inset-x-0 bottom-0 bg-superficie">
         <div className="mx-auto flex w-full max-w-2xl">
