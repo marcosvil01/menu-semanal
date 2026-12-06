@@ -10,7 +10,7 @@ import { catalogo } from "../fixtures/catalogo";
 
 const motor: Motor = { generar: async () => ({ ok: false, motivo: "error", detalle: "x" }), comparar: async () => [], cerrar() {} };
 const almacenCon = (datos: unknown): Almacen => ({ leer: async () => datos, escribir: async () => {}, borrar: async () => {} });
-const hecho = { ...structuredClone(ESTADO_INICIAL), asistenteHecho: true };
+const hecho = { ...structuredClone(ESTADO_INICIAL), asistenteHecho: true, personas: [{ id: "ana", nombre: "Ana", edad: 30, racion: 1, alergias: [], evitar: [], dietas: [], noMeGusta: [] }] };
 
 test("la navegación inferior tiene Semana, Compra y Más, con Semana activa", async () => {
   render(<App motor={motor} almacen={almacenCon(hecho)} cargarCatalogo={async () => catalogo} hoy="2026-12-06" />);
@@ -49,4 +49,17 @@ test("si el catálogo falla, avisa y Reintentar vuelve a cargarlo", async () => 
   await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));
   expect(await screen.findByRole("navigation")).toBeTruthy();
   expect(cargar).toHaveBeenCalledTimes(2);
+});
+
+test("el contenido y la navegación se limitan a un ancho cómodo en pantallas grandes", async () => {
+  render(<App motor={motor} almacen={almacenCon(hecho)} cargarCatalogo={async () => catalogo} hoy="2026-12-06" />);
+  const nav = await screen.findByRole("navigation");
+  expect(document.querySelector("main")!.className).toContain("max-w-2xl");
+  expect(nav.firstElementChild!.className).toContain("max-w-2xl");
+});
+
+test("index.html declara un icono propio (si no, el navegador pide favicon.ico y da 404)", async () => {
+  const { readFileSync } = await import("node:fs");
+  expect(readFileSync("index.html", "utf8")).toContain('<link rel="icon" href="/icono.svg" type="image/svg+xml" />');
+  expect(readFileSync("public/icono.svg", "utf8")).toContain("<svg");
 });

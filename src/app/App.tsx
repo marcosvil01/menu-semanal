@@ -61,7 +61,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
   }
   return (
     <div className="min-h-dvh bg-fondo text-tinta pb-20">
-      <main className="flex flex-col gap-4 p-4">
+      <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
         {avisos}
         <p role="status" className={hogarCambiado && !estado.semana ? "rounded-2xl bg-superficie p-3 text-aviso" : undefined}>{hogarCambiado && !estado.semana ? "Has cambiado el hogar: crea la semana de nuevo." : ""}</p>
         <h1 className="text-2xl font-medium">{destino}</h1>
@@ -69,18 +69,20 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
         {destino === "Compra" && <Compra />}
         {destino === "Más" && <Mas onEditar={() => setEditando(true)} onBorrar={onBorrar} />}
       </main>
-      <nav aria-label="Navegación principal" className="no-imprimir fixed inset-x-0 bottom-0 flex bg-superficie">
-        {DESTINOS.map((d) => (
-          <button
-            key={d}
-            type="button"
-            aria-current={d === destino ? "page" : undefined}
-            onClick={() => ir(d)}
-            className="min-h-14 flex-1 text-tenue aria-[current=page]:font-medium aria-[current=page]:text-acento focus-visible:outline-2 focus-visible:outline-acento"
-          >
-            {d}
-          </button>
-        ))}
+      <nav aria-label="Navegación principal" className="no-imprimir fixed inset-x-0 bottom-0 bg-superficie">
+        <div className="mx-auto flex w-full max-w-2xl">
+          {DESTINOS.map((d) => (
+            <button
+              key={d}
+              type="button"
+              aria-current={d === destino ? "page" : undefined}
+              onClick={() => ir(d)}
+              className="min-h-14 flex-1 text-tenue aria-[current=page]:font-medium aria-[current=page]:text-acento focus-visible:outline-2 focus-visible:outline-acento"
+            >
+              {d}
+            </button>
+          ))}
+        </div>
       </nav>
     </div>
   );
