@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "../../src/app/App";
@@ -139,7 +139,7 @@ test("una generación en vuelo no escribe el estado antiguo después de borrar",
   await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, borrar todo" }));
   await screen.findByText("Paso 1 de 4");
   resolver(semana.resultado);
-  await new Promise((r) => setTimeout(r, 20));
+  await act(async () => {}); // deja correr lo pendiente (promesas y efectos)
   expect(borrar).toHaveBeenCalledOnce();
   expect(escribir).not.toHaveBeenCalled();
   expect(screen.getByText("Paso 1 de 4")).toBeTruthy();
@@ -322,10 +322,10 @@ test("una generación que termina mientras el borrado está en curso no vuelve a
   await pulsar(u, "Borrar todos mis datos");
   await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, borrar todo" }));
   resolver(semana.resultado); // termina con el borrado a medias
-  await new Promise((r) => setTimeout(r, 20));
+  await act(async () => {}); // deja correr lo pendiente (promesas y efectos)
   acabarBorrado();
   await screen.findByText("Paso 1 de 4");
-  await new Promise((r) => setTimeout(r, 20));
+  await act(async () => {}); // deja correr lo pendiente (promesas y efectos)
   expect(escribir).not.toHaveBeenCalled();
 });
 

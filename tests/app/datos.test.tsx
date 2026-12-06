@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "../../src/app/App";
@@ -142,7 +142,7 @@ test("una generación en curso no pisa la copia cargada", async () => {
   await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cargar copia" }));
   acabar({ ok: true, comidas: [], compra: [], euros: 1, costeIncompleto: false, avisos: [] });
   await waitFor(() => expect(screen.getByRole("button", { name: "Generar" })).toBeTruthy());
-  await new Promise((r) => setTimeout(r, 20));
+  await act(async () => {}); // deja correr lo pendiente (promesas y efectos)
   expect(escribir).toHaveBeenCalledTimes(1);
   expect(escribir.mock.calls[0]![0]).toEqual(copia);
 });

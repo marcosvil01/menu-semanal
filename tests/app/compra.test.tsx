@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Almacen } from "../../src/app/datos/almacen";
@@ -260,7 +260,7 @@ test("Arreglo 2: si la compra se marca como hecha mientras se genera, se descart
   await u.click(screen.getByRole("button", { name: "Marcar comprada" }));
   acaba({ ok: true, comidas: [], compra: [], euros: 1, costeIncompleto: false, avisos: [] });
   await vi.waitFor(() => expect((screen.getByRole("button", { name: "Lanzar" }) as HTMLButtonElement).disabled).toBe(false));
-  await new Promise((r) => setTimeout(r, 20));
+  await act(async () => {}); // deja correr lo pendiente (promesas y efectos)
   const ultimo = escribir.mock.calls.at(-1)![0];
   expect(ultimo.semana!.comprada).toBe(true);
   expect(ultimo.semana!.resultado.euros).toBe(3.9); // sigue la semana de antes: no se ha pisado con la nueva
