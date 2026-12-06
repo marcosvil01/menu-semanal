@@ -12,6 +12,7 @@ import { Precios } from "./pantallas/Precios";
 import { Semana } from "./pantallas/Semana";
 import { Mas } from "./pantallas/Mas";
 import { Receta } from "./pantallas/Receta";
+import { aplicarTema, olvidarTema } from "./tema";
 import { Boton } from "./ui/Boton";
 
 const DESTINOS = ["Semana", "Compra", "Más"] as const;
@@ -52,10 +53,7 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
   // Un solo aviso: si la generación descartada ya lo dice (fallo del hogar), este sobra; otro fallo no lo tapa.
   const hogarCambiado = hogarEn === copia && !estado.semana && !fallo?.hogar;
   const tema = estado.ajustes.tema;
-  useEffect(() => {
-    if (tema === "sistema") delete document.documentElement.dataset.tema;
-    else document.documentElement.dataset.tema = tema;
-  }, [tema]);
+  useEffect(() => { aplicarTema(tema); }, [tema]);
   useEffect(() => {
     const alCambiar = () => setRuta(rutaDeHash());
     window.addEventListener("hashchange", alCambiar);
@@ -161,6 +159,7 @@ export function App(props: PropsApp) {
   async function borrar() {
     pausado.current = true;
     try { await almacen.borrar(); } catch (e) { pausado.current = false; throw e; }
+    olvidarTema(); // el espejo del tema (public/tema.js) también es un dato del usuario
     location.hash = HASH.Semana;
     setCarga((c) => (c.t === "listo" ? { ...c, estado: structuredClone(ESTADO_INICIAL), errores: [] } : c));
     setVez((n) => n + 1);
