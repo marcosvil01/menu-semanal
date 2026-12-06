@@ -33,7 +33,7 @@ function Copia() {
       <p className="text-tenue">Guarda un archivo con tus personas, tu semana, tu despensa y tus precios, o recupéralo aquí.</p>
       <div className="flex flex-wrap gap-2">
         <Boton variante="secundario" onClick={descargar}>Descargar copia</Boton>
-        <CargarCopia cat={cat} texto="Cargar copia" onCargar={(nuevo, errores) => { reemplazar(nuevo); setCargada(errores); }} />
+        <CargarCopia cat={cat} texto="Cargar copia" onCargar={(nuevo, errores) => { reemplazar(nuevo); setCargada(errores); }} onElegir={() => setCargada(null)} />
       </div>
       <div role="status" className="flex flex-col gap-1">
         {cargada && (

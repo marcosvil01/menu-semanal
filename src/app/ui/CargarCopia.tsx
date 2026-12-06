@@ -8,8 +8,9 @@ import { Dialogo } from './Dialogo';
 /**
  * Elegir un archivo de copia de datos, validarlo (`importarEstado`) y, tras confirmar en el diálogo, entregarlo con `onCargar`.
  * Lo usan Datos («Cargar copia») y el asistente («Ya tengo una copia»). `errores` son los avisos no fatales de la copia.
+ * `onElegir` avisa de que se ha elegido un archivo (antes de validarlo).
  */
-export function CargarCopia({ cat, texto, onCargar }: { cat: Catalogo; texto: string; onCargar: (estado: EstadoApp, errores: string[]) => void }) {
+export function CargarCopia({ cat, texto, onCargar, onElegir }: { cat: Catalogo; texto: string; onCargar: (estado: EstadoApp, errores: string[]) => void; onElegir?: () => void }) {
   const [pendiente, setPendiente] = useState<{ estado: EstadoApp; errores: string[] } | null>(null);
   const [fallos, setFallos] = useState<string[]>([]); // el archivo no se ha podido usar: no se ha tocado nada
 
@@ -18,6 +19,7 @@ export function CargarCopia({ cat, texto, onCargar }: { cat: Catalogo; texto: st
     const archivo = entrada.files?.[0];
     if (!archivo) return;
     setFallos([]);
+    onElegir?.(); // lo que el padre mostrara de la copia anterior ya no vale
     try {
       const leido = await leerArchivo(archivo, MAX_ARCHIVO);
       if ('error' in leido) { setFallos([leido.error]); return; }

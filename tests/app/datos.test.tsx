@@ -85,6 +85,16 @@ test("cargar una copia válida pide confirmar y solo entonces reemplaza el estad
   expect(screen.getByRole("status").textContent).toContain("Copia cargada.");
 });
 
+test("al elegir otro archivo, el «Copia cargada.» anterior desaparece (aunque el nuevo se rechace)", async () => {
+  const { u } = preparar(hecho());
+  await subir(u, archivo(exportarEstado(hecho({ despensa: { lentejas: 500 } }), "2026-12-01")));
+  await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cargar copia" }));
+  expect(screen.getByRole("status").textContent).toContain("Copia cargada.");
+  await subir(u, archivo("esto no es json"));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.queryByText("Copia cargada.")).toBeNull();
+});
+
 test("Review Focus 1: una semana que incumple la alergia de una persona del archivo se descarta y se avisa", async () => {
   const copia = hecho({ personas: [persona("ana", { alergias: ["leche"] })], semana: semana() }); // yogur_miel lleva leche
   const { u, ultimo } = preparar(hecho());
