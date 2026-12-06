@@ -180,3 +180,45 @@ test("la ruta #mas/precios marca Más, no repite el h1 y Volver lleva a #mas; im
   await waitFor(() => expect(screen.getByRole("button", { name: "Semana" }).getAttribute("aria-current")).toBe("page"));
   expect(screen.queryByText(/Precios orientativos/)).toBeNull();
 });
+
+test("el foco no salta al abrir otra fila ni al escribir en el buscador; vuelve a «Corregir» solo al Cancelar o Guardar", async () => {
+  const { u } = preparar(hecho());
+  await buscar(u, "Lentejas");
+  await u.click(within(fila("Aldi")).getByRole("button", { name: /Corregir/ }));
+  expect(document.activeElement).toBe(within(fila("Aldi")).getByRole("textbox", { name: "Precio (€)" }));
+  // Otra fila con la primera abierta: el foco queda en el formulario nuevo, no en «Corregir» de la primera.
+  await u.click(within(fila("Carrefour")).getByRole("button", { name: /Corregir/ }));
+  expect(document.activeElement).toBe(within(fila("Carrefour")).getByRole("textbox", { name: "Precio (€)" }));
+  expect(within(fila("Aldi")).queryByRole("textbox")).toBeNull();
+  // Escribir en el buscador cierra el formulario y el foco se queda en el buscador.
+  const buscador = screen.getByRole("combobox", { name: "Ingrediente" });
+  await u.type(buscador, "s");
+  expect(document.activeElement).toBe(buscador);
+  expect(screen.queryByRole("textbox", { name: "Precio (€)" })).toBeNull();
+  await u.clear(buscador);
+  await u.type(buscador, "Lentejas");
+  // Cancelar y Guardar devuelven el foco a «Corregir» de esa fila.
+  await u.click(within(fila("Aldi")).getByRole("button", { name: /Corregir/ }));
+  await u.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(document.activeElement).toBe(within(fila("Aldi")).getByRole("button", { name: /Corregir/ }));
+  await u.click(within(fila("Aldi")).getByRole("button", { name: /Corregir/ }));
+  await u.type(screen.getByRole("textbox", { name: "Precio (€)" }), "1,35");
+  await u.type(screen.getByRole("textbox", { name: "Cantidad del envase (g)" }), "500");
+  await u.click(screen.getByRole("button", { name: "Guardar" }));
+  expect(document.activeElement).toBe(within(fila("Aldi")).getByRole("button", { name: /Corregir/ }));
+});
+
+test("la cantidad del envase explica la unidad, enlazada con aria-describedby", async () => {
+  const { u } = preparar(hecho());
+  const ayuda = async (nombre: string, unidad: string, texto: string) => {
+    await u.clear(screen.getByRole("combobox", { name: "Ingrediente" }));
+    await buscar(u, nombre);
+    await u.click(within(fila("Aldi")).getByRole("button", { name: /Corregir/ }));
+    const campo = screen.getByRole("textbox", { name: `Cantidad del envase (${unidad})` });
+    const id = campo.getAttribute("aria-describedby")!.split(" ")[0]!;
+    expect(document.getElementById(id)!.textContent).toBe(texto);
+  };
+  await ayuda("Lentejas", "g", "En gramos, p. ej. 500 para medio kilo.");
+  await ayuda("Leche", "ml", "En mililitros, p. ej. 1000 para un litro.");
+  await ayuda("Huevo", "ud", "En unidades, p. ej. 12 para una docena.");
+});

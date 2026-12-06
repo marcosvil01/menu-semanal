@@ -9,6 +9,7 @@ import { Campo } from '../ui/Campo';
 import { Dialogo } from '../ui/Dialogo';
 
 const MAX_ARCHIVO = 5 * 1024 * 1024;
+const AYUDA_ENVASE = { g: 'En gramos, p. ej. 500 para medio kilo.', ml: 'En mililitros, p. ej. 1000 para un litro.', ud: 'En unidades, p. ej. 12 para una docena.' } as const;
 
 function Corregir({ ing, cadena, onCerrar }: { ing: Ingrediente; cadena: Cadena; onCerrar: () => void }) {
   const { cambiar, hoy } = useApp();
@@ -31,7 +32,7 @@ function Corregir({ ing, cadena, onCerrar }: { ing: Ingrediente; cadena: Cadena;
         onChange={(ev) => { setPrecio(ev.target.value); setErrores((x) => ({ ...x, precio: undefined })); }}
       />
       <Campo
-        etiqueta={`Cantidad del envase (${ing.unidad})`} inputMode="decimal" autoComplete="off" value={envase} error={errores.envase}
+        etiqueta={`Cantidad del envase (${ing.unidad})`} inputMode="decimal" autoComplete="off" value={envase} ayuda={AYUDA_ENVASE[ing.unidad]} error={errores.envase}
         onChange={(ev) => { setEnvase(ev.target.value); setErrores((x) => ({ ...x, envase: undefined })); }}
       />
       <div className="flex flex-wrap gap-2">
@@ -47,18 +48,17 @@ function FilaCadena({ ing, cadena, abierta, onAbrir, onCerrar }: { ing: Ingredie
   const { texto } = textoPrecio(ofertasEnCadenas(ing.id, [cadena], cat, estado.preciosPersonales, estado.preciosUsuario, hoy), ing.unidad);
   const tuyo = estado.preciosUsuario.some((p) => p.cadena === cadena && p.ingrediente === ing.id);
   const nombre = CADENA_NOMBRE[cadena];
-  // Al cerrar el formulario el foco vuelve a «Corregir», no se pierde.
+  // Al Cancelar o Guardar el foco vuelve a «Corregir», no se pierde. Si la fila se cierra por otra causa (se abre otra, se escribe en el buscador) el foco ya está donde la persona lo puso.
   const fila = useRef<HTMLLIElement>(null);
-  const estabaAbierta = useRef(false);
+  const devolverFoco = useRef(false);
   useEffect(() => {
-    if (estabaAbierta.current && !abierta) fila.current?.querySelector('button')?.focus();
-    estabaAbierta.current = abierta;
+    if (devolverFoco.current && !abierta) { devolverFoco.current = false; fila.current?.querySelector('button')?.focus(); }
   }, [abierta]);
   return (
     <li ref={fila} className="flex flex-col gap-2 rounded-2xl bg-superficie p-3">
       <h3 className="font-medium">{nombre}</h3>
       <p>{texto}</p>
-      {abierta ? <Corregir ing={ing} cadena={cadena} onCerrar={onCerrar} /> : (
+      {abierta ? <Corregir ing={ing} cadena={cadena} onCerrar={() => { devolverFoco.current = true; onCerrar(); }} /> : (
         <div className="flex flex-wrap gap-2">
           <Boton variante="secundario" aria-label={`Corregir precio de ${ing.nombre} en ${nombre}`} onClick={onAbrir}>Corregir</Boton>
           {tuyo && <Boton variante="secundario" aria-label={`Quitar mi precio de ${ing.nombre} en ${nombre}`} onClick={() => cambiar((e) => quitarPrecioUsuario(e, cadena, ing.id))}>Quitar mi precio</Boton>}
