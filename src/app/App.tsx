@@ -13,6 +13,7 @@ import { Semana } from "./pantallas/Semana";
 import { Mas } from "./pantallas/Mas";
 import { Receta } from "./pantallas/Receta";
 import { hayVersionNueva, suscribirVersionNueva } from "./sw-registro";
+import { pedirPersistencia } from "./persistencia";
 import { aplicarTema } from "./tema";
 import { Boton } from "./ui/Boton";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
@@ -58,6 +59,9 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
   const tema = estado.ajustes.tema;
   const versionNueva = useSyncExternalStore(suscribirVersionNueva, hayVersionNueva);
   useEffect(() => { aplicarTema(tema); }, [tema]);
+  // Solo con un hogar ya hecho (al arrancar con él o al terminar el asistente): en la primera visita, Firefox podría mostrar un aviso de permiso.
+  const hogarHecho = estado.asistenteHecho;
+  useEffect(() => { if (hogarHecho) pedirPersistencia(); }, [hogarHecho]);
   useEffect(() => {
     const alCambiar = () => setRuta(rutaDeHash());
     window.addEventListener("hashchange", alCambiar);
