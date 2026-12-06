@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, renameSync,
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { expect, test } from "./base";
+import { expect, SW_DE_EMERGENCIA, test } from "./base";
 
 const TIPOS: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm",
@@ -50,6 +50,7 @@ test.afterAll(async () => {
 });
 
 test("una versión nueva se ofrece y, al recargar, la app abre con ella (aunque haya renombrado un asset)", async ({ page }) => {
+  test.skip(SW_DE_EMERGENCIA, "SW de emergencia publicado");
   carpeta = "v1";
   await page.goto(BASE + "/");
   await expect(page.getByText("Paso 1 de 4")).toBeVisible();

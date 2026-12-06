@@ -1,6 +1,7 @@
-import { crearSemana, expect, hacerAsistente, test } from "./base";
+import { crearSemana, expect, hacerAsistente, SW_DE_EMERGENCIA, test } from "./base";
 
 test("sin red: la app abre y genera una semana", async ({ page, context }) => {
+  test.skip(SW_DE_EMERGENCIA, "SW de emergencia publicado");
   await hacerAsistente(page, "Ana", null);
   await crearSemana(page); // ya hay semana guardada; la rehacemos sin red más abajo
 

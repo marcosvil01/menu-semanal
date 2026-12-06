@@ -1,7 +1,12 @@
 import { test as base, expect, type Page } from "@playwright/test";
+import { existsSync } from "node:fs";
+import path from "node:path";
 
 export { expect };
 export const ORIGEN = "http://localhost:4180";
+
+/** Con un `public/sw.js` de emergencia publicado (README, «Si una versión publicada se rompe») no hay service worker normal: las pruebas que lo necesitan se saltan para no bloquear el despliegue del arreglo. Ruta desde la raíz del repo. */
+export const SW_DE_EMERGENCIA = existsSync(path.resolve(import.meta.dirname, "../../public/sw.js"));
 
 /** `test` con la red cerrada: todo lo que no sea la propia web se aborta y, al acabar, la prueba falla si se pidió algo. `origenes` son los permitidos (por defecto, solo localhost:4180). */
 export const test = base.extend<{ bloqueadas: string[]; origenes: string[] }>({

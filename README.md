@@ -89,7 +89,9 @@ Publicar un arreglo basta: quien ya tiene la web abierta ve la franja «Hay una 
 (también si la app falla al pintar, con el aviso «Algo ha fallado.»), y en la siguiente visita se descarga
 sola. Si ni así se recupera (el service worker viejo sigue sirviendo la versión rota), sube un `public/sw.js`
 de emergencia como el de abajo y vuelve a publicar. Se instala al momento, borra las cachés `menu-*`
-y se da de baja: la siguiente carga va a la red y la web vuelve a registrar su service worker normal.
+y se da de baja: la siguiente carga va a la red. Mientras ese archivo siga publicado, lo que registra la web
+es el de emergencia (no hay service worker normal ni modo sin conexión), y las pruebas e2e de offline y de
+actualización se saltan para no bloquear el despliegue.
 
 ```js
 self.addEventListener('install', () => self.skipWaiting());
@@ -100,7 +102,8 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 ```
 
 No lo crees por adelantado: `pnpm build` genera `dist/sw.js` solo si no hay ya uno copiado de `public/`, y ese de
-emergencia manda sobre el normal. Cuando la web se haya recuperado, borra el archivo y publica de nuevo.
+emergencia manda sobre el normal. Para volver a la normalidad, cuando la web se haya recuperado, hay que borrar
+`public/sw.js` y publicar de nuevo.
 
 ## Licencia
 
