@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { Ingrediente } from '../../core';
 import { darBasicoPorTenido, leerCantidad, marcarCaduca, ponerCantidad, quitarDeDespensa, seccionesDespensa, type FilaDespensa } from '../datos/despensa';
 import { mayuscula } from '../datos/lista';
+import { normalizar } from '../datos/texto';
 import { useApp } from '../estado/contexto';
 import { Boton } from '../ui/Boton';
 import { Campo } from '../ui/Campo';
@@ -9,7 +10,6 @@ import { Interruptor } from '../ui/Interruptor';
 import { Opcion } from '../ui/Opcion';
 
 const texto = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
-const normal = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
 
 function Fila({ fila }: { fila: FilaDespensa }) {
   const { cambiar } = useApp();
@@ -50,7 +50,7 @@ function Anadir({ libres }: { libres: Ingrediente[] }) {
   const [nombre, setNombre] = useState('');
   const [cantidad, setCantidad] = useState('');
   const [errores, setErrores] = useState<{ nombre?: string; cantidad?: string }>({});
-  const ing = cat.ingredientes.find((i) => normal(i.nombre) === normal(nombre));
+  const ing = cat.ingredientes.find((i) => normalizar(i.nombre) === normalizar(nombre));
   const anadir = (ev: FormEvent) => {
     ev.preventDefault();
     if (!ing) { setErrores({ nombre: 'Elige un ingrediente de la lista.' }); return; }

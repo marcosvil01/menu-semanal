@@ -3,9 +3,6 @@ import { euros } from '../textos';
 import type { EstadoApp } from './estado';
 import { cantidadConUnidad } from './lista';
 
-/** Sin tildes ni mayúsculas, para casar lo escrito con el nombre del ingrediente. */
-export const normalizar = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
-
 const MAX_EUROS = 1000; // el mismo tope que validan el estado y el archivo del lector
 const MAX_ENVASE = 1_000_000;
 

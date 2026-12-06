@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ofertasEnCadenas, type Cadena, type Ingrediente } from '../../core';
-import { fechaCorta, guardarPrecioUsuario, importarPreciosPersonales, leerEnvase, leerEuros, MSG_ARCHIVO_ILEGIBLE, normalizar, quitarPrecioUsuario, textoPrecio } from '../datos/precios';
+import { fechaCorta, guardarPrecioUsuario, importarPreciosPersonales, leerEnvase, leerEuros, MSG_ARCHIVO_ILEGIBLE, quitarPrecioUsuario, textoPrecio } from '../datos/precios';
+import { normalizar } from '../datos/texto';
 import { useApp } from '../estado/contexto';
 import { CADENA_NOMBRE, REPO_URL } from '../textos';
 import { Boton } from '../ui/Boton';
