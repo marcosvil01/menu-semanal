@@ -289,3 +289,25 @@ test("si App recibe `hoy`, manda esa fecha y no se recalcula", async () => {
     await waitFor(() => expect(escribir.mock.lastCall?.[0].semana?.creada).toBe("2026-12-06"));
   } finally { vi.useRealTimers(); }
 });
+
+test("Entendido guarda el estado ya validado: los avisos no vuelven a salir en el siguiente arranque", async () => {
+  const sucio = { ...hecho(), ajustes: { presupuesto: -5 }, caducaPronto: "x" };
+  const { u, escribir } = preparar(sucio);
+  expect(await screen.findByText("Se ha ignorado el presupuesto guardado porque era negativo.")).toBeTruthy();
+  expect(escribir).not.toHaveBeenCalled();
+  await pulsar(u, "Entendido");
+  expect(screen.queryByText("Se ha ignorado el presupuesto guardado porque era negativo.")).toBeNull();
+  expect(escribir).toHaveBeenCalledOnce();
+  expect(escribir.mock.lastCall?.[0].ajustes.presupuesto).toBeNull();
+  expect(escribir.mock.lastCall?.[0].personas).toHaveLength(1);
+});
+
+test("si los datos guardados no se pudieron leer, Entendido no escribe el estado vacío encima", async () => {
+  const escribir = vi.fn(async (_: EstadoApp) => {});
+  const almacen: Almacen = { leer: async () => { throw new Error("sin IndexedDB"); }, escribir, borrar: async () => {} };
+  render(<App motor={motor} almacen={almacen} cargarCatalogo={async () => catalogo} hoy="2026-12-06" />);
+  await screen.findByText("No se han podido leer tus datos guardados; empezamos de cero.");
+  await userEvent.click(screen.getByRole("button", { name: "Entendido" }));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(escribir).not.toHaveBeenCalled();
+});

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Catalogo } from "../core";
 import { almacenNavegador, type Almacen } from "./datos/almacen";
-import { ESTADO_INICIAL, huellaHogar, validarEstado, type EstadoApp } from "./datos/estado";
+import { ESTADO_INICIAL, huellaHogar, MSG_ILEGIBLE, validarEstado, type EstadoApp } from "./datos/estado";
 import { ProveedorApp, useApp } from "./estado/contexto";
 import { crearMotor, type Motor } from "./motor/motor";
 import { Asistente } from "./pantallas/Asistente";
@@ -58,10 +58,12 @@ function Contenido({ errores, onBorrar, trasBorrar }: { errores: string[]; onBor
   }, []);
   const ir = (d: Destino) => { setRuta({ destino: d, receta: null, sub: null }); location.hash = HASH[d]; };
   const [vistos, setVistos] = useState(false);
+  // Se aceptan una vez: el estado ya validado se guarda y los avisos no vuelven. Si no se pudo leer nada, no se pisa lo guardado con un estado vacío.
+  const entendido = () => { setVistos(true); if (!errores.includes(MSG_ILEGIBLE)) cambiar((x) => x); };
   const avisos = !vistos && errores.length > 0 && (
     <div role="alert" className="flex flex-col items-start gap-2 rounded-2xl bg-superficie p-3 text-aviso">
       {errores.map((e) => <p key={e}>{e}</p>)}
-      <Boton variante="secundario" onClick={() => setVistos(true)}>Entendido</Boton>
+      <Boton variante="secundario" onClick={entendido}>Entendido</Boton>
     </div>
   );
   if (!estado.asistenteHecho || editando) {

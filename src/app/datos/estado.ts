@@ -27,7 +27,7 @@ const FRANJAS: readonly Franja[] = ['desayuno', 'comida', 'cena'];
 const TEMAS = ['sistema', 'claro', 'oscuro'] as const;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const CLAVE = /^[0-6]-(desayuno|comida|cena)$/;
-const MSG_ILEGIBLE = 'No se han podido leer tus datos guardados; empezamos de cero.';
+export const MSG_ILEGIBLE = 'No se han podido leer tus datos guardados; empezamos de cero.';
 const MSG_SEMANA = 'Se ha descartado la semana guardada; puedes crearla de nuevo.';
 
 export const ESTADO_INICIAL: EstadoApp = {
